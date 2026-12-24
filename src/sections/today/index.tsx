@@ -22,6 +22,7 @@ import { onThisDay, useMemories } from '@/lib/us'
 import { packLine } from '@/sections/explore'
 import { titleOf, whenLine } from '@/sections/plans/words'
 import { useHero } from '@/shell/hero'
+import { NudgeAsk } from '@/shell/NudgeAsk'
 import { Page, Panes } from '@/shell/Page'
 import { Button, ButtonLink, Dialog, Empty, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './today.module.css'
@@ -30,6 +31,7 @@ export function Component() {
   const daily = useDaily()
   const day = useToday()
   const status = daily.item?.status
+  const { partner } = useCouple()
   return (
     <Page title="Today">
       <Panes
@@ -49,6 +51,7 @@ export function Component() {
                   Turn on another topic, or go back to a conversation you enjoyed.
                 </Empty>
               ) : <Skeleton height={360} radius={28} />}
+            {status === 'waiting' && partner && <NudgeAsk title={`Want to know when ${partner.display_name} answers?`} />}
             {(daily.finished || (status && !['open', 'your_turn'].includes(status))) && <More />}
           </div>
         }

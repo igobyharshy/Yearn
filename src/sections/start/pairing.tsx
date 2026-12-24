@@ -11,6 +11,7 @@ import { flush } from '@/lib/outbox'
 import { isNative } from '@/lib/platform'
 import { refreshSpace, useSession, useSpace } from '@/lib/space'
 import { must, supabase } from '@/lib/supabase'
+import { NudgeAsk } from '@/shell/NudgeAsk'
 import { Button, ButtonLink, Field, Problem, Skeleton, snack } from '@/ui'
 import { Art, Frame } from './Frame'
 import { cleanCode, inviteLink, pendingInvite, prettyCode } from './invite'
@@ -89,6 +90,7 @@ export function PairUp() {
           <Button type="submit" look="tonal" isDisabled={typed.length !== 8}>Continue</Button>
         </div>
       </form>
+      {code && <NudgeAsk title="Want to know when they join?" />}
       <Button look="text" className={styles.left} onPress={async () => {
         if (!couple) { await supabase.rpc('start_couple'); await refreshSpace() }
         void navigate('/today', { viewTransition: true })

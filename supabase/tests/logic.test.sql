@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(37);
+select plan(39);
 
 insert into auth.users (id, email, raw_user_meta_data) select (p || '0000000-0000-0000-0000-000000000000')::uuid, p || '@test.dev', jsonb_build_object('name', n)
 from (values ('a', 'Ana'), ('b', 'Ben'), ('c', 'Cy'), ('d', 'Dee')) v(p, n);
@@ -99,7 +99,7 @@ select lives_ok($$ select submit_answer(gen_random_uuid(), note('daily')::uuid, 
 
 -- "Just not today" is not "never" -----------------------------------------------
 select as_owner();
-insert into notes select 'couple', id::text from couples where ended_at is null limit 1;
+insert into notes select 'couple', couple_id::text from couple_members where user_id = 'b0000000-0000-0000-0000-000000000000' and left_at is null;
 delete from threads where couple_id = note('couple')::uuid;
 delete from prompt_feedback;
 insert into notes select 'next', private.pick_prompt(note('couple')::uuid, current_date);
@@ -151,6 +151,13 @@ insert into invites (code, couple_id, created_by) values ('ABCDEFGH', note('coup
 select act_as('c');
 select is((select state from preview_invite('ABCDEFGH')), 'used', 'an invite to a space that is full says so before you try');
 
+-- An empty space goes ---------------------------------------------------------
+select act_as('d'); select delete_my_account();
 select as_owner();
+select isnt((select ended_at from couples where id = note('couple')::uuid), null, 'a space one person has left is closed, and kept for the other');
+select act_as('b'); select delete_my_account();
+select as_owner();
+select is((select count(*) from couples where id = note('couple')::uuid), 0::bigint, 'and is gone once both accounts are');
+
 select * from finish();
 rollback;

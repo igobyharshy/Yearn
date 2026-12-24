@@ -6,11 +6,13 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
 import { router } from './App'
 import './design/base.css'
+import { listenForTaps } from './lib/nudges'
 import { isNative } from './lib/platform'
 import { keepBetweenVisits, persister, queryClient } from './lib/query'
 import { startTheme } from './lib/theme'
 
 startTheme()
+listenForTaps((path) => void router.navigate(path))
 
 if (isNative) {
   // Android's back button and gesture walk back through the app, then leave it.

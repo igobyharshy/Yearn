@@ -23,6 +23,26 @@ One adaptive app. Website (also the way to show it on an iPhone, added to the ho
 
 Plain, warm, short. Say "your partner" or their name. Never guilt anyone ("Ana is waiting!" is out, "It opens for Ben" is fine). No exclamation marks for ordinary events. British or American spelling is fine in questions, interface text avoids words that differ.
 
+## Notifications
+
+A notification says that something is waiting, never what was written. It is offered once, in the moment someone starts to wait, and every kind can be turned off. Someone else may be looking at the screen, so Repair is not named.
+
+| When | It says |
+|---|---|
+| Your partner answered, and you have not | **Ana has answered.** Answer to open it. |
+| You have both answered | **Your answers are open.** You have both answered. |
+| They finished a game or quiz | **Ana has finished a game.** Play your side to compare. |
+| They wrote in a conversation | **Ana wrote to you.** Open your conversation. |
+| They gave you a to-do, or added a date | **Ana gave you a to-do**, or **Ana added a date.** It is in your plans. |
+| They did their weekly check-in | **Ana has checked in.** Do yours to open both. |
+| It is your turn in Repair | **Something is waiting for you.** Open Yearn when you have a quiet moment. |
+| Your partner joined | **Ana has joined you.** Your first question is ready. |
+| We answered a help request | **We have answered your question.** You asked us something in Help. |
+| Once a day, at your time | **Today's question is ready**, with a to-do that is due or a date tomorrow |
+| Several at once | **2 things are waiting for you.** Ana has answered. Ana added a date. |
+
+It stays quiet when you are in the app, when you have already seen it, at night (10 pm to 8 am unless you change it), when there is nothing, and after a week away. It never says that someone passed, swapped, unpaired or turned a topic off, never mentions the streak, and never tells you that your partner is waiting.
+
 ## Not doing
 
 Payments, public profiles, open chat unrelated to a question, advice from an AI, and therapy. Repair is a structured conversation, not treatment, and it says so.

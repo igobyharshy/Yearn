@@ -1,7 +1,7 @@
 {
   "name": "yearn",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "A shared space for two: web, Android and desktop.",
   "author": "Yearn",
@@ -35,6 +35,7 @@
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/keyboard": "^9.0.0",
+    "@capacitor/push-notifications": "^9.0.3",
     "@capacitor/share": "^9.0.3",
     "@capacitor/status-bar": "^9.0.3",
     "@fontsource-variable/google-sans-flex": "^5.3.5",

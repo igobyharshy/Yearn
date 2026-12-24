@@ -245,6 +245,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"nudge_settings": {
+                  Row: {
+                    "answers": boolean,"checkins": boolean,"messages": boolean,"plans": boolean,"quiet": boolean,"quiet_from": string,"quiet_to": string,"reminder": boolean,"reminder_at": string,"repair": boolean,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answers"?: boolean,"checkins"?: boolean,"messages"?: boolean,"plans"?: boolean,"quiet"?: boolean,"quiet_from"?: string,"quiet_to"?: string,"reminder"?: boolean,"reminder_at"?: string,"repair"?: boolean,"user_id"?: string
+                  }
+                  Update: {
+                    "answers"?: boolean,"checkins"?: boolean,"messages"?: boolean,"plans"?: boolean,"quiet"?: boolean,"quiet_from"?: string,"quiet_to"?: string,"reminder"?: boolean,"reminder_at"?: string,"repair"?: boolean,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"packs": {
                   Row: {
                     "active": boolean,"description": string,"id": string,"kind": string,"position": number,"title": string,"topic": string
@@ -586,16 +600,31 @@ isOneToOne: false
 "delete_my_past":
 { Args: { "p_couple": string }; Returns: undefined
                            },
+"drop_devices":
+{ Args: { "p_addresses": (string)[],"p_key": string }; Returns: undefined
+                           },
 "end_couple":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "finish_repair":
 { Args: { "p_again"?: boolean,"p_repair": string }; Returns: undefined
                            },
+"forget_device":
+{ Args: { "p_address": string }; Returns: undefined
+                           },
+"forget_other_devices":
+{ Args: { "p_address"?: string }; Returns: undefined
+                           },
+"i_am_here":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "inbox":
 { Args: Record<PropertyKey, never>; Returns: {
               "body": string,"created_at": string,"day": string,"depth": string,"follow_up": string,"i_answered": boolean,"i_passed": boolean,"intro": string,"kind": string,"last_activity_at": string,"message_count": number,"options": Json,"pack_id": string,"pack_kind": string,"pack_position": number,"pack_title": string,"partner_answered": boolean,"partner_passed": boolean,"prompt_id": string,"source": string,"status": string,"thread_id": string,"topic": string,"unread": number
             }[]
+                           },
+"keep_web_keys":
+{ Args: { "p_key": string,"p_keys": Json }; Returns: Json
                            },
 "mark_all_read":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -649,6 +678,9 @@ isOneToOne: false
               "inviter_name": string,"inviter_shape": string,"state": string
             }[]
                            },
+"register_device":
+{ Args: { "p_address": string,"p_auth"?: string,"p_key"?: string,"p_kind": string }; Returns: undefined
+                           },
 "resume_repair":
 { Args: { "p_repair": string }; Returns: undefined
                            },
@@ -683,6 +715,15 @@ isOneToOne: false
       } },
 "swap_daily":
 { Args: { "p_reason"?: string,"p_thread": string }; Returns: string
+                           },
+"take_nudges":
+{ Args: { "p_key": string }; Returns: Json
+                           },
+"test_nudge":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"web_push_key":
+{ Args: Record<PropertyKey, never>; Returns: string
                            }
           }
           Enums: {

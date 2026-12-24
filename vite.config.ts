@@ -1,10 +1,15 @@
+import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import icons from 'unplugin-icons/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
+// Android notifications go through Firebase, and only work in a build that has the project's Firebase file.
+const hasFirebase = existsSync(new URL('./android/app/google-services.json', import.meta.url))
+
 export default defineConfig(({ mode }) => ({
+  define: { 'import.meta.env.VITE_ANDROID_PUSH': JSON.stringify(hasFirebase) },
   // The desktop app opens the built files from disk through its own `app://` address, so absolute paths work everywhere.
   base: '/',
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
@@ -33,7 +38,7 @@ export default defineConfig(({ mode }) => ({
           { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallback: '/index.html' },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallback: '/index.html', importScripts: ['/push.js'] },
     }),
   ],
   build: {

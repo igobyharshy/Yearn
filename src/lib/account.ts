@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import { buildExport, type Section } from './export'
+import { forgetOtherDevices } from './nudges'
 import { isNative } from './platform'
 import { refreshSpace, useSession, useSpace } from './space'
 import { type Couple, must, type Profile, supabase, toYearnError, YearnError } from './supabase'
@@ -71,6 +72,7 @@ export function useChangePassword() {
       if (error) throw error.code === 'same_password' ? new YearnError('That is the password you have now.', 'same') : error.code === 'weak_password' ? new YearnError('Choose a longer password that is harder to guess.', 'weak') : toYearnError(error)
       // Every other device has to sign in again with the new one.
       await supabase.auth.signOut({ scope: 'others' })
+      await forgetOtherDevices().catch(() => {}) // the password has changed, whatever happens here
     },
   })
 }

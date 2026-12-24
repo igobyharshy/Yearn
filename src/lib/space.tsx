@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 import { timezone } from './dates'
 import { useLiveConnection } from './live'
+import { forgetNudges, usePresence } from './nudges'
 import { clearOutbox, flush, keepOnly } from './outbox'
 import { forgetEverything, keepOnlyCouple, queryClient } from './query'
 import { type Couple, must, type Profile, supabase } from './supabase'
@@ -18,6 +19,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       // A different person on the same device must never meet the last person's words.
       if (event === 'SIGNED_OUT' || (userId && next && next.user.id !== userId)) {
+        forgetNudges()
         clearOutbox()
         forgetEverything()
       }
@@ -84,6 +86,7 @@ export function SpaceProvider({ space, children }: { space: Space; children: Rea
     void flush()
   }, [userId, coupleId])
   useLiveConnection(userId, coupleId)
+  usePresence(userId)
   // Your partner sees what time it is for you, so it follows this device when you travel.
   const saved = space.me.timezone
   useEffect(() => {
