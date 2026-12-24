@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { answer, deleteAccount, frames, newPerson, pair } from './people'
+import { answer, deleteAccount, frames, newPerson, pair, question } from './people'
 
 test('two people pair, answer, talk and unpair', async ({ browser }) => {
   const ana = await newPerson(browser, frames.desktop)
@@ -11,8 +11,7 @@ test('two people pair, answer, talk and unpair', async ({ browser }) => {
   }
   await pair(ana, ben)
 
-  const question = ana.getByRole('heading', { level: 2 }).first()
-  await expect(ben.getByRole('heading', { level: 2 }).first(), 'both get the same question').toHaveText(await question.innerText())
+  await expect(question(ben), 'both get the same question').toHaveText(await question(ana).innerText())
 
   await answer(ana, 'The walk home. You always point out the same cat.')
   await expect(ana.getByText('It opens for Ben')).toBeVisible()

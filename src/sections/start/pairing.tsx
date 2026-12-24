@@ -43,6 +43,7 @@ export function PairUp() {
     },
     enabled: !partner,
     staleTime: 60_000,
+    placeholderData: (before) => before, // the first invite also starts the space, and the code should not blink for that
   })
   // They joined while this was open.
   useEffect(() => { if (partner) void navigate('/together', { replace: true, viewTransition: true }) }, [partner, navigate])
@@ -67,7 +68,8 @@ export function PairUp() {
   return (
     <Frame compact art={<Art mine={me.shape as ShapeName} />} title="Bring your partner in" back={couple ? '/today' : undefined} wide
       intro="They scan this or open your link, and you are paired. The code works once and lasts a week.">
-      {invite.error ? <Problem error={invite.error} retry={() => void invite.refetch()} /> : (
+      {/* Asked again in the moment they join, it is refused, and this screen is about to move on. */}
+      {invite.error && !code ? <Problem error={invite.error} retry={() => void invite.refetch()} /> : (
         <div className={styles.inviteCard}>
           {code ? <Qr text={link} /> : <Skeleton height={176} width={176} radius={20} />}
           <div className={styles.inviteText}>
