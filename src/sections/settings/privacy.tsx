@@ -4,6 +4,7 @@ import { useDeleteAccount, useDeletePast, useDownload, useHelpRequests, useMyPas
 import { ago } from '@/lib/dates'
 import { problemOf } from '@/lib/query'
 import { useSpace } from '@/lib/space'
+import { LocalHelp } from '@/sections/repair/Safety'
 import { Button, Dialog, Field, Problem, Skeleton, snack } from '@/ui'
 import { version } from '../../../package.json'
 import { Group } from './index'
@@ -118,9 +119,10 @@ export function HelpSettings() {
           </ul>
         </Group>
       )}
-      <Group title="In a hard moment" note="Yearn cannot see that you need help, and nobody watches this inbox at night. If you are not safe, call your local emergency number.">
-        <p className="body-m quiet">Yearn {version}</p>
+      <Group title="In a hard moment" note="Yearn cannot see that you need help, and nobody watches this inbox at night. These people are there for it, and calling them commits you to nothing.">
+        <LocalHelp />
       </Group>
+      <p className="body-m quiet">Yearn {version}</p>
     </>
   )
 }

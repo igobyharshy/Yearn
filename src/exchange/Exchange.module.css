@@ -4,7 +4,14 @@
 .hero > .prompt { max-width: 18ch; font-size: clamp(2.5rem, 3.4vw, 3.5rem); line-height: 1.12; letter-spacing: -0.02em; align-self: end; }
 .hero > .prompt:global(.headline-m) { max-width: 26ch; font-size: clamp(2rem, 2.6vw, 2.5rem); }
 .hero > .prompt + p { align-self: start; }
-.head { display: grid; gap: 12px; justify-items: start; }
+.head { display: grid; gap: 12px; justify-items: start; padding-top: 10px; }
+/* No room for the shapes beside the question: they go above it, at the size they have in a conversation. */
+@container (max-width: 639.98px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero > :first-child { grid-area: auto; zoom: 0.5; }
+  .hero > .prompt { max-width: 22ch; }
+  .hero > .prompt:global(.headline-m) { max-width: 34ch; }
+}
 .prompt { max-width: 20ch; text-wrap: balance; }
 .prompt:global(.headline-m) { max-width: 30ch; }
 .composer { display: grid; gap: 16px; }
@@ -45,6 +52,7 @@
 .you .reactRow { justify-content: flex-end; margin-inline: 0 -4px; }
 .reactRow button[class*='icon'] { color: inherit; }
 .reaction { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 10px; border: 0; border-radius: 16px; font-size: 0.8125rem; font-weight: 540; }
+.reactionIcon { display: grid; }
 .reaction svg { width: 18px !important; height: 18px !important; }
 .fromMe { background: var(--you-container); color: var(--on-you-container); cursor: pointer; }
 .fromThem { background: var(--them-container); color: var(--on-them-container); }

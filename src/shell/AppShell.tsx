@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { createContext, use, useEffect, useMemo, useState } from 'react'
+import { createContext, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, RouterProvider } from 'react-aria-components'
 import { type NavigateOptions, Outlet, useHref, useLocation, useNavigate } from 'react-router'
 import Alert from '~icons/material-symbols/error-outline-rounded'
@@ -16,6 +16,7 @@ import { isInside, type Section, sections } from '@/sections/nav'
 import { Button, cx, Dialog, IconButton, Pair, Tip } from '@/ui'
 import styles from './AppShell.module.css'
 import { type Command, useCommands, useShortcuts } from './commands'
+import { direction } from './direction'
 import { Palette } from './Palette'
 
 const PaletteContext = createContext<() => void>(() => {})
@@ -24,6 +25,14 @@ export const useOpenPalette = () => use(PaletteContext)
 /** Lets react-aria links use the router, with a transition between sections. */
 export function RouterBridge({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const last = useRef(pathname)
+  // Read by the transitions in base.css, so going back looks like going back.
+  useLayoutEffect(() => {
+    if (last.current === pathname) return
+    document.documentElement.dataset.way = direction(last.current, pathname)
+    last.current = pathname
+  }, [pathname])
   return <RouterProvider navigate={(to, o) => void navigate(to, { viewTransition: true, ...(o as NavigateOptions | undefined) })} useHref={useHref}>{children}</RouterProvider>
 }
 
@@ -69,12 +78,14 @@ function useBadge(s: Section) {
   return s.path === '/talk' ? talk : s.path === '/repair' ? repair : 0
 }
 
+const nameOf = (s: Section, badge: number) => (badge ? `${s.label}, ${badge} ${badge === 1 ? 'needs' : 'need'} you` : s.label)
+
 function Badge({ n }: { n: number }) {
   return (
     <AnimatePresence>
       {n > 0 && (
-        <motion.span className={styles.badge} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={springs.spatialFast}>
-          <span aria-hidden>{n > 99 ? '99+' : n}</span><span className="visually-hidden">, {n} need you</span>
+        <motion.span aria-hidden className={styles.badge} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={springs.spatialFast}>
+          <motion.span key={n} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={springs.spatialFast}>{n > 99 ? '99+' : n}</motion.span>
         </motion.span>
       )}
     </AnimatePresence>
@@ -94,9 +105,9 @@ function BarItem({ s, group }: { s: Section; group: string }) {
   const badge = useBadge(s)
   const Icon = on ? s.iconOn : s.icon
   return (
-    <Link href={s.path} className={styles.barItem} aria-current={on ? 'page' : undefined}>
+    <Link href={s.path} className={styles.barItem} aria-current={on ? 'page' : undefined} aria-label={nameOf(s, badge)}>
       <span className={styles.pill}>
-        {on && <motion.span layoutId={`${group}-pill`} className={styles.pillOn} transition={springs.spatialFast} />}
+        {on && <motion.span layoutId={`${group}-pill`} className={styles.pillOn} transition={springs.spatial} />}
         <Icon /><Badge n={badge} />
       </span>
       <span>{s.label}</span>
@@ -140,8 +151,8 @@ function SideItem({ s, closed }: { s: Section; closed: boolean }) {
   const badge = useBadge(s)
   const Icon = on ? s.iconOn : s.icon
   const link = (
-    <Link href={s.path} className={styles.sideItem} aria-current={on ? 'page' : undefined} aria-label={closed ? s.label : undefined}>
-      {on && <motion.span layoutId="side-pill" className={styles.pillOn} transition={springs.spatialFast} />}
+    <Link href={s.path} className={styles.sideItem} aria-current={on ? 'page' : undefined} aria-label={nameOf(s, badge)}>
+      {on && <motion.span layoutId="side-pill" className={styles.pillOn} transition={springs.spatial} />}
       <Icon />{!closed && <span>{s.label}</span>}<Badge n={badge} />
     </Link>
   )

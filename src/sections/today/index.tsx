@@ -17,10 +17,11 @@ import { daysUntil, inDays, useDates } from '@/lib/plans'
 import { useFrame } from '@/lib/platform'
 import { useRepairCount } from '@/lib/repair'
 import { useCouple } from '@/lib/space'
-import { type InboxItem, useDaily, useStreak, useSwapDaily } from '@/lib/talk'
+import { type InboxItem, restDay, useDaily, useStreak, useSwapDaily } from '@/lib/talk'
 import { onThisDay, useMemories } from '@/lib/us'
 import { packLine } from '@/sections/explore'
 import { titleOf, whenLine } from '@/sections/plans/words'
+import { useHero } from '@/shell/hero'
 import { Page, Panes } from '@/shell/Page'
 import { Button, ButtonLink, Dialog, Empty, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './today.module.css'
@@ -139,11 +140,12 @@ function Next() {
 
 function Remember() {
   const memory = onThisDay(useMemories().items, today())
+  const hero = useHero(`/us/memory/${memory?.id}`)
   if (!memory) return null
   const years = Number(today().slice(0, 4)) - Number(memory.happened_on.slice(0, 4))
   return (
     <Link href={`/us/memory/${memory.id}`} className={styles.memory}>
-      {memory.media_path && <Photo path={memory.media_path} alt="" plain className={styles.memoryPhoto} />}
+      {memory.media_path && <Photo path={memory.media_path} alt="" plain className={styles.memoryPhoto} style={hero} />}
       <span className="body-m">{years === 1 ? 'A year ago today' : `${years} years ago today`}</span>
       <span className="title-m">{memory.title}</span>
     </Link>
@@ -158,7 +160,7 @@ function Side() {
         <section className={styles.invite}>
           <h2 className="title-m">It gets better with two</h2>
           <p className="body-m">Your answers wait here until your partner joins.</p>
-          <ButtonLink href="/pair" look="them">Invite your partner</ButtonLink>
+          <ButtonLink href="/pair">Invite your partner</ButtonLink>
         </section>
       )}
       <Needs />
@@ -181,19 +183,21 @@ function RepairLink() {
 function Streak() {
   const streak = useStreak().data
   if (!streak) return null
+  const rest = restDay(streak, today())
+  const state = (d: { day: string; done: boolean }) => (d.done ? 'you both showed up' : d.day === rest ? 'your day off' : d.day === today() ? 'still open' : 'not both of you')
   return (
     <section className={styles.block}>
-      <h2 className="title-m">{streak.current > 1 ? `${streak.current} days in a row` : 'This week'}</h2>
+      <h2 className="title-m">{streak.current ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} in a row` : 'The last 7 days'}</h2>
       <ol className={styles.week}>
         {streak.week.map((d) => (
-          <li key={d.day} data-done={d.done || undefined} data-today={d.day === today() || undefined}>
+          <li key={d.day} data-done={d.done || undefined} data-today={d.day === today() || undefined} data-rest={d.day === rest || undefined}>
             <span aria-hidden>{fromIsoDate(d.day).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
-            <span className="visually-hidden">{fromIsoDate(d.day).toLocaleDateString(undefined, { weekday: 'long' })}: {d.done ? 'you both showed up' : 'not yet'}</span>
+            <span className="visually-hidden">{fromIsoDate(d.day).toLocaleDateString(undefined, { weekday: 'long' })}: {state(d)}</span>
           </li>
         ))}
       </ol>
       <p className="body-m quiet">{!streak.week.some((d) => d.done) ? 'A day fills in when you have both answered.'
-        : streak.rest_available ? 'You can miss a day every week and carry on from where you were.' : 'You have had this week\'s day off.'}</p>
+        : rest ? 'You have used this week\'s day off.' : 'You can miss a day every week and carry on from where you were.'}</p>
     </section>
   )
 }

@@ -111,20 +111,60 @@ p { text-wrap: pretty; }
   ::view-transition-group(page) { background: var(--pane); }
   html:has([data-panes]) { &::view-transition-group(page) { border-radius: 24px; } }
   ::view-transition-old(*) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; }
-  ::view-transition-old(list), ::view-transition-new(list), ::view-transition-old(side), ::view-transition-new(side),
-  ::view-transition-old(toolbar), ::view-transition-new(toolbar) { animation-duration: 160ms; animation-timing-function: linear; }
+  /* The old words are gone before the new ones come, so two texts are never on top of each other. */
+  ::view-transition-old(list), ::view-transition-old(side), ::view-transition-old(toolbar) { animation-duration: 80ms; animation-timing-function: linear; animation-fill-mode: both; }
+  ::view-transition-new(list), ::view-transition-new(side), ::view-transition-new(toolbar) { animation-duration: 160ms; animation-delay: 80ms; animation-timing-function: linear; animation-fill-mode: both; }
+  /* The mark behind the current section moves by itself. */
+  ::view-transition-old(bar):not(:only-child) { display: none; }
+  ::view-transition-new(bar):not(:only-child) { animation: none; }
   ::view-transition-old(page) { animation: page-out var(--spring-effects-fast-ms) var(--spring-effects-fast) both; }
   ::view-transition-new(page) {
-    animation: page-in-fade var(--spring-effects-slow-ms) var(--spring-effects-slow) 40ms both,
+    animation: page-in-fade var(--spring-effects-slow-ms) var(--spring-effects-slow) 80ms both,
       page-in-move var(--spring-spatial-ms) var(--spring-spatial) 40ms both;
   }
 }
+/*
+ * On a phone or tablet a screen comes from the side you are going to, and leaves the way it came. Sections stand side by
+ * side, so moving between them only fades.
+ */
+@media (prefers-reduced-motion: no-preference) and (max-width: 1023.98px), (prefers-reduced-motion: no-preference) and (hover: none) {
+  ::view-transition-new(page) { transform-origin: 50% 40vh; }
+  [data-way='across']::view-transition-new(page) {
+    animation: page-in-fade var(--spring-effects-slow-ms) var(--spring-effects-slow) 80ms both,
+      page-in-near var(--spring-spatial-ms) var(--spring-spatial) 40ms both;
+  }
+  [data-way='in'] { --from: 25vw; --to: -10vw; }
+  [data-way='out'] { --from: -10vw; --to: 25vw; }
+  [data-way='in']::view-transition-new(page), [data-way='out']::view-transition-new(page) {
+    animation: page-in-fade var(--spring-effects-slow-ms) var(--spring-effects-slow) 80ms both, page-in-side var(--spring-spatial-ms) var(--spring-spatial) both;
+  }
+  [data-way='in']::view-transition-old(page), [data-way='out']::view-transition-old(page) {
+    animation: page-out var(--spring-effects-fast-ms) var(--spring-effects-fast) both, page-out-side var(--spring-spatial-ms) var(--spring-spatial) both;
+  }
+  ::view-transition-old(bar):only-child { animation: bar-out var(--spring-spatial-ms) var(--spring-spatial) both; }
+  ::view-transition-new(bar):only-child { animation: bar-in var(--spring-spatial-ms) var(--spring-spatial) both; }
+}
+/* A picture you press grows into the page it belongs to, and goes back to its place. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(hero) { animation-duration: var(--spring-spatial-ms); animation-timing-function: var(--spring-spatial); }
+  ::view-transition-image-pair(hero) { overflow: hidden; border-radius: 28px; }
+  ::view-transition-old(hero), ::view-transition-new(hero) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; animation-duration: var(--spring-effects-slow-ms); }
+  /* One picture, not two crops of it over each other. */
+  [data-way='in']::view-transition-old(hero), [data-way='out']::view-transition-new(hero) { display: none; }
+  [data-way='in']::view-transition-new(hero), [data-way='out']::view-transition-old(hero) { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  ::view-transition-old(*) { display: none !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 @keyframes page-out { to { opacity: 0; } }
 @keyframes page-in-fade { from { opacity: 0; } }
 @keyframes page-in-move { from { transform: translateY(24px); } }
+@keyframes page-in-near { from { transform: scale(0.96); } }
+@keyframes page-in-side { from { transform: translateX(var(--from)); } }
+@keyframes page-out-side { to { transform: translateX(var(--to)); } }
+@keyframes bar-out { to { transform: translateY(100%); } }
+@keyframes bar-in { from { transform: translateY(100%); } }
 .splash { min-height: 100%; display: grid; place-content: center; justify-items: center; color: var(--md-sys-color-primary); }
 .splash > [role='alert'] { color: var(--md-sys-color-on-surface); }

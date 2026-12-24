@@ -10,6 +10,7 @@ import { calendarDay, fromIsoDate, today } from '@/lib/dates'
 import { forgetFile, keepFile, shrinkPhoto } from '@/lib/files'
 import { useSpace } from '@/lib/space'
 import { type Memory, useMemories } from '@/lib/us'
+import { HERO, useHero } from '@/shell/hero'
 import { Button, ButtonLink, ContextMenu, cx, DateField, Dialog, Empty, Field, Menu, Pair, Person, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './us.module.css'
 
@@ -51,6 +52,7 @@ export function Timeline({ onAdd, onEdit }: { onAdd: () => void; onEdit: (m: Mem
 
 function Tile({ memory: m, onEdit }: { memory: Memory; onEdit: () => void }) {
   const navigate = useNavigate()
+  const hero = useHero(`/us/memory/${m.id}`)
   return (
     <ContextMenu label={m.title} actions={[
       { id: 'open', label: 'Open', icon: <Open />, run: () => void navigate(`/us/memory/${m.id}`) },
@@ -58,7 +60,7 @@ function Tile({ memory: m, onEdit }: { memory: Memory; onEdit: () => void }) {
       !!m.thread_id && { id: 'talk', label: 'Open the conversation', icon: <Talk />, run: () => void navigate(`/talk/${m.thread_id}`) },
     ]}>
     <Link href={`/us/memory/${m.id}`} className={cx(styles.tile, !m.media_path && styles.words)}>
-      {m.media_path && <Photo path={m.media_path} alt="" plain className={styles.tilePhoto} />}
+      {m.media_path && <Photo path={m.media_path} alt="" plain className={styles.tilePhoto} style={hero} />}
       <span className={m.media_path ? 'title-m' : 'title-l'}>{m.title}</span>
       {!m.media_path && m.body && <span className={cx('body-m', styles.excerpt)}>{m.body}</span>}
       <span className="label-m quiet">{fromIsoDate(m.happened_on).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric' })}{m.unsent && ' · Not sent yet'}</span>
@@ -79,7 +81,7 @@ export function MemoryView({ id, onEdit }: { id: string; onEdit: (m: MemoryDraft
   const mine = m.created_by === me.id
   return (
     <article className={styles.memory}>
-      {m.media_path && <Photo path={m.media_path} alt={m.title} className={styles.big} />}
+      {m.media_path && <Photo path={m.media_path} alt={m.title} className={styles.big} style={HERO} />}
       <header>
         <h2 className="headline-l">{m.title}</h2>
         <Menu label="More for this memory" actions={[

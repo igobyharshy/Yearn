@@ -10,7 +10,7 @@ import { haptic } from '@/lib/haptics'
 import { isNative } from '@/lib/platform'
 import { refreshSpace, useSession, useSpace } from '@/lib/space'
 import { must, supabase } from '@/lib/supabase'
-import { Button, ButtonLink, Field, Person, Problem, Skeleton, snack } from '@/ui'
+import { Button, ButtonLink, Field, Problem, Skeleton, snack } from '@/ui'
 import { Art, Frame } from './Frame'
 import { cleanCode, inviteLink, pendingInvite, prettyCode } from './invite'
 import styles from './start.module.css'
@@ -64,7 +64,7 @@ export function PairUp() {
   const canShare = isNative || (typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches)
 
   return (
-    <Frame title="Bring your partner in" back={couple ? '/today' : undefined} wide
+    <Frame compact art={<Art mine={me.shape as ShapeName} />} title="Bring your partner in" back={couple ? '/today' : undefined} wide
       intro="They scan this or open your link, and you are paired. The code works once and lasts a week.">
       {invite.error ? <Problem error={invite.error} retry={() => void invite.refetch()} /> : (
         <div className={styles.inviteCard}>
@@ -147,7 +147,6 @@ export function Join() {
   return (
     <Frame art={<Art theirs={p.inviter_shape as ShapeName} />} title={`${p.inviter_name} wants to share Yearn with you`}
       intro="You will have one private space for the two of you. Nobody else can see it, and either of you can close it at any time.">
-      <div className={styles.from}><Person profile={{ display_name: p.inviter_name, shape: p.inviter_shape }} who="them" size={64} /></div>
       {join.error && <p className={styles.error} role="alert">{join.error.message}</p>}
       <div className={styles.stack}>
         {session

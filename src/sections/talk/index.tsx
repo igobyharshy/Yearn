@@ -1,14 +1,16 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-aria-components'
 import { Route, Routes, useNavigate, useParams } from 'react-router'
 import DoneAll from '~icons/material-symbols/done-all-rounded'
+import Forward from '~icons/material-symbols/arrow-forward-rounded'
 import Open from '~icons/material-symbols/forum-outline-rounded'
 import Game from '~icons/material-symbols/playing-cards-outline-rounded'
 import { Exchange } from '@/exchange/Exchange'
 import { ago, today } from '@/lib/dates'
 import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
-import { type Conversation, conversations, needsYou, type Status, useInbox, useMarkRead, useSearchTalk } from '@/lib/talk'
+import { type Conversation, conversations, newWords, type Status, threadQuery, useInbox, useMarkRead, useSearchTalk, waitingForYou } from '@/lib/talk'
 import { type Command, useCommands } from '@/shell/commands'
 import { Page, Panes } from '@/shell/Page'
 import { Button, ButtonLink, Chips, ContextMenu, cx, Empty, IconButton, Problem, SearchBox, Skeleton } from '@/ui'
@@ -28,7 +30,7 @@ const PAGE = 40
 
 function Talk() {
   const { threadId } = useParams()
-  const { partner } = useSpace()
+  const { partner, couple } = useSpace()
   const inbox = useInbox()
   const markRead = useMarkRead()
   const navigate = useNavigate()
@@ -52,15 +54,24 @@ function Talk() {
   // Coming here from a link, or with J and K, the open conversation may be further down the list.
   useEffect(() => { list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' }) }, [threadId, inbox.isPending])
 
+  // The conversations either side are ready before you get to them.
+  const client = useQueryClient()
+  useEffect(() => {
+    if (!threadId || !couple) return
+    const at = rows.findIndex((r) => r.items.some((i) => i.thread_id === threadId))
+    for (const r of [rows[at - 1], rows[at + 1]]) if (at >= 0 && r?.href.startsWith('/talk/')) void client.prefetchQuery(threadQuery(couple.id, r.id))
+  }, [threadId, couple, rows.length, client])
+
   // J and K walk through the list without the mouse, as in a mail app.
   const position = useRef({ rows, threadId })
   position.current = { rows, threadId }
   useCommands(useMemo<Command[]>(() => {
     const step = (by: number) => () => {
-      const { rows, threadId } = position.current
+      const { rows: all, threadId } = position.current
+      const rows = all.filter((r) => r.href.startsWith('/talk/')) // a game is played in Explore
       const at = rows.findIndex((r) => r.items.some((i) => i.thread_id === threadId))
       const next = rows[at < 0 ? 0 : at + by]
-      if (next) void navigate(next.href)
+      if (next) void navigate(next.href, { viewTransition: true })
     }
     return [
       { id: 'talk-next', label: 'Next conversation', keys: 'j', run: step(1) },
@@ -102,12 +113,23 @@ function Talk() {
               )
         }
         main={open
-          ? <div className={styles.main}><Exchange key={open.thread_id} item={open} /></div>
+          ? <div className={styles.main}><Exchange key={open.thread_id} item={open} />{open.status === 'waiting' && <NextUp waiting={waitingForYou(all)} />}</div>
           : threadId && inbox.isPending ? <div className={styles.main}><Skeleton height={320} radius={28} /></div>
             : threadId ? <Empty title="That conversation is not here any more" shape="clover" action={<ButtonLink href="/talk" look="tonal">All conversations</ButtonLink>} />
-              : all.length > 0 && <Landing waiting={all.filter(needsYou)} today={all.find((c) => c.status === 'open' && c.items.some((i) => i.day === today()))} />}
+              : all.length > 0 && <Landing waiting={waitingForYou(all)} today={all.find((c) => c.status === 'open' && c.items.some((i) => i.day === today()))} />}
       />
     </Page>
+  )
+}
+
+/** You have done your part here. What is waiting for you elsewhere is one press away. */
+function NextUp({ waiting: [next, ...more] }: { waiting: Conversation[] }) {
+  if (!next) return null
+  return (
+    <Link href={next.href} className={styles.next}>
+      <span><span className="body-m">{more.length ? `Next of ${more.length + 1} waiting for you` : 'Waiting for you'}</span><span className="title-m">{next.title}</span></span>
+      <Forward />
+    </Link>
   )
 }
 
@@ -135,7 +157,7 @@ function line(c: Conversation, them: string): string {
   const game = c.items.length > 1
   switch (c.status) {
     case 'your_turn': return game && c.done ? `Your turn, ${c.items.length - c.done} left` : 'Your turn'
-    case 'new': return c.unread > 1 ? `${c.unread} new` : 'New'
+    case 'new': return newWords(c)
     case 'waiting': return `Waiting for ${them}`
     case 'passed': return 'Passed'
     case 'open': return c.done ? `${c.done} of ${c.items.length} done` : 'Not answered yet'
@@ -160,7 +182,7 @@ function Row({ c, them, current, snippet }: { c: Conversation; them: string; cur
           {snippet && <span className={cx('body-m quiet', styles.snippet)}>{snippet}</span>}
           <span className="label-m">{words}{words && ' · '}{ago(c.at)}</span>
         </span>
-        {c.items[0]!.pack_id === c.id && <Game className={styles.game} aria-label="Game" />}
+        {c.game && <Game className={styles.game} aria-label="Game" />}
       </Link>
       </ContextMenu>
     </li>

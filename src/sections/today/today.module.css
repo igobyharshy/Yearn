@@ -1,14 +1,15 @@
 .dateline { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
-.main { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-content: start; max-width: 720px; margin-inline: auto; }
+.main { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-content: start; max-width: 720px; margin-inline: auto; container-type: inline-size; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .main { max-width: 960px; padding: 28px 48px 48px; } }
 .reasons { display: grid; gap: 8px; }
 .side { display: grid; gap: 12px; align-content: start; }
 .block, .invite { border-radius: 24px; padding: 20px; background: var(--md-sys-color-surface-container-low); display: grid; gap: 12px; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .block { background: var(--md-sys-color-surface); } }
-.invite { background: var(--them-container); color: var(--on-them-container); justify-items: start; }
+.invite { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); justify-items: start; }
 .week { display: flex; justify-content: space-between; gap: 4px; }
 .week li { flex: 1; max-width: 40px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-size: 0.8125rem; font-weight: 560; color: var(--md-sys-color-on-surface-variant); background: var(--md-sys-color-surface-container-high); transition: border-radius var(--spring-spatial-ms) var(--spring-spatial), background-color var(--spring-effects-ms) var(--spring-effects); }
 .week li[data-done] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-radius: 32%; }
+.week li[data-rest] { background: none; box-shadow: inset 0 0 0 2px var(--md-sys-color-outline-variant); }
 .week li[data-today]:not([data-done]) { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary); }
 .waiting { display: grid; gap: 4px; margin: 0 -12px; }
 .waitingItem { display: flex; gap: 12px; padding: 10px 12px; border-radius: 16px; text-decoration: none; color: var(--md-sys-color-on-surface); outline-offset: -3px; }

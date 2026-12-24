@@ -34,8 +34,10 @@ const vivid = (hct, tone) => hexFromArgb(TonalPalette.fromHueAndChroma(hct.hue, 
 
 function scheme(isDark, contrastLevel) {
   const s = new DynamicScheme({ sourceColorHct: you, variant: Variant.TONAL_SPOT, isDark, contrastLevel, ...palettes(isDark) })
+  // Ember at Material's usual tone turns to a loud brown on a dark screen. Deeper and quieter, it sits level with cobalt.
+  const own = isDark && !contrastLevel ? { tertiaryContainer: TonalPalette.fromHueAndChroma(them.hue, 24).tone(23) } : {}
   return [
-    ...roles.map((r) => `  --md-sys-color-${kebab(r)}: ${hexFromArgb(colors[r]().getArgb(s))};`),
+    ...roles.map((r) => `  --md-sys-color-${kebab(r)}: ${hexFromArgb(own[r] ?? colors[r]().getArgb(s))};`),
     // Full-strength hues for the two people's shapes. Graphics only: never put small text on them.
     `  --you-vivid: ${vivid(you, isDark ? 62 : 47)};`,
     `  --them-vivid: ${vivid(them, isDark ? 68 : 62)};`,

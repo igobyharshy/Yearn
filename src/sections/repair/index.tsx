@@ -48,13 +48,16 @@ function RepairHome() {
   const navigate = useNavigate()
   useCommands(useMemo<Command[]>(() => [{ id: 'new-repair', label: 'Sort something out', about: 'Start a repair', keys: 'n', run: () => void navigate('/repair/new') }], [navigate]))
   const them = partner?.display_name ?? 'your partner'
-  const open = items.filter((r) => r.status !== 'closed')
+  const open = items.filter((r) => r.status !== 'closed' && r.status !== 'settled')
+  const settled = items.filter((r) => r.status === 'settled')
+  const waiting = items.filter((r) => r.turn === 'me')
   const past = items.filter((r) => r.status === 'closed')
   const current = items.find((r) => r.id === id)
 
   const list = (
     <div className={styles.list}>
       {open.length > 0 && <List title="Open" items={open} them={them} current={id} />}
+      {settled.length > 0 && <List title="Looking back" items={settled} them={them} current={id} />}
       {past.length > 0 && <List title="Finished" items={past} them={them} current={id} />}
       {desktop && !items.length && !isPending && <p className="body-m quiet">What you work through together is kept here. Only the two of you can see it.</p>}
     </div>
@@ -65,11 +68,11 @@ function RepairHome() {
   else if (!partner) main = <Empty title="Repair needs the two of you" shape="cookie" action={<ButtonLink href="/pair" look="tonal">Invite your partner</ButtonLink>}>Once your partner is here, this is a calm way through a disagreement.</Empty>
   else if (starting) main = <Start />
   else if (id) main = current ? <RepairView key={id} repair={current} /> : <Empty title="This one is not here any more" shape="cookie" action={<ButtonLink href="/repair" look="tonal">Back to Repair</ButtonLink>} />
-  else main = desktop ? <Intro /> : open.length > 0 ? <>{list}<Intro /></> : <><Intro />{list}</>
+  else main = desktop ? waiting.length ? <Landing waiting={waiting} them={them} /> : <Intro /> : open.length + settled.length > 0 ? <>{list}<Intro /></> : <><Intro />{list}</>
 
   return (
     <Page title="Repair" back={!desktop ? (id || starting ? '/repair' : '/today') : undefined}
-      actions={desktop && partner && id && <Button size="s" icon={<Add />} onPress={() => navigate('/repair/new')}>Sort something out</Button>}>
+      actions={desktop && partner && (id || waiting.length > 0) && !starting && <Button size="s" icon={<Add />} onPress={() => navigate('/repair/new')}>Sort something out</Button>}>
       <Panes list={list} main={<div className={styles.main}>{main}</div>} />
     </Page>
   )
@@ -83,13 +86,23 @@ function List({ title, items, them, current }: { title: string; items: Repair[];
         {items.map((r) => (
           <li key={r.id}>
             <Link href={`/repair/${r.id}`} className={styles.row} aria-current={r.id === current ? 'true' : undefined}>
-              <span className="body-l">{r.title}</span>
-              <span className={cx('label-m', r.turn === 'me' ? styles.turn : 'quiet')}>{repairLine(r, them)}</span>
+              <span className={styles.dot} data-turn={r.turn === 'me' || undefined} aria-hidden />
+              <span className={styles.words}><span className={r.turn === 'me' ? 'title-m' : 'body-l'}>{r.title}</span>
+                <span className={cx('label-m', r.turn === 'me' ? styles.turn : 'quiet')}>{repairLine(r, them)}</span></span>
             </Link>
           </li>
         ))}
       </ul>
     </section>
+  )
+}
+
+/** On a computer, when something needs you: what it is, and one press to go on with it. */
+function Landing({ waiting: [first, ...more], them }: { waiting: Repair[]; them: string }) {
+  return (
+    <Empty title={`“${first!.title}”`} shape="cookie" action={<ButtonLink href={`/repair/${first!.id}`} size="l">Go on with it</ButtonLink>}>
+      {repairLine(first!, them)}.{more.length > 0 && ` ${more.length} more in the list ${more.length === 1 ? 'needs' : 'need'} you too.`}
+    </Empty>
   )
 }
 

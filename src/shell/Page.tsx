@@ -60,10 +60,10 @@ export function Page({ title, back, actions, fab, children }: { title: string; b
             {back && <IconButton label="Back" onPress={() => navigate(back, { viewTransition: true })}><Back /></IconButton>}
             <h1 className="title-l">{title}</h1>
           </div>
-          <button type="button" className={styles.search} onClick={openPalette}>
-            <Search /><span>Search or jump to</span><kbd>{prettyKeys('mod+k')}</kbd>
-          </button>
           <div className={styles.actions}>{actions}</div>
+          <button type="button" className={styles.search} onClick={openPalette} aria-label="Search or jump to">
+            <Search /><span aria-hidden>Search</span><kbd aria-hidden>{prettyKeys('mod+k')}</kbd>
+          </button>
         </header>
         <main className={styles.stage}>{children}</main>
       </div>
@@ -121,7 +121,7 @@ function Fab({ label, icon, run }: { label: string; icon: ReactNode; run: () => 
 function RepairButton() {
   const waiting = useRepairCount()
   return (
-    <Link href="/repair" className={styles.repair} data-waiting={waiting > 0 || undefined} aria-label={waiting ? `Repair, ${waiting} need you` : 'Repair'}>
+    <Link href="/repair" className={styles.repair} data-waiting={waiting > 0 || undefined} aria-label={waiting ? `Repair, ${waiting} ${waiting === 1 ? 'needs' : 'need'} you` : 'Repair'}>
       <Repair /><span className="title-s">Repair</span>{waiting > 0 && <span className={styles.repairCount}>{waiting}</span>}
     </Link>
   )

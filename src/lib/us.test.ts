@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { byMonth, type Checkin, type Memory, onThisDay, trend, weekOf } from './us'
+import { byMonth, type Checkin, compared, type Memory, onThisDay, trend, weekOf } from './us'
 
 const memory = (happened_on: string, id = happened_on) => ({ id, happened_on, created_at: `${happened_on}T10:00:00Z` }) as Memory
 const checkin = (closeness: number) => ({ closeness, energy: 3 }) as Checkin
@@ -33,5 +33,11 @@ describe('trend', () => {
       { week: '2026-12-07', mine: checkin(2), theirs: checkin(2) },
     ]
     expect(trend(weeks, 'closeness')).toEqual([{ week: '2026-12-07', value: 2 }, { week: '2026-12-14', value: 4.5 }])
+  })
+  it('says how you compare with a while ago', () => {
+    const at = (week: string, value: number) => ({ week, value })
+    expect(compared([at('2026-12-07', 3), at('2026-12-14', 2), at('2026-12-21', 4)], 'closeness')).toBe('A little closer than two weeks ago')
+    expect(compared([at('2026-11-23', 4), at('2026-12-14', 2), at('2026-12-21', 2)], 'energy')).toBe('Much less energy than 4 weeks ago')
+    expect(compared([at('2026-12-07', 3), at('2026-12-14', 5), at('2026-12-21', 3)], 'closeness')).toBe('About the same as two weeks ago')
   })
 })

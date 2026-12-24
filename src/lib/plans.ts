@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { fromIsoDate, isoDate, today } from './dates'
 import { problemOf } from './query'
+import { useHeld } from './held'
 import { type Listed, useList, useListActions } from './rows'
 import { useSpace } from './space'
 import { must, supabase, toYearnError, type Tables, YearnError } from './supabase'
@@ -15,10 +16,11 @@ export type EventKind = 'date_night' | 'check_in' | 'visit' | 'special_day' | 'o
 export interface TaskGroups { due: Task[]; soon: Task[]; someday: Task[]; done: Task[] }
 
 /** Due now, coming up, no date, and done. "Due" includes a check-in whose day has come. */
-export function groupTasks(tasks: Task[], day: string): TaskGroups {
+/** `held` stay in the group they were in, though they are done. */
+export function groupTasks(tasks: Task[], day: string, held?: ReadonlySet<string>): TaskGroups {
   const groups: TaskGroups = { due: [], soon: [], someday: [], done: [] }
   for (const t of tasks) {
-    if (t.done_at) groups.done.push(t)
+    if (t.done_at && !held?.has(t.id)) groups.done.push(t)
     else if ((t.due_on && t.due_on <= day) || (t.check_in_on && t.check_in_on <= day)) groups.due.push(t)
     else if (t.due_on || t.check_in_on) groups.soon.push(t)
     else groups.someday.push(t)
@@ -36,9 +38,10 @@ export function useTasks() {
   const list = useList('tasks')
   const actions = useListActions('tasks')
   const day = today()
-  const groups = useMemo(() => groupTasks(list.items, day), [list.items, day])
+  const [held, hold] = useHeld()
+  const groups = useMemo(() => groupTasks(list.items, day, held), [list.items, day, held])
   return {
-    ...list, groups, ...actions,
+    ...list, groups, hold, ...actions,
     setDone: (t: Task, done: boolean) => actions.change(t.id, { done_at: done ? new Date().toISOString() : null, done_by: done ? me.id : null }),
   }
 }

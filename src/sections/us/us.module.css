@@ -106,3 +106,4 @@
 .table table { border-collapse: collapse; width: 100%; max-width: 420px; }
 .table th, .table td { text-align: start; padding: 6px 12px 6px 0; font-weight: 400; }
 .table thead th { font-weight: 560; }
+.wishes li { overflow: clip; overflow-clip-margin: 8px; }

@@ -12,6 +12,7 @@ import { useFrame, useReducedMotion } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import { type InboxItem, useAnswer } from '@/lib/talk'
 import { type Command, useCommands } from '@/shell/commands'
+import { HERO } from '@/shell/hero'
 import { PageName } from '@/shell/Page'
 import { Button, cx, IconButton, Pair, Person, Problem, Skeleton } from '@/ui'
 import styles from './explore.module.css'
@@ -25,7 +26,7 @@ export function PackView({ card }: { card: PackCard }) {
 function Head({ card, instead, children }: { card: PackCard; instead?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <header className={cx(styles.packHead, !!instead && styles.packMet)}>
-      {instead || <span className={styles.packArt}><PackArt pack={card.pack} /></span>}
+      {instead || <span className={styles.packArt} style={HERO}><PackArt pack={card.pack} /></span>}
       <div className={styles.packIntro}>
         <PageName className="display-s">{card.pack.title}</PageName>
         <p className="body-l quiet measure">{card.pack.description}</p>
@@ -88,7 +89,7 @@ function Game({ card }: { card: PackCard }) {
         {mineDone ? (
           <div className={styles.waiting}>
             <p className="title-l" role="status">{partner ? `Your picks are in. They open when ${name} has finished.` : 'Your picks are in. Your partner can play once they join.'}</p>
-            <Button look="tonal" onPress={() => setPlaying(true)}>Look through my picks</Button>
+            <Button look="tonal" onPress={() => setPlaying(true)}>Change my picks</Button>
           </div>
         ) : (
           <>
@@ -98,7 +99,27 @@ function Game({ card }: { card: PackCard }) {
         )}
         {openPack.error && <p role="alert">{openPack.error.message}</p>}
       </Head>
+      {mineDone && <MyPicks card={card} />}
     </>
+  )
+}
+
+/** What I picked, to read again while my partner has not finished. */
+function MyPicks({ card }: { card: PackCard }) {
+  const { me, partner } = useSpace()
+  const items = card.prompts.map((p) => card.items.find((i) => i.prompt_id === p.id)!)
+  const picks = usePicks(card.pack.id, items.map((i) => i.thread_id), true).data
+  if (!picks) return null
+  return (
+    <section className={styles.section}>
+      <h2 className="title-l">Your picks</h2>
+      <ol className={styles.myPicks}>
+        {items.map((i) => {
+          const mine = picks[i.thread_id]?.mine
+          return <li key={i.thread_id}><span className="body-l">{i.body}</span><span className="title-m">{mine ? choiceLabel(i, mine, { author: me.display_name, other: partner?.display_name ?? 'Your partner' }) : 'Passed'}</span></li>
+        })}
+      </ol>
+    </section>
   )
 }
 

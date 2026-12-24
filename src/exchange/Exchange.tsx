@@ -128,7 +128,7 @@ export function Exchange({ item, hero }: { item: InboxItem; hero?: boolean }) {
             )}
             {both && (
               <motion.div initial={{ opacity: 0, y: 40, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ default: { ...springs.spatial, delay: 0.18 }, opacity: { ...springs.effects, delay: 0.18 } }}>
+                transition={{ default: { ...springs.spatial, delay: 0.26 }, opacity: { ...springs.effects, delay: 0.26 } }}>
                 <Bubble who="them" name={theirName} profile={partner} answer={theirs!} item={item} other={me.display_name}
                   reaction={<Reactions threadId={item.thread_id} targetId={theirs!.id} mineToReact reactions={reactions} name={theirName} />}
                   action={<Menu label={`More for ${theirName}'s answer`} actions={[plan(theirs!.body), remember(theirs!.body)]} />} />
@@ -315,7 +315,7 @@ function MessageBox({ threadId, name }: { threadId: string; name: string }) {
     write('')
   }
   return (
-    <form className={styles.dock} onSubmit={(e) => { e.preventDefault(); submit() }}
+    <form data-dock className={styles.dock} onSubmit={(e) => { e.preventDefault(); submit() }}
       onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches && !e.nativeEvent.isComposing) { e.preventDefault(); submit() } }}>
       <div className={styles.messageBox}>
         <textarea aria-label={`Message ${name}`} placeholder={`Message ${name}`} rows={1} value={text} maxLength={4000} onChange={(e) => write(e.target.value)} />

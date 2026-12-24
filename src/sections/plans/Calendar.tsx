@@ -127,7 +127,7 @@ function Month({ start, month, onOpen, onTask }: { start: Date; month: number; o
               { id: 'date', label: 'New date', icon: <AddDate />, run: () => onOpen({ date: iso }) },
               { id: 'task', label: 'New to-do', icon: <AddTask />, run: () => onTask({ due_on: iso }) },
             ]}>
-            <div data-day={iso} className={cx(styles.day, total > 2 && styles.dense, d.getMonth() !== month && styles.outside, iso === now && styles.today)} {...dropOn(iso)}
+            <div data-day={iso} className={cx(styles.day, total === 1 && styles.single, total > 2 && styles.dense, d.getMonth() !== month && styles.outside, iso === now && styles.today)} {...dropOn(iso)}
               onDoubleClick={(e) => e.target === e.currentTarget && onOpen({ date: iso })}>
               <button type="button" data-number tabIndex={iso === focusable ? 0 : -1} className={styles.dayNumber} onClick={() => onOpen({ date: iso })}
                 aria-label={`${said}${total ? `, ${total} ${total === 1 ? 'thing' : 'things'}` : ''}. Add a date`}>{d.getDate()}</button>
@@ -172,7 +172,7 @@ function EventPill({ d, onOpen }: { d: Dated; onOpen: (e: EventDraft) => void })
     <ContextMenu label={titleOf(d)} actions={menu(d)}>
       <button type="button" className={styles.pill} data-kind={d.kind} disabled={!d.event} onClick={() => d.event && onOpen({ event: d.event })}
         draggable={!!d.event && !d.yearly} onDragStart={(e) => { e.dataTransfer.setData(DRAG_EVENT, d.event!.id); e.dataTransfer.effectAllowed = 'move' }}>
-        {titleOf(d)}{d.start && <span className="nums"> {time(d.start)}</span>}
+        <span className={styles.pillWords}>{d.start && <span className="nums">{time(d.start)} </span>}{titleOf(d)}</span>
       </button>
     </ContextMenu>
   )
@@ -185,8 +185,8 @@ function TaskPill({ task: t, onOpen }: { task: Task; onOpen: (t: TaskDraft) => v
   return (
     <button type="button" className={cx(styles.pill, styles.pillTask)} onClick={() => onOpen(t)}
       draggable onDragStart={(e) => { e.dataTransfer.setData(DRAG_TASK, t.id); e.dataTransfer.effectAllowed = 'move' }}>
-      {t.owner_id && <span className={cx(styles.owner, mine ? styles.ownerYou : styles.ownerThem)}><Shape shape={((mine ? me : partner)?.shape as ShapeName) ?? 'circle'} size={12} /><span className="visually-hidden">{mine ? 'Yours: ' : `${partner?.display_name}: `}</span></span>}
-      {t.title}
+      <span className={styles.pillWords}>{t.owner_id && <span className={cx(styles.owner, mine ? styles.ownerYou : styles.ownerThem)}><Shape shape={((mine ? me : partner)?.shape as ShapeName) ?? 'circle'} size={12} /><span className="visually-hidden">{mine ? 'Yours: ' : `${partner?.display_name}: `}</span></span>}
+      {t.title}</span>
     </button>
   )
 }

@@ -5,7 +5,7 @@ import Add from '~icons/material-symbols/add-rounded'
 import AddDate from '~icons/material-symbols/calendar-add-on-outline-rounded'
 import Delete from '~icons/material-symbols/delete-outline-rounded'
 import Edit from '~icons/material-symbols/edit-outline-rounded'
-import { springs } from '@/design/motion'
+import { leave, springs } from '@/design/motion'
 import type { ShapeName } from '@/design/shapes'
 import { useSpace } from '@/lib/space'
 import { useWishes, type Wish } from '@/lib/us'
@@ -15,7 +15,7 @@ import styles from './us.module.css'
 const IDEAS = ['See the sea in winter', 'Cook something neither of us has made', 'Sleep under the stars', 'Write letters to open in a year', 'Learn one dance properly', 'Take a train without a plan']
 
 export function Wishes({ onDone }: { onDone: (w: Wish) => void }) {
-  const { open, done, items, add, change, isPending, error, refetch } = useWishes()
+  const { open, done, hold, items, add, change, isPending, error, refetch } = useWishes()
   const [text, setText] = useState('')
   const [editing, setEditing] = useState<Wish | null>(null)
   const [showDone, setShowDone] = useState(false)
@@ -25,7 +25,9 @@ export function Wishes({ onDone }: { onDone: (w: Wish) => void }) {
   const ideas = IDEAS.filter((i) => !items.some((w) => w.title === i))
   const toggle = (w: Wish, on: boolean) => {
     change(w.id, { done_at: on ? new Date().toISOString() : null })
-    if (on) onDone(w)
+    if (!on) return
+    hold(w.id)
+    setTimeout(() => onDone(w), 500) // see it ticked first
   }
   const row = (w: Wish) => <WishRow key={w.id} wish={w} onToggle={(on) => toggle(w, on)} onEdit={() => setEditing(w)} />
   return (
@@ -60,7 +62,7 @@ function WishRow({ wish: w, onToggle, onEdit }: { wish: Wish; onToggle: (on: boo
     { id: 'delete', label: 'Delete', icon: <Delete />, danger: true, run: () => { remove(w.id); snack('Wish deleted.', { label: 'Undo', run: () => restore(w) }) } },
   ]
   return (
-    <motion.li layout="position" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+    <motion.li layout="position" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={leave}
       transition={{ default: springs.spatialFast, opacity: springs.effects }}>
       <ContextMenu label={w.title} actions={actions}>
       <div className={cx(styles.wish, !!w.done_at && styles.done)}>

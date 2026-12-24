@@ -2,7 +2,7 @@ import { fromIsoDate, today } from './dates'
 import { inDays, type Task, useTasks } from './plans'
 import { type Repair, useRepairs } from './repair'
 import { useSpace } from './space'
-import { type Conversation, conversations, needsYou, useInbox } from './talk'
+import { type Conversation, conversations, newWords, useInbox, waitingForYou } from './talk'
 import { useCheckins } from './us'
 
 export type NeedKind = 'repair' | 'talk' | 'checkin' | 'task'
@@ -31,8 +31,8 @@ export function needs({ day, name, repairs, talks, tasks, checkin }: From): Need
     ...repairNeed(repairs.filter((r) => r.turn === 'me')),
     ...(checkin && !checkin.mine && (checkin.theirs || weekend)
       ? [{ id: 'checkin', kind: 'checkin', title: 'How was your week?', note: checkin.theirs ? `${name} has checked in` : 'Weekly check-in', href: '/us/check-in' } satisfies Need] : []),
-    ...talks.filter(needsYou).map((c): Need => ({
-      id: c.id, kind: 'talk', title: c.title, href: c.href, note: c.status === 'your_turn' ? `${name} has answered` : c.unread > 1 ? `${c.unread} new` : 'New for you',
+    ...waitingForYou(talks).map((c): Need => ({
+      id: c.id, kind: 'talk', title: c.title, href: c.href, note: c.status === 'your_turn' ? `${name} has answered` : newWords(c),
     })),
     ...tasks.map((t): Need => ({
       id: t.id, kind: 'task', title: t.title, href: '/plans',

@@ -1,17 +1,17 @@
 .desktop { --list: clamp(288px, 22vw, 400px); display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100%; min-width: 0; }
-.toolbar { view-transition-name: toolbar; display: grid; grid-template-columns: var(--list) minmax(200px, 420px) 1fr; align-items: center; gap: 12px; height: 64px; padding: 0 16px 0 0; }
+.toolbar { view-transition-name: toolbar; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 16px 0 0; }
 .name { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .name > h1 { padding-inline-start: 16px; white-space: nowrap; }
 .name > button + h1 { padding-inline-start: 0; }
 .search {
-  display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border: 0; border-radius: 20px; cursor: pointer; font-size: 0.875rem;
+  flex: none; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 20px; cursor: pointer; font-size: 0.875rem;
   background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); transition: background-color var(--spring-effects-ms) var(--spring-effects);
 }
 .search:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, var(--md-sys-color-surface-container-highest)); }
 .search svg { width: 20px !important; height: 20px !important; }
-.search kbd { margin-inline-start: auto; font: inherit; font-size: 0.75rem; opacity: 0.8; }
+.search kbd { margin-inline-start: 8px; font: inherit; font-size: 0.75rem; opacity: 0.8; }
 .actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-inline-start: auto; }
-.stage { min-height: 0; padding: 0 12px 12px 0; }
+.stage { min-height: 0; padding: 0 12px 12px 0; container: stage / inline-size; }
 .panes { display: flex; gap: 12px; height: 100%; }
 .pane { background: var(--md-sys-color-surface); border-radius: 24px; overflow: auto; min-width: 0; }
 :global([data-theme='dark']) .pane {
@@ -25,6 +25,13 @@
 .main > :has(> [data-state]:only-child) { width: 100%; align-content: center; }
 .side { view-transition-name: side; flex: 0 0 clamp(264px, 20vw, 340px); background: none; border-radius: 0; }
 
+/* Three panes need the room. In a smaller window the supporting one goes under the list, and the main one keeps its width. */
+@container stage (max-width: 1099.98px) {
+  .panes:has(> .list):has(> .side) { display: grid; grid-template: minmax(0, 1fr) minmax(0, 1fr) / var(--list) minmax(0, 1fr); }
+  .list ~ .main { grid-area: 1 / 2 / 3 / 3; }
+  .list ~ .side { grid-area: 2 / 1; }
+}
+
 .touch { min-height: 100%; view-transition-name: page; }
 .sentinel { height: 1px; margin-bottom: -1px; }
 .appbar {
@@ -37,6 +44,8 @@
 .saidBelow { opacity: 0; transform: translateY(10px); }
 .account { text-decoration: none; display: grid; place-items: center; min-width: 48px; height: 48px; border-radius: 24px; }
 .scroll { padding: 8px var(--page-gutter) 32px; max-width: 760px; margin-inline: auto; }
+/* The message box brings its own room below. Two of them and it would rise as the page grows. */
+.scroll:has([data-dock]) { padding-bottom: 0; }
 .after { margin-top: 32px; }
 .repair { display: flex; align-items: center; gap: 8px; height: 40px; margin-inline-end: 4px; padding: 0 14px 0 12px; position: relative; border-radius: 20px; text-decoration: none; color: var(--md-sys-color-on-surface-variant); background: var(--md-sys-color-surface-container-high); transition: border-radius var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
 .repair::after { content: ''; position: absolute; inset: -4px 0; } /* 48px to press, 40px to look at */

@@ -1,5 +1,5 @@
 import { animate, motion, useMotionValue, useTransform } from 'motion/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { springs } from '@/design/motion'
 import { morph, radii, type ShapeName, toPath } from '@/design/shapes'
 import { haptic } from '@/lib/haptics'
@@ -19,6 +19,7 @@ export function Meeting({ me, partner, mine, theirs, size = 72 }: {
   const reduced = useReducedMotion()
   const near = useMotionValue(together ? 1 : 0)
   const wasTogether = useRef(together)
+  const [met, setMet] = useState(false)
   const mineR = radii(me.shape as ShapeName)
   const theirsR = radii((partner?.shape as ShapeName) ?? 'circle')
   const round = radii('circle')
@@ -38,12 +39,23 @@ export function Meeting({ me, partner, mine, theirs, size = 72 }: {
     if (together && !wasTogether.current) haptic.success()
     wasTogether.current = together
     if (reduced) return near.set(target)
-    const run = animate(near, target, { ...springs.spatialSlow, damping: 16 })
+    if (!together) setMet(false)
+    const run = animate(near, target, { ...springs.spatialSlow, damping: 16, onUpdate: (n) => { if (together && n >= 1) setMet(true) } })
     return () => run.stop()
   }, [together, reduced, near])
 
+  const ring = (x: number, turn: number) => ({
+    initial: { x, rotate: turn, scale: 1, opacity: 0.9 }, animate: { x, rotate: turn, scale: 1.45, opacity: 0 },
+    transition: springs.ripple,
+  })
   return (
     <div className={styles.meeting} style={{ height: size, width: size * 2.2 }} aria-hidden>
+      {met && (
+        <>
+          <motion.svg viewBox="0 0 100 100" width={size} height={size} className={styles.ringYou} {...ring(size * 0.03, 20)}><path d={toPath(mineR)} /></motion.svg>
+          <motion.svg viewBox="0 0 100 100" width={size} height={size} className={styles.ringThem} {...ring(size * 0.7, -20)}><path d={toPath(theirsR)} /></motion.svg>
+        </>
+      )}
       <motion.svg viewBox="0 0 100 100" width={size} height={size} className={styles.you} data-on={mine || undefined} style={{ x: leftX, rotate: turn }}>
         <motion.path d={leftPath} />
       </motion.svg>

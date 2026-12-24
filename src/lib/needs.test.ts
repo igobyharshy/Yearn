@@ -27,3 +27,9 @@ it('asks about the week from Friday, or as soon as your partner has', () => {
   expect(needs({ ...base, checkin: { mine: false, theirs: true } })[0]!.note).toBe('Sam has checked in')
   expect(needs({ ...base, day: '2026-12-25', checkin: { mine: true, theirs: true } })).toEqual([])
 })
+
+it('puts what waits on you before what is new, and calls a finished game one thing', () => {
+  const game = { id: 'g', title: 'This or that', href: '/explore/g', status: 'new', unread: 10, game: true, items: [{ unread: 1, message_count: 0 }] } as unknown as Conversation
+  const list = needs({ ...base, talks: [game, talk('new'), talk('your_turn')] })
+  expect(list.map((n) => [n.id, n.note])).toEqual([['your_turn', 'Sam has answered'], ['g', 'See where you match'], ['new', 'New for you']])
+})

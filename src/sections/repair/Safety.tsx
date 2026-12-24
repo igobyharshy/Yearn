@@ -42,13 +42,23 @@ export function SafetyCheck({ about, onSafe }: { about?: string; onSafe: () => v
 
 function Help({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate()
-  const [code, setCode] = useState(() => guessCountry(timezone()))
-  const country = COUNTRIES.find((c) => c.code === code)
   return (
     <div className={styles.step}>
       <Button look="danger" className={styles.leave} onPress={() => void navigate('/today', { replace: true })}>Leave this page</Button>
       <h2 className="headline-l">This is not the right tool for that</h2>
       <p className="body-l measure">Working through a disagreement together only works when you are both safe. The people below are trained for exactly this, and you can talk to them without deciding anything. Nothing here was saved or sent.</p>
+      <LocalHelp />
+      <Button look="text" className={styles.go} onPress={onBack}>I pressed that by mistake</Button>
+    </div>
+  )
+}
+
+/** Who to call, for the country this device seems to be in. Nothing about it is kept. */
+export function LocalHelp() {
+  const [code, setCode] = useState(() => guessCountry(timezone()))
+  const country = COUNTRIES.find((c) => c.code === code)
+  return (
+    <>
       <div className={styles.country}>
         <label htmlFor="country" className="title-s">Where are you?</label>
         <div><select id="country" value={code} onChange={(e) => setCode(e.target.value)}>
@@ -59,8 +69,7 @@ function Help({ onBack }: { onBack: () => void }) {
       {country && <p className="body-l">If you are in danger now, call <a href={`tel:${country.emergency.split(' ')[0]}`} className={styles.emergency}>{country.emergency}</a>.</p>}
       <Lines country={country} />
       <p className="body-m quiet measure">A call can show in the call history or on the bill of a phone you share. If someone checks this device, use another one. Numbers checked {fromIsoDate(CHECKED).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
-      <Button look="text" className={styles.go} onPress={onBack}>I pressed that by mistake</Button>
-    </div>
+    </>
   )
 }
 

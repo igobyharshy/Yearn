@@ -9,3 +9,7 @@
 .you[data-on] path { fill: var(--you-vivid); stroke: transparent; }
 .them[data-on] path { fill: var(--them-vivid); stroke: transparent; }
 .them { mix-blend-mode: multiply; }
+.ringYou, .ringThem { pointer-events: none; }
+.ringYou path, .ringThem path { fill: none; stroke-width: 3; stroke-dasharray: none; }
+.ringYou path { stroke: var(--you-vivid); }
+.ringThem path { stroke: var(--them-vivid); }

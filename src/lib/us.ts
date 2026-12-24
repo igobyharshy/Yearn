@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react'
 import { fromIsoDate, isoDate, today } from './dates'
 import { enqueue, type Job, onSent, registerSender, useOutbox } from './outbox'
 import { problemOf, queryClient } from './query'
+import { useHeld } from './held'
 import { type Listed, useList, useListActions } from './rows'
 import { useSpace } from './space'
 import { must, supabase, type Tables } from './supabase'
@@ -39,11 +40,12 @@ export function useMemories() {
 export function useWishes() {
   const list = useList('bucket_items')
   const actions = useListActions('bucket_items')
+  const [held, hold] = useHeld()
   const { open, done } = useMemo(() => ({
-    open: list.items.filter((w) => !w.done_at).sort((a, b) => b.created_at.localeCompare(a.created_at)),
-    done: list.items.filter((w) => w.done_at).sort((a, b) => b.done_at!.localeCompare(a.done_at!)),
-  }), [list.items])
-  return { ...list, open, done, ...actions }
+    open: list.items.filter((w) => !w.done_at || held.has(w.id)).sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    done: list.items.filter((w) => w.done_at && !held.has(w.id)).sort((a, b) => b.done_at!.localeCompare(a.done_at!)),
+  }), [list.items, held])
+  return { ...list, open, done, hold, ...actions }
 }
 
 // The weekly check-in -------------------------------------------------------
@@ -105,6 +107,17 @@ export function useCheckins() {
 }
 
 export interface Point { week: string; value: number }
+const MORE = { closeness: ['closer', 'further apart'], energy: ['more energy', 'less energy'] } as const
+/** How the latest week compares with about two before it, in words. A difference of less than half a mark is no difference. */
+export function compared(points: Point[], what: 'closeness' | 'energy'): string {
+  const now = points.at(-1)!
+  const then = points.at(-3)!
+  const weeks = Math.round((fromIsoDate(now.week).getTime() - fromIsoDate(then.week).getTime()) / (7 * 24 * 3_600_000))
+  const ago = weeks === 2 ? 'two weeks ago' : `${weeks} weeks ago`
+  const by = now.value - then.value
+  if (Math.abs(by) < 0.5) return `About the same as ${ago}`
+  return `${Math.abs(by) < 1.5 ? 'A little' : 'Much'} ${MORE[what][by > 0 ? 0 : 1]} than ${ago}`
+}
 /** One line for the two of you: the middle of your two marks, for weeks you both did. It never sets one against the other. */
 export const trend = (weeks: Week[], what: 'closeness' | 'energy'): Point[] =>
   weeks.filter((w) => w.mine && w.theirs).map((w) => ({ week: w.week, value: (w.mine![what] + w.theirs![what]) / 2 })).reverse()

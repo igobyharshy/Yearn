@@ -59,7 +59,8 @@ export function useList<T extends ListName>(table: T) {
     for (const job of outbox as Job<Change>[]) {
       if (job.kind !== 'row' || job.payload.table !== table || job.error) continue
       rows = applyChange(rows, job.payload)
-      rows = rows.map((r) => (r.id === job.payload.rowId ? { ...r, unsent: 'sending' } : r))
+      // Only worth mentioning once it did not go through at the first try.
+      if (job.attempts > 0) rows = rows.map((r) => (r.id === job.payload.rowId ? { ...r, unsent: 'sending' } : r))
     }
     return rows
   }, [query.data, outbox, table])
