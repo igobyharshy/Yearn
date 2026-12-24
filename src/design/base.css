@@ -114,6 +114,9 @@ p { text-wrap: pretty; }
   /* The old words are gone before the new ones come, so two texts are never on top of each other. */
   ::view-transition-old(list), ::view-transition-old(side), ::view-transition-old(toolbar) { animation-duration: 80ms; animation-timing-function: linear; animation-fill-mode: both; }
   ::view-transition-new(list), ::view-transition-new(side), ::view-transition-new(toolbar) { animation-duration: 160ms; animation-delay: 80ms; animation-timing-function: linear; animation-fill-mode: both; }
+  /* Inside a section the list and the toolbar are the ones that were there, so they hold still. */
+  [data-section='same']::view-transition-old(list), [data-section='same']::view-transition-old(toolbar) { display: none; }
+  [data-section='same']::view-transition-new(list), [data-section='same']::view-transition-new(toolbar) { animation: none; }
   /* The mark behind the current section moves by itself. */
   ::view-transition-old(bar):not(:only-child) { display: none; }
   ::view-transition-new(bar):not(:only-child) { animation: none; }

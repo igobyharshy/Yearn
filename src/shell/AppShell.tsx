@@ -30,7 +30,9 @@ export function RouterBridge({ children }: { children: React.ReactNode }) {
   // Read by the transitions in base.css, so going back looks like going back.
   useLayoutEffect(() => {
     if (last.current === pathname) return
-    document.documentElement.dataset.way = direction(last.current, pathname)
+    const { dataset } = document.documentElement
+    dataset.way = direction(last.current, pathname)
+    dataset.section = last.current.split('/')[1] === pathname.split('/')[1] ? 'same' : 'other'
     last.current = pathname
   }, [pathname])
   return <RouterProvider navigate={(to, o) => void navigate(to, { viewTransition: true, ...(o as NavigateOptions | undefined) })} useHref={useHref}>{children}</RouterProvider>
