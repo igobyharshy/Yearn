@@ -1,4 +1,4 @@
-.exchange { display: flex; flex-direction: column; gap: 28px; }
+.exchange { position: relative; display: flex; flex-direction: column; gap: 28px; }
 .hero { grid-template-columns: minmax(0, 1fr) auto; column-gap: 40px; align-items: center; padding-block: 16px 8px; }
 .hero > :first-child { grid-column: 2; grid-row: 1 / span 4; }
 .hero > .prompt { max-width: 18ch; font-size: clamp(2.5rem, 3.4vw, 3.5rem); line-height: 1.12; letter-spacing: -0.02em; align-self: end; }
@@ -32,6 +32,8 @@
 .words { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 65ch; }
 .refused { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 8px 8px 20px; border-radius: 16px; background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
 .refused p { flex: 1 1 200px; }
+.swapped { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 8px 8px 20px; border-radius: 16px; background: var(--md-sys-color-surface-container-high); }
+.swapped p { flex: 1 1 200px; }
 .after { display: grid; gap: 16px; }
 .followUp { display: grid; gap: 2px; max-width: 60ch; }
 .messages { display: grid; gap: 6px; }

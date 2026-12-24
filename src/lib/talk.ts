@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Database } from './database.types'
-import { timezone, today } from './dates'
+import { timezone, useToday } from './dates'
 import { fileSent, removeFile, sendFile } from './files'
 import { enqueue, type Job, onSent, registerSender, useOutbox } from './outbox'
 import { problemOf, queryClient } from './query'
@@ -25,6 +25,8 @@ export type InboxItem = Omit<Database['public']['Functions']['inbox']['Returns']
 
 export interface AnswerDraft {
   threadId: string
+  /** The question it answers. The daily one can be swapped while this is on its way. */
+  promptId: string
   body?: string | null
   choice?: string | null
   mediaPath?: string | null
@@ -46,6 +48,7 @@ registerSender<AnswerDraft>('answer', async ({ id, coupleId, payload: p, created
   const saved = must(await supabase.rpc('submit_answer', {
     p_id: id,
     p_thread: p.threadId,
+    p_prompt: p.promptId,
     p_body: p.body ?? undefined,
     p_choice: p.choice ?? undefined,
     p_media_path: p.mediaPath ?? undefined,
@@ -176,7 +179,8 @@ export function useTalkCount(): number {
 /** Today's question. `null` data means every question in the couple's topics has been answered. */
 export function useDaily() {
   const { couple } = useSpace()
-  const day = today()
+  const now = useToday()
+  const [day, setDay] = useState(now)
   const inbox = useInbox()
   const query = useQuery({
     queryKey: ['talk', couple?.id, 'daily', day],
@@ -191,8 +195,20 @@ export function useDaily() {
   })
   // A phone that has just gone offline can still show the question it already has.
   const item = inbox.items.find((i) => (query.data ? i.thread_id === query.data : i.source === 'daily' && i.day === day))
+  // At 3 am the next question comes, but for an hour it lets you finish what you are writing about this one.
+  const thread = item?.thread_id
+  useEffect(() => {
+    if (day === now) return
+    const move = () => { if (!thread || new Date().getHours() !== 3 || !localStorage.getItem(draftKey(thread))) setDay(now) }
+    move()
+    const timer = setInterval(move, 10_000)
+    return () => clearInterval(timer)
+  }, [day, now, thread])
   return { item, isPending: !item && (query.isPending || (!!query.data && inbox.isFetching)), finished: query.data === null, error: item ? null : problemOf(query) ?? inbox.error, refetch: query.refetch }
 }
+
+/** Where words that are not sent yet are kept on this device. */
+export const draftKey = (threadId: string) => `yearn.draft.${threadId}`
 
 export interface Exchange {
   mine: Answer | null
@@ -201,6 +217,8 @@ export interface Exchange {
   reactions: Pick<Reaction, 'target_id' | 'user_id' | 'kind'>[]
   unsent?: 'sending' | 'refused'
   error?: string
+  /** Which question an answer that is still on this device was written for. */
+  writtenFor?: string
 }
 
 export const threadQuery = (coupleId: string | undefined, threadId: string | undefined) => queryOptions({
@@ -252,6 +270,7 @@ export function useExchange(threadId: string | undefined): Exchange & { isPendin
       messages: [...(query.data?.messages ?? []), ...waiting],
       unsent: job ? (job.error ? 'refused' : 'sending') : undefined,
       error: job?.error,
+      writtenFor: draft?.promptId,
       isPending: query.isPending,
       problem: problemOf(query),
       refetch: () => void query.refetch(),
@@ -337,15 +356,15 @@ export function useSwapDaily() {
   })
 }
 
-export interface Streak { current: number; today_done: boolean; rest_available: boolean; week: { day: string; done: boolean }[] }
-/** The day you both missed without losing your run: the one day off a week. */
-export function restDay({ current, rest_available, week }: Pick<Streak, 'current' | 'rest_available' | 'week'>, day: string): string | undefined {
-  const missed = week.filter((d) => d.day < day && !d.done).at(-1)
-  return !rest_available && missed && current > week.filter((d) => d.day > missed.day && d.done).length ? missed.day : undefined
+export interface Streak {
+  current: number; today_done: boolean; rest_available: boolean
+  /** The day you both missed without losing your run: the one day off a week. */
+  rest_day: string | null
+  week: { day: string; done: boolean }[]
 }
 export function useStreak() {
   const { couple } = useSpace()
-  const day = today()
+  const day = useToday()
   return useQuery({
     queryKey: ['talk', couple?.id, 'streak', day],
     queryFn: async () => must(await supabase.rpc('our_streak', { p_today: day }))[0] as unknown as Streak,

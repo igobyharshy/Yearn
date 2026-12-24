@@ -17,6 +17,7 @@
 .formWide { max-width: 640px; }
 .stack { display: grid; gap: 12px; }
 form.stack { gap: 20px; }
+.own { display: grid; gap: 6px; padding: 16px 20px; margin-block-end: 8px; border-radius: 20px; background: var(--md-sys-color-surface-container-high); }
 .left { justify-self: start; margin-inline-start: -14px; }
 .error { color: var(--md-sys-color-error); font-size: 0.9375rem; }
 

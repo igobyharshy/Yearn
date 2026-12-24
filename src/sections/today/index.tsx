@@ -10,14 +10,14 @@ import Talk from '~icons/material-symbols/forum-outline-rounded'
 import Task from '~icons/material-symbols/check-circle-outline-rounded'
 import { enter } from '@/design/motion'
 import { Exchange } from '@/exchange/Exchange'
-import { fromIsoDate, longDate, today } from '@/lib/dates'
+import { fromIsoDate, longDate, useToday } from '@/lib/dates'
 import { suggest, useExplore } from '@/lib/explore'
 import { type NeedKind, useNeeds } from '@/lib/needs'
 import { daysUntil, inDays, useDates } from '@/lib/plans'
 import { useFrame } from '@/lib/platform'
 import { useRepairCount } from '@/lib/repair'
 import { useCouple } from '@/lib/space'
-import { type InboxItem, restDay, useDaily, useStreak, useSwapDaily } from '@/lib/talk'
+import { type InboxItem, useDaily, useStreak, useSwapDaily } from '@/lib/talk'
 import { onThisDay, useMemories } from '@/lib/us'
 import { packLine } from '@/sections/explore'
 import { titleOf, whenLine } from '@/sections/plans/words'
@@ -28,6 +28,7 @@ import styles from './today.module.css'
 
 export function Component() {
   const daily = useDaily()
+  const day = useToday()
   const status = daily.item?.status
   return (
     <Page title="Today">
@@ -35,7 +36,7 @@ export function Component() {
         main={
           <div className={styles.main}>
             <div className={styles.dateline}>
-              <p className="title-s quiet">{longDate(fromIsoDate(today()))}</p>
+              <p className="title-s quiet">{longDate(fromIsoDate(day))}</p>
               {status === 'open' && <SwapButton item={daily.item!} />}
             </div>
             {daily.item ? (
@@ -139,10 +140,11 @@ function Next() {
 }
 
 function Remember() {
-  const memory = onThisDay(useMemories().items, today())
+  const day = useToday()
+  const memory = onThisDay(useMemories().items, day)
   const hero = useHero(`/us/memory/${memory?.id}`)
   if (!memory) return null
-  const years = Number(today().slice(0, 4)) - Number(memory.happened_on.slice(0, 4))
+  const years = Number(day.slice(0, 4)) - Number(memory.happened_on.slice(0, 4))
   return (
     <Link href={`/us/memory/${memory.id}`} className={styles.memory}>
       {memory.media_path && <Photo path={memory.media_path} alt="" plain className={styles.memoryPhoto} style={hero} />}
@@ -181,16 +183,17 @@ function RepairLink() {
 }
 
 function Streak() {
+  const day = useToday()
   const streak = useStreak().data
   if (!streak) return null
-  const rest = restDay(streak, today())
-  const state = (d: { day: string; done: boolean }) => (d.done ? 'you both showed up' : d.day === rest ? 'your day off' : d.day === today() ? 'still open' : 'not both of you')
+  const rest = streak.rest_day
+  const state = (d: { day: string; done: boolean }) => (d.done ? 'you both showed up' : d.day === rest ? 'your day off' : d.day === day ? 'still open' : 'not both of you')
   return (
     <section className={styles.block}>
       <h2 className="title-m">{streak.current ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} in a row` : 'The last 7 days'}</h2>
       <ol className={styles.week}>
         {streak.week.map((d) => (
-          <li key={d.day} data-done={d.done || undefined} data-today={d.day === today() || undefined} data-rest={d.day === rest || undefined}>
+          <li key={d.day} data-done={d.done || undefined} data-today={d.day === day || undefined} data-rest={d.day === rest || undefined}>
             <span aria-hidden>{fromIsoDate(d.day).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
             <span className="visually-hidden">{fromIsoDate(d.day).toLocaleDateString(undefined, { weekday: 'long' })}: {state(d)}</span>
           </li>

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { fromIsoDate, isoDate, today } from './dates'
+import { fromIsoDate, isoDate, today, useToday } from './dates'
 import { problemOf } from './query'
 import { useHeld } from './held'
 import { type Listed, useList, useListActions } from './rows'
@@ -37,7 +37,7 @@ export function useTasks() {
   const { me } = useSpace()
   const list = useList('tasks')
   const actions = useListActions('tasks')
-  const day = today()
+  const day = useToday()
   const [held, hold] = useHeld()
   const groups = useMemo(() => groupTasks(list.items, day, held), [list.items, day, held])
   return {
@@ -107,7 +107,7 @@ export function useDates() {
     ...(couple?.together_since ? [{ key: 'together', kind: 'anniversary' as const, title: 'Together', from: couple.together_since, counts: true }] : []),
   ], [me.birthday, partner, couple?.together_since])
   const between = useMemo(() => (from: string, to: string) => datesBetween(list.items, extra, from, to), [list.items, extra])
-  const day = today()
+  const day = useToday()
   const ahead = useMemo(() => between(day, isoDate(new Date(Date.now() + 366 * 86_400_000))), [between, day])
   return { ...list, ...actions, between, ahead }
 }

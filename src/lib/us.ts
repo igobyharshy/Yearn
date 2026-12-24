@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
-import { fromIsoDate, isoDate, today } from './dates'
+import { fromIsoDate, isoDate, useToday } from './dates'
 import { enqueue, type Job, onSent, registerSender, useOutbox } from './outbox'
 import { problemOf, queryClient } from './query'
 import { useHeld } from './held'
@@ -76,7 +76,7 @@ onSent((job) => { if (job.kind === 'checkin') void queryClient.invalidateQueries
 export function useCheckins() {
   const { me, couple } = useSpace()
   const outbox = useOutbox()
-  const thisWeek = weekOf(today())
+  const thisWeek = weekOf(useToday())
   const query = useQuery({
     queryKey: ['us', couple?.id, 'checkins'],
     queryFn: async () => must(await supabase.from('checkins').select('*').eq('couple_id', couple!.id).order('week', { ascending: false })),

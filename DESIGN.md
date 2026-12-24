@@ -8,7 +8,8 @@ Material 3 Expressive, built for this app. The idea: **two people are two colour
 - **Shapes stand for people.** Each person picks one of eight (`src/design/shapes.ts`). All shapes are sampled at the same angles, so any one can morph into any other.
 - **`Meeting` is the signature.** Two dashed outlines. Each fills when that person has answered. When both have, they slide together and overlap. Do not reuse this movement for anything else, so it keeps its meaning.
 - **The same two colours say whose move it is.** Cobalt asks something of you: your turn, a badge, a button. Ember is something your partner made that you have not seen: new. Nothing else is ember.
-- **Colour, shape and words always agree.** Status is never colour alone. In a list, your turn is a cobalt ring and new is a filled ember dot.
+- **Colour, shape and words always agree.** Status is never colour alone. In a list, your turn is a cobalt ring and new is a filled ember dot, and your turn comes first.
+- **Dashed means still to come.** A dashed shape is an answer, a partner or a thing that is not there yet: in `Meeting`, in `Empty`, on a pack nobody has opened.
 
 ## Tokens
 
@@ -23,6 +24,7 @@ Springs, not durations: `springs` in `src/design/motion.ts`, and the same curves
 - `spatial*` for position, size and shape. It may overshoot. `effects*` for colour and opacity. It never does.
 - Fast for a switch or chip, default for a card, slow for a pane.
 - Move only when something changed: an answer arrived, a pane opened, a task was finished. No entrance animation on every screen, no looping decoration.
+- Going deeper slides forward, going back slides back. Inside one section the list and the toolbar hold still (`data-section`, `data-dock`) and only the detail changes. A photo or a pack grows into its page through `useHero`.
 - A finished shared thing (an agreed step, a ticked wish) deserves one real moment. Make it once and make it good.
 - With reduced motion on, movement becomes a plain fade or nothing. `MotionConfig` handles `motion` components. Handle anything else with `useReducedMotion`.
 - Use `haptic` from `src/lib/haptics.ts` for a press that commits something.
@@ -39,6 +41,8 @@ Springs, not durations: `springs` in `src/design/motion.ts`, and the same curves
 
 Desktop is not a wide phone. Every section needs list and detail side by side (or main with supporting detail), hover and focus states, keyboard shortcuts registered through `useCommands`, and right-sized controls. Dialogs are centred on desktop and rise from the bottom on a phone. `Page` and `Panes` in `src/shell/Page.tsx` do most of this.
 
+A computer window can be small. Panes answer to the room they have (the container `stage`), not to the screen: under 1100 px the supporting pane goes below the list, and in a narrow pane the shapes go above the question. A tablet keeps one pane. A phone on its side gets the rail.
+
 What a computer adds, on top of the same screens:
 
 - **Right-click** through `ContextMenu`. It only repeats what buttons on the screen already do.
@@ -52,7 +56,7 @@ Deleting something small from a list happens at once and offers Undo. Deleting s
 
 ## Accessibility floor
 
-Every action works from the keyboard and has a visible focus ring. Touch targets are at least 48 px on touch screens. Text contrast is at least 4.5:1 in every theme. Status changes that matter are announced. Text grows to 200% without losing anything. Build on `react-aria-components` through `src/ui`; do not hand-roll a menu, dialog or select.
+Every action works from the keyboard and has a visible focus ring. Touch targets are at least 48 px on touch screens. Text contrast is at least 4.5:1 in every theme. Status changes that matter are announced. Text grows to 200% without losing anything, and a screen 320 px wide never scrolls sideways. Build on `react-aria-components` through `src/ui`; do not hand-roll a menu, dialog or select.
 
 ## Skills that apply here
 

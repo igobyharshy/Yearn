@@ -41,12 +41,12 @@ function Past() {
   const [asking, setAsking] = useState<string | null>(null)
   if (!past.data?.length) return null
   return (
-    <Group title="Earlier relationships" note="Your own words from then. Nobody else can read them. They are in your download, and you can delete them here.">
+    <Group title="From before" note="Your own words from an earlier relationship, or from a space you started alone and left. Nobody else can read them. They are in your download, and you can delete them here.">
       <ul className={styles.past}>
         {past.data.map((p) => (
           <li key={p.couple_id}>
             <span><span className="body-l">{day(p.started_at)} to {day(p.ended_at)}</span>
-              <span className="body-m quiet">{[count(p.answers, 'answer'), count(p.messages, 'message'), count(p.other, 'other thing', 'other things')].filter(Boolean).join(', ') || 'Nothing written'}</span></span>
+              <span className="body-m quiet">{[count(p.answers, 'answer'), count(p.messages, 'message'), count(p.other, 'other thing', 'other things')].filter(Boolean).join(', ')}</span></span>
             <Button look="outlined" size="s" onPress={() => setAsking(p.couple_id)}>Delete</Button>
           </li>
         ))}

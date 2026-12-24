@@ -156,7 +156,7 @@ function Play({ card, onClose }: { card: PackCard; onClose: () => void }) {
     if (locked) return go(at + 1)
     haptic.select()
     setPicked((p) => ({ ...p, [item.thread_id]: id }))
-    save({ threadId: item.thread_id, choice: id })
+    save({ threadId: item.thread_id, promptId: item.prompt_id, choice: id })
     clearTimeout(timer.current)
     timer.current = setTimeout(() => go(at + 1), reduced ? 350 : 420) // long enough to see what you chose
   }

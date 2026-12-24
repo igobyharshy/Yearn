@@ -6,7 +6,7 @@ import Delete from '~icons/material-symbols/delete-outline-rounded'
 import Edit from '~icons/material-symbols/edit-outline-rounded'
 import Next from '~icons/material-symbols/chevron-right-rounded'
 import Previous from '~icons/material-symbols/chevron-left-rounded'
-import { fromIsoDate, isoDate, today } from '@/lib/dates'
+import { fromIsoDate, isoDate, today, useToday } from '@/lib/dates'
 import type { ShapeName } from '@/design/shapes'
 import { type Dated, type Interval, movedTo, type Task, useBusy, useDates, useTasks } from '@/lib/plans'
 import { useSpace } from '@/lib/space'
@@ -34,7 +34,7 @@ export function CalendarView({ onOpen, onTask }: { onOpen: (e: EventDraft) => vo
   const start = view === 'month' ? weekStart(new Date(cursor.getFullYear(), cursor.getMonth(), 1)) : weekStart(cursor)
   const label = view === 'month' ? cursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
     : new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' }).formatRange(start, plus(start, 6))
-  const now = fromIsoDate(today())
+  const now = fromIsoDate(useToday())
   const here = view === 'month' ? cursor.getMonth() === now.getMonth() && cursor.getFullYear() === now.getFullYear() : start <= now && now < plus(start, 7)
   return (
     <div className={styles.calendar}>
@@ -100,7 +100,7 @@ function Month({ start, month, onOpen, onTask }: { start: Date; month: number; o
   const to = isoDate(days.at(-1)!)
   const byDay = useMemo(() => Map.groupBy(between(from, to), (d) => d.date), [between, from, to])
   const due = useMemo(() => Map.groupBy(tasks.filter((t) => t.due_on && !t.done_at), (t) => t.due_on!), [tasks])
-  const now = today()
+  const now = useToday()
   const focusable = from <= now && now <= to ? now : isoDate(days.find((d) => d.getMonth() === month)!)
 
   // Arrow keys move between days; only one day is a tab stop.

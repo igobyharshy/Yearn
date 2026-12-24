@@ -16,7 +16,7 @@ import { useFrame, useReducedMotion } from '@/lib/platform'
 import { useListActions } from '@/lib/rows'
 import { useCouple, useSpace } from '@/lib/space'
 import type { Answer } from '@/lib/supabase'
-import { type InboxItem, type Option, useAnswer, useDeleteMine, useExchange, useMarkRead, useSendMessage } from '@/lib/talk'
+import { draftKey, type InboxItem, type Option, useAnswer, useDeleteMine, useExchange, useMarkRead, useSendMessage } from '@/lib/talk'
 import { TaskDialog, type TaskDraft } from '@/sections/plans/dialogs'
 import { Button, Choice, ContextMenu, cx, Dialog, Field, IconButton, Menu, Person, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './Exchange.module.css'
@@ -42,7 +42,7 @@ export function Exchange({ item, hero }: { item: InboxItem; hero?: boolean }) {
   const big = useFrame() === 'desktop' && hero
   const reduced = useReducedMotion()
   const { me, partner } = useSpace()
-  const { mine, theirs, messages, reactions, unsent, error, isPending, problem, refetch } = useExchange(item.thread_id)
+  const { mine, theirs, messages, reactions, unsent, error, writtenFor, isPending, problem, refetch } = useExchange(item.thread_id)
   const { mutate: markRead } = useMarkRead()
   const save = useAnswer()
   const remove = useDeleteMine()
@@ -53,6 +53,7 @@ export function Exchange({ item, hero }: { item: InboxItem; hero?: boolean }) {
   const theirName = partner?.display_name ?? 'Your partner'
   const answered = !!mine && !mine.passed
   const both = answered && !!theirs && !theirs.passed
+  const swapped = !!error && !!writtenFor && writtenFor !== item.prompt_id
 
   // Looking at it is what makes it read, on every device.
   const unread = item.unread
@@ -104,8 +105,8 @@ export function Exchange({ item, hero }: { item: InboxItem; hero?: boolean }) {
       <AnimatePresence mode="popLayout" initial={false}>
         {!mine || editing ? (
           <motion.div key="write" {...enter}>
-            <Composer item={item} saved={mine} partnerName={partner ? theirName : null} roomy={big}
-              onSend={(draft) => { save({ threadId: item.thread_id, dropFile: mine?.media_path && mine.media_path !== draft.mediaPath ? mine.media_path : undefined, ...draft }, mine?.id); setEditing(false) }}
+            <Composer item={item} saved={mine} savedFor={writtenFor} partnerName={partner ? theirName : null} roomy={big}
+              onSend={(draft) => { save({ threadId: item.thread_id, promptId: item.prompt_id, dropFile: mine?.media_path && mine.media_path !== draft.mediaPath ? mine.media_path : undefined, ...draft }, mine?.id); setEditing(false) }}
               onCancel={editing ? () => setEditing(false) : undefined} />
           </motion.div>
         ) : (
@@ -122,7 +123,7 @@ export function Exchange({ item, hero }: { item: InboxItem; hero?: boolean }) {
             {error && (
               <div className={styles.refused} role="alert">
                 <p>{error}</p>
-                <Button look="text" size="s" onPress={() => retry(mine.id)}>Try again</Button>
+                {swapped ? <Button look="text" size="s" onPress={() => setEditing(true)}>Change it</Button> : <Button look="text" size="s" onPress={() => retry(mine.id)}>Try again</Button>}
                 <Button look="text" size="s" onPress={() => discard(mine.id)}>Discard</Button>
               </div>
             )}
@@ -196,13 +197,29 @@ function turnLine(item: InboxItem, answered: boolean, name: string, paired: bool
 
 interface Draft { body?: string | null; choice?: string | null; passed?: boolean; mediaPath?: string | null; mediaKind?: 'photo' | 'voice' | null }
 
-function Composer({ item, saved, partnerName, roomy, onSend, onCancel }: {
-  item: InboxItem; saved: Answer | null; partnerName: string | null; roomy?: boolean; onCancel?: () => void; onSend: (draft: Draft) => void
+/** Words not sent yet, and the question they were written for. Older drafts are the words alone. */
+function readDraft(key: string): { body: string; prompt?: string } | null {
+  const raw = localStorage.getItem(key)
+  try {
+    const draft = JSON.parse(raw ?? 'null')
+    if (typeof draft?.body === 'string') return draft
+  } catch { /* the words alone */ }
+  return raw === null ? null : { body: raw }
+}
+
+function Composer({ item, saved, savedFor, partnerName, roomy, onSend, onCancel }: {
+  item: InboxItem; saved: Answer | null; savedFor?: string; partnerName: string | null; roomy?: boolean; onCancel?: () => void; onSend: (draft: Draft) => void
 }) {
   const { me, couple } = useCouple()
-  const draftKey = `yearn.draft.${item.thread_id}`
-  const [body, setBody] = useState(() => localStorage.getItem(draftKey) ?? saved?.body ?? '')
-  const [choice, setChoice] = useState<string | null>(saved?.choice ?? null)
+  const kept = draftKey(item.thread_id)
+  const [draft] = useState(() => readDraft(kept))
+  const [body, setBody] = useState(draft?.body ?? saved?.body ?? '')
+  const [pick, setPick] = useState<string | null>(saved?.choice ?? null)
+  // The daily question can be swapped while you write. Your words stay, and you decide if they still fit.
+  const [writtenFor, setWrittenFor] = useState((draft ? draft.prompt : savedFor) ?? item.prompt_id)
+  const swapped = writtenFor !== item.prompt_id
+  const choice = swapped ? null : pick
+  const setChoice = (v: string | null) => { setPick(v); setWrittenFor(item.prompt_id) }
   const [media, setMedia] = useState<{ path: string; kind: 'photo' | 'voice' } | null>(saved?.media_path ? { path: saved.media_path, kind: saved.media_kind as 'photo' | 'voice' } : null)
   const [recording, setRecording] = useState(false)
   const [preparing, setPreparing] = useState(false)
@@ -213,11 +230,12 @@ function Composer({ item, saved, partnerName, roomy, onSend, onCancel }: {
 
   const write = (v: string) => {
     setBody(v)
-    if (v) localStorage.setItem(draftKey, v)
-    else localStorage.removeItem(draftKey)
+    setWrittenFor(item.prompt_id)
+    if (v) localStorage.setItem(kept, JSON.stringify({ body: v, prompt: item.prompt_id }))
+    else localStorage.removeItem(kept)
   }
   const send = (draft: Draft) => {
-    localStorage.removeItem(draftKey)
+    localStorage.removeItem(kept)
     onSend(draft)
   }
   const submit = (e?: FormEvent) => {
@@ -245,6 +263,12 @@ function Composer({ item, saved, partnerName, roomy, onSend, onCancel }: {
   return (
     <form className={styles.composer} onSubmit={submit}
       onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit() } }}>
+      {swapped && (body || media) && (
+        <div className={styles.swapped} role="status">
+          <p>The question was swapped after you wrote this. Your words are still here.</p>
+          <Button look="text" size="s" onPress={() => { drop(); write('') }}>Start again</Button>
+        </div>
+      )}
       {!isOpen && (
         <Choice look="cards" label="Your answer" hideLabel value={choice} onChange={setChoice} options={optionsFor(item, me.display_name, partnerName ?? 'My partner')} />
       )}
@@ -267,7 +291,7 @@ function Composer({ item, saved, partnerName, roomy, onSend, onCancel }: {
           </div>
         )}
         {onCancel
-          ? <Button look="text" onPress={() => { localStorage.removeItem(draftKey); if (media && media.path !== saved?.media_path) void forgetFile(media.path); onCancel() }}>Cancel</Button>
+          ? <Button look="text" onPress={() => { localStorage.removeItem(kept); if (media && media.path !== saved?.media_path) void forgetFile(media.path); onCancel() }}>Cancel</Button>
           : <Button look="text" onPress={() => send({ passed: true })}>Pass</Button>}
         <Button type="submit" isDisabled={!ready}>{saved ? 'Save' : 'Send answer'}</Button>
       </div>
@@ -301,13 +325,13 @@ function Bubble({ who, name, profile, answer, item, other, action, reaction }: {
 }
 
 function MessageBox({ threadId, name }: { threadId: string; name: string }) {
-  const draftKey = `yearn.draft.message.${threadId}`
-  const [text, setText] = useState(() => localStorage.getItem(draftKey) ?? '')
+  const kept = `yearn.draft.message.${threadId}`
+  const [text, setText] = useState(() => localStorage.getItem(kept) ?? '')
   const send = useSendMessage()
   const write = (v: string) => {
     setText(v)
-    if (v) localStorage.setItem(draftKey, v)
-    else localStorage.removeItem(draftKey)
+    if (v) localStorage.setItem(kept, v)
+    else localStorage.removeItem(kept)
   }
   const submit = () => {
     if (!text.trim()) return

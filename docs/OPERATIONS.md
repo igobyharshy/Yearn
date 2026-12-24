@@ -35,6 +35,8 @@ The Supabase address and publishable key in `src/lib/config.ts` are public by de
 3. Update the types: `npx supabase gen types typescript --local > src/lib/database.types.ts`.
 4. Apply it to the live project only after the pull request is approved, and before the website that needs it is published. Migration file names must match the versions the live project lists.
 
+A window that was open before a release goes on calling the database the old way until it is reloaded. Give a new parameter a default, and only ever add columns to what a function returns.
+
 Never change a migration that has been applied. Never delete or renumber a prompt: couples' conversations point at its id.
 
 ## Testing the live site

@@ -1,4 +1,4 @@
-import { fromIsoDate, today } from './dates'
+import { fromIsoDate, useToday } from './dates'
 import { inDays, type Task, useTasks } from './plans'
 import { type Repair, useRepairs } from './repair'
 import { useSpace } from './space'
@@ -43,7 +43,7 @@ export function needs({ day, name, repairs, talks, tasks, checkin }: From): Need
 
 export function useNeeds(): Need[] {
   const { me, partner } = useSpace()
-  const day = today()
+  const day = useToday()
   const inbox = useInbox()
   const repairs = useRepairs()
   const checkins = useCheckins()

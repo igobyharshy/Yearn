@@ -34,6 +34,8 @@ A section is done when it works in all three frames, light and dark, by keyboard
 - **Repair.** The database moves it from step to step, never the client. The safety questions are never sent, stored or logged. Helplines are in `src/sections/repair/help.ts` with a source and the date they were checked (2026-12-24): check them again before every release. It says that it is not therapy. It should be tried with therapists before a public launch.
 - **Plans.** `calendar-sync` reads private calendar links and saves busy times, nothing else. It only opens known calendar hosts over https.
 - **Us.** A check-in opens when both have done that week, and is then set. The trend is for the two together. Never chart one person against the other.
+- **Pairing.** Someone with things of their own chooses on the join screen: bring them (`accept_invite` with `p_bring`) or leave them. There is no default, because what a person wrote alone may not be about the one they are joining. A photo that comes along stays in its old folder, so anything that deletes files asks `my_files()` and never goes by folder.
+- **The daily question can change while someone writes.** Every answer and draft carries the id of its question, and the database refuses an answer to a question that has been swapped.
 - **Settings.** Deleting removes the files as well as the rows. Help requests are read and answered in the Supabase dashboard: see [OPERATIONS.md](OPERATIONS.md).
 - **Today.** `needs()` in `src/lib/needs.ts` decides what is shown, and in what order.
 
@@ -54,4 +56,4 @@ The project owner asked for three review rounds, then a check of the logic, then
 4. **Business logic.** Walk every flow in USER-FLOWS.md with two people, across time zones, midnight, unpairing in the middle, two devices for one person, and a dropped connection.
 5. **Green light**, with a list of what was checked and what is still open.
 
-One thread can run these in order. They touch every section.
+All five have been run once, on 24 December 2026, except on real devices: the browser frames were used instead. The walk through the flows is in `tests/e2e/edges.spec.ts` and `supabase/tests/logic.test.sql`. Section 8 needs its own pass on a phone, on Windows and on a Mac.

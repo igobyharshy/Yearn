@@ -7,6 +7,7 @@ import Copy from '~icons/material-symbols/content-copy-outline-rounded'
 import ShareIcon from '~icons/material-symbols/ios-share-rounded'
 import type { ShapeName } from '@/design/shapes'
 import { haptic } from '@/lib/haptics'
+import { flush } from '@/lib/outbox'
 import { isNative } from '@/lib/platform'
 import { refreshSpace, useSession, useSpace } from '@/lib/space'
 import { must, supabase } from '@/lib/supabase'
@@ -107,8 +108,18 @@ export function Join() {
     enabled: code.length === 8,
     staleTime: 0,
   })
+  // What I wrote in a space of my own. Whether it comes along is my choice, because it may not be about them.
+  const alone = useQuery({
+    queryKey: ['invite', code, 'alone'],
+    queryFn: async () => must(await supabase.rpc('my_solo_start'))[0] ?? null,
+    enabled: !!session && session !== 'loading' && code.length === 8,
+    staleTime: 0,
+  })
   const join = useMutation({
-    mutationFn: async () => must(await supabase.rpc('accept_invite', { p_code: code })),
+    mutationFn: async (bring: boolean) => {
+      await flush() // what is still on this device belongs to the space I am leaving
+      return must(await supabase.rpc('accept_invite', { p_code: code, p_bring: bring }))
+    },
     onSuccess: async () => {
       pendingInvite.clear()
       await refreshSpace()
@@ -126,8 +137,9 @@ export function Join() {
       </Frame>
     )
   }
-  if (preview.isPending) return <Frame art={<Art />} title="Opening your invite"><Skeleton height={60} radius={30} /></Frame>
-  if (preview.error) return <Frame art={<Art />} title="Your invite"><Problem error={preview.error} retry={() => void preview.refetch()} /></Frame>
+  if (preview.isPending || alone.isLoading) return <Frame art={<Art />} title="Opening your invite"><Skeleton height={60} radius={30} /></Frame>
+  const failed = preview.error ?? alone.error
+  if (failed) return <Frame art={<Art />} title="Your invite"><Problem error={failed} retry={() => { void preview.refetch(); void alone.refetch() }} /></Frame>
 
   const p = preview.data
   if (!p || p.state !== 'ready') {
@@ -144,13 +156,24 @@ export function Join() {
       </Frame>
     )
   }
+  const mine = alone.data && listed([count(alone.data.answers, 'answer'), count(alone.data.plans, 'plan'), count(alone.data.us, 'thing in Us', 'things in Us')])
   return (
     <Frame art={<Art theirs={p.inviter_shape as ShapeName} />} title={`${p.inviter_name} wants to share Yearn with you`}
       intro="You will have one private space for the two of you. Nobody else can see it, and either of you can close it at any time.">
       {join.error && <p className={styles.error} role="alert">{join.error.message}</p>}
       <div className={styles.stack}>
-        {session
-          ? <Button size="l" wide busy={join.isPending} onPress={() => join.mutate()}>Pair with {p.inviter_name}</Button>
+        {session && mine && (
+          <div className={styles.own}>
+            <h2 className="title-m">You have {mine} of your own</h2>
+            <p className="body-m">{alone.data!.answers > 0 && `If you bring them, ${p.inviter_name} can read an answer only after answering the same question. `}{alone.data!.plans + alone.data!.us > 0 && `${p.inviter_name} would see your plans and what is in Us right away. `}If you leave them, only you can find them, in Settings, under Privacy and your data.</p>
+          </div>
+        )}
+        {session && mine
+          ? <>
+              <Button size="l" wide busy={join.isPending && join.variables} isDisabled={join.isPending} onPress={() => join.mutate(true)}>Pair and bring them</Button>
+              <Button size="l" look="tonal" wide busy={join.isPending && !join.variables} isDisabled={join.isPending} onPress={() => join.mutate(false)}>Pair and leave them</Button>
+            </>
+          : session ? <Button size="l" wide busy={join.isPending} onPress={() => join.mutate(false)}>Pair with {p.inviter_name}</Button>
           : <>
               <ButtonLink href="/sign-up" size="l" wide onPress={() => pendingInvite.set(code)}>Create your account</ButtonLink>
               <ButtonLink href="/sign-in" size="l" look="tonal" wide onPress={() => pendingInvite.set(code)}>I already have one</ButtonLink>
@@ -160,6 +183,9 @@ export function Join() {
     </Frame>
   )
 }
+
+const count = (n: number, one: string, many = `${one}s`) => (n > 0 ? `${n} ${n === 1 ? one : many}` : '')
+const listed = (parts: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(parts.filter(Boolean))
 
 export function Together() {
   const { me, partner } = useSpace()

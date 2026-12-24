@@ -40,8 +40,17 @@ export function forgetEverything() {
   }
 }
 
-/** Drop cached content from any couple but this one, so nothing from before unpairing can flash up. */
+/**
+ * Drop what this device holds from any couple but this one, so nothing from before unpairing can flash up, and half a
+ * sentence about one person is never waiting in the box for the next.
+ */
 export function keepOnlyCouple(coupleId: string | null) {
+  const before = localStorage.getItem('yearn.space')
+  if (before && before !== coupleId) {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('yearn.draft.') && key !== 'yearn.draft.help') localStorage.removeItem(key)
+  }
+  if (coupleId) localStorage.setItem('yearn.space', coupleId)
+  else localStorage.removeItem('yearn.space')
   queryClient.removeQueries({
     predicate: ({ queryKey }) =>
       ['talk', 'repair', 'plans', 'us', 'file'].includes(queryKey[0] as string) && queryKey[1] !== coupleId,

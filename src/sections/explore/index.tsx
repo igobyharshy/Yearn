@@ -38,7 +38,7 @@ function Explore() {
   const navigate = useNavigate()
   const inside = slug ?? packId ?? threadId
   const topic = data?.topics.find((t) => t.slug === slug)
-  const pack = data?.packs.find((p) => p.pack.id === packId)
+  const pack = data?.started.find((p) => p.pack.id === packId)
   const title = desktop ? 'Explore' : topic?.label ?? pack?.pack.title ?? (threadId ? 'Question' : 'Explore')
 
   // Typing a search while a topic is open looks through everything, as the box says.

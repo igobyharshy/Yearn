@@ -544,7 +544,7 @@ isOneToOne: false
           }
           Functions: {
             "accept_invite":
-{ Args: { "p_code": string }; Returns: string
+{ Args: { "p_bring"?: boolean,"p_code": string }; Returns: string
                            },
 "accept_step":
 { Args: { "p_due"?: string,"p_step": string }; Returns: string
@@ -606,9 +606,17 @@ isOneToOne: false
 "mark_read":
 { Args: { "p_thread": string }; Returns: undefined
                            },
+"my_files":
+{ Args: { "p_couple"?: string }; Returns: string[]
+                           },
 "my_past":
 { Args: Record<PropertyKey, never>; Returns: {
               "answers": number,"couple_id": string,"ended_at": string,"messages": number,"other": number,"started_at": string
+            }[]
+                           },
+"my_solo_start":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "answers": number,"plans": number,"us": number
             }[]
                            },
 "open_daily":
@@ -627,7 +635,7 @@ isOneToOne: false
                            },
 "our_streak":
 { Args: { "p_today": string }; Returns: {
-              "current": number,"rest_available": boolean,"today_done": boolean,"week": Json
+              "current": number,"rest_available": boolean,"rest_day": string,"today_done": boolean,"week": Json
             }[]
                            },
 "our_topics":
@@ -653,7 +661,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "submit_answer":
-{ Args: { "p_answered_at"?: string,"p_body"?: string,"p_choice"?: string,"p_id": string,"p_media_kind"?: string,"p_media_path"?: string,"p_passed"?: boolean,"p_thread": string,"p_timezone"?: string }; Returns: {
+{ Args: { "p_answered_at"?: string,"p_body"?: string,"p_choice"?: string,"p_id": string,"p_media_kind"?: string,"p_media_path"?: string,"p_passed"?: boolean,"p_prompt"?: string,"p_thread": string,"p_timezone"?: string }; Returns: {
               "answered_at": string,
 "author_id": string,
 "body": string | null,
