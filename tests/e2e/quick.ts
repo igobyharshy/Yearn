@@ -1,9 +1,10 @@
 import { type Browser, type BrowserContextOptions, expect, type Page } from '@playwright/test'
 import { newPerson } from './people'
 
-/** The local stack's public address and key, the same for everyone who runs `supabase start`. */
-const API = 'http://127.0.0.1:54321'
-const KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'
+/** The public address and key of the local stack, the same for everyone who runs `supabase start`, or of the live project. */
+const [API, KEY] = process.env.YEARN_URL
+  ? ['https://qtfbhtuoyppmbwfwyrwl.supabase.co', 'sb_publishable_-0faB_QsLRqHnFDI4658Ew_eJq4flJz']
+  : ['http://127.0.0.1:54321', 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH']
 
 export interface Person { page: Page; id: string; call: <T = unknown>(path: string, body?: unknown, method?: string) => Promise<T> }
 

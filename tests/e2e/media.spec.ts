@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test'
 import { frames } from './people'
 import { couple, leave, watch } from './quick'
 
-test.skip(!!process.env.YEARN_URL, 'uses the local stack directly')
 // A made-up microphone that beeps, so a voice note has something in it. Motion stays on here, as most people have it.
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } })
 

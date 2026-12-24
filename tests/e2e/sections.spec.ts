@@ -2,7 +2,6 @@ import { expect, type Page, test } from '@playwright/test'
 import { frames } from './people'
 import { couple, leave, watch } from './quick'
 
-test.skip(!!process.env.YEARN_URL, 'uses the local stack directly')
 test.describe.configure({ mode: 'parallel' })
 const calm = { reducedMotion: 'reduce' } as const
 /** A real 1 by 1 picture is too small to look like a photo, so the page draws one. */

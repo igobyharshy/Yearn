@@ -39,4 +39,4 @@ Never change a migration that has been applied. Never delete or renumber a promp
 
 ## Testing the live site
 
-`YEARN_URL=https://yearn-couples.vercel.app npm run test:e2e` makes throwaway accounts named `e2e-…@example.com` and deletes them again. A run that fails halfway leaves some behind; they are safe to delete under Authentication, Users.
+`YEARN_URL=https://yearn-couples.vercel.app npm run test:e2e -- --timeout 120000` makes throwaway accounts named `e2e-…@example.com` and deletes them again. A run that fails halfway leaves some behind; they are safe to delete under Authentication, Users.
