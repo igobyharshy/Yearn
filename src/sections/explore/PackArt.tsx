@@ -7,18 +7,33 @@ import styles from './explore.module.css'
 const seed = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)
 
 type Place = [x: number, y: number, scale: number]
-/** Ways for two shapes to face each other: corner to corner, side by side, big and small, peeking in. */
-const GAMES: [Place, Place][] = [
-  [[78, 26, 0.72], [24, 76, 0.72]],
-  [[74, 50, 0.46], [26, 50, 0.46]],
-  [[66, 34, 0.9], [22, 80, 0.34]],
-  [[50, 4, 0.7], [50, 96, 0.7]],
-  [[88, 58, 0.8], [30, 32, 0.42]],
-]
+/** Where my shape stands, then my partner's. Each pack has its own picture, and across a list neither person is always the big one. */
+const PLACES: Record<string, [mine: Place, theirs: Place]> = {
+  'pack-this-or-that': [[26, 50, 0.46], [74, 50, 0.46]],
+  'pack-most-likely': [[24, 76, 0.72], [78, 26, 0.72]],
+  'pack-most-likely-home': [[50, 92, 0.78], [50, 8, 0.78]],
+  'pack-most-likely-future': [[22, 78, 0.32], [68, 36, 0.86]],
+  'pack-home-habits': [[34, 62, 0.86], [80, 20, 0.32]],
+  'pack-travel-pair': [[30, 32, 0.44], [70, 68, 0.44]],
+  'pack-big-decision': [[36, 50, 0.6], [64, 50, 0.6]],
+  'pack-desire': [[43, 50, 0.76], [57, 50, 0.76]],
+  'pack-gratitude': [[50, 64, 0.62], [50, 36, 0.62]],
+  'pack-long-distance': [[22, 74, 0.36], [78, 26, 0.36]],
+  'pack-money-first-talk': [[38, 38, 0.6], [62, 62, 0.6]],
+  'pack-new-us': [[38, 58, 0.66], [66, 40, 0.5]],
+  'pack-slow-evening': [[32, 86, 0.84], [72, 90, 0.72]],
+}
+const PLACE: Record<Pack['kind'], [mine: Place, theirs: Place]> = {
+  game: [[24, 76, 0.6], [76, 24, 0.6]], conversation: [[38, 46, 0.6], [64, 56, 0.6]], quiz: [[30, 50, 0.4], [70, 50, 0.4]], journey: [[20, 82, 0.34], [82, 20, 0.44]],
+}
+/** A quiz sets your answers beside each other: the same small shapes, laid out in a different pattern for each. */
+const PATTERNS: Record<string, string> = {
+  'pack-care-quiz': 'my/ym', 'pack-conflict-quiz': 'mmm/yyy', 'pack-friends-quiz': '.y./m.m/.y.', 'pack-how-we-talk': 'm.y/.m./y.m',
+}
 
 /**
  * A picture for a pack, made from the couple's own two shapes. How they stand says what kind of thing it is: apart for
- * a game, one inside the other for a quiz, leaning together for a conversation, on a path for a journey.
+ * a game, side by side many times over for a quiz, leaning together for a conversation, on a path for a journey.
  */
 export function PackArt({ pack, size }: { pack: Pick<Pack, 'id' | 'kind'>; size?: number }) {
   const { me, partner } = useSpace()
@@ -27,26 +42,21 @@ export function PackArt({ pack, size }: { pack: Pick<Pack, 'id' | 'kind'>; size?
   const n = seed(pack.id)
   const turn = n % 60
   const flip = n % 2 ? -1 : 1
-  const game = GAMES[(n >>> 3) % GAMES.length]!
-  const at = (x: number, y: number, s: number, r = 0) => `translate(${50 + (x - 50) * flip} ${y}) rotate(${r}) scale(${s}) translate(-50 -50)`
+  const at = ([x, y, s]: Place, r = 0) => `translate(${x} ${y}) rotate(${r}) scale(${s}) translate(-50 -50)`
+  const [m, y] = PLACES[pack.id] ?? PLACE[pack.kind]
+  const rows = (PATTERNS[pack.id] ?? 'my/ym').split('/')
+  const step = 92 / Math.max(rows.length, rows[0]!.length)
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} className={styles.art} aria-hidden>
-      {pack.kind === 'game' && <>
-        <path d={theirs} className={styles.artThem} transform={at(...game[0], turn)} />
-        <path d={mine} className={styles.artYou} transform={at(...game[1], -turn)} />
-      </>}
-      {pack.kind === 'quiz' && <>
-        <path d={theirs} className={styles.artThemSoft} transform={at(50, 50, 1.16, turn)} />
-        <path d={mine} className={styles.artYou} transform={at(50, 50, 0.52, -turn)} />
-      </>}
-      {pack.kind === 'conversation' && <>
-        <path d={theirs} className={styles.artThem} transform={at(64, 56, 0.6, turn)} />
-        <path d={mine} className={styles.artYouSoft} transform={at(38, 46, 0.6, -turn)} />
-      </>}
-      {pack.kind === 'journey' && <>
-        <path d={`M${flip > 0 ? 14 : 86} 84 C 50 92, 50 12, ${flip > 0 ? 86 : 14} 18`} className={styles.artPath} />
-        <path d={mine} className={styles.artYou} transform={at(20, 82, 0.34, turn)} />
-        <path d={theirs} className={styles.artThem} transform={at(82, 20, 0.44, -turn)} />
+      {pack.kind === 'quiz' && rows.flatMap((row, r) => [...row].map((who, c) => who !== '.' && (
+        <path key={`${r}${c}`} d={who === 'm' ? mine : theirs} className={who === 'm' ? styles.artYou : styles.artThem}
+          transform={at([50 + (c - (row.length - 1) / 2) * step, 50 + (r - (rows.length - 1) / 2) * step, (step / 100) * 0.84], who === 'm' ? -turn : turn)} />
+      )))}
+      {pack.kind === 'journey' && <path d={`M${flip > 0 ? 14 : 86} 84 C 50 92, 50 12, ${flip > 0 ? 86 : 14} 18`} className={styles.artPath} />}
+      {pack.id === 'pack-long-distance' && <path d="M34 62 L66 38" className={styles.artPath} />}
+      {pack.kind !== 'quiz' && <>
+        <path d={mine} className={styles.artYou} transform={at(pack.kind === 'journey' && flip < 0 ? [100 - m[0], m[1], m[2]] : m, -turn)} />
+        <path d={theirs} className={pack.kind === 'conversation' ? styles.artOver : styles.artThem} transform={at(pack.kind === 'journey' && flip < 0 ? [100 - y[0], y[1], y[2]] : y, turn)} />
       </>}
     </svg>
   )

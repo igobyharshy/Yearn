@@ -11,9 +11,9 @@ const them = Hct.fromInt(argbFromHex('#F4663A'))
 
 // Dark theme uses softer hues: at full strength its containers glow.
 const palettes = (isDark) => ({
-  primaryPalette: TonalPalette.fromHueAndChroma(you.hue, isDark ? 46 : 76),
-  secondaryPalette: TonalPalette.fromHueAndChroma(you.hue, 13),
-  tertiaryPalette: TonalPalette.fromHueAndChroma(them.hue, isDark ? 40 : 68),
+  primaryPalette: TonalPalette.fromHueAndChroma(you.hue, isDark ? 54 : 76),
+  secondaryPalette: TonalPalette.fromHueAndChroma(you.hue, isDark ? 26 : 20),
+  tertiaryPalette: TonalPalette.fromHueAndChroma(them.hue, isDark ? 50 : 68),
   neutralPalette: TonalPalette.fromHueAndChroma(you.hue, 5),
   neutralVariantPalette: TonalPalette.fromHueAndChroma(you.hue, 10),
   // Crimson, moved away from ember so a problem never looks like your partner.
@@ -34,8 +34,10 @@ const vivid = (hct, tone) => hexFromArgb(TonalPalette.fromHueAndChroma(hct.hue, 
 
 function scheme(isDark, contrastLevel) {
   const s = new DynamicScheme({ sourceColorHct: you, variant: Variant.TONAL_SPOT, isDark, contrastLevel, ...palettes(isDark) })
+  // Ember at Material's usual tone turns to a loud brown on a dark screen. Deeper and quieter, it sits level with cobalt.
+  const own = isDark && !contrastLevel ? { tertiaryContainer: TonalPalette.fromHueAndChroma(them.hue, 24).tone(23) } : {}
   return [
-    ...roles.map((r) => `  --md-sys-color-${kebab(r)}: ${hexFromArgb(colors[r]().getArgb(s))};`),
+    ...roles.map((r) => `  --md-sys-color-${kebab(r)}: ${hexFromArgb(own[r] ?? colors[r]().getArgb(s))};`),
     // Full-strength hues for the two people's shapes. Graphics only: never put small text on them.
     `  --you-vivid: ${vivid(you, isDark ? 62 : 47)};`,
     `  --them-vivid: ${vivid(them, isDark ? 68 : 62)};`,

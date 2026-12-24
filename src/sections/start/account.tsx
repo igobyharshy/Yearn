@@ -4,13 +4,14 @@ import { SUPABASE_KEY, SUPABASE_URL } from '@/lib/config'
 import { must, supabase, toYearnError, YearnError } from '@/lib/supabase'
 import { Button, ButtonLink, Field } from '@/ui'
 import { Link } from 'react-aria-components'
+import { Demo } from './Demo'
 import { Art, Frame } from './Frame'
 import { pendingInvite } from './invite'
 import styles from './start.module.css'
 
 export function Welcome() {
   return (
-    <Frame art={<Art />} title="A little more us, every day" intro="One question a day, plans that actually happen, and a calmer way through arguments. Just for the two of you.">
+    <Frame art={<Demo />} title="A little more us, every day" intro="One question a day, plans that actually happen, and a calmer way through arguments. Just for the two of you.">
       <div className={styles.stack}>
         <ButtonLink href="/sign-up" size="l" wide>Create your account</ButtonLink>
         <ButtonLink href="/sign-in" size="l" look="tonal" wide>Sign in</ButtonLink>
@@ -77,7 +78,7 @@ export function SignUp() {
     if (!Object.values(problems).some(Boolean)) create.mutate({ name: name.trim(), email: email.trim(), password })
   }
   return (
-    <Frame art={<Art />} back="/welcome" title="Create your account"
+    <Frame compact art={<Art />} back="/welcome" title="Create your account"
       intro={inviter?.state === 'ready' ? `${inviter.inviter_name} is waiting for you.` : undefined}>
       <form className={styles.stack} onSubmit={submit} noValidate>
         <Field label="Your first name" value={name} onChange={setName} autoComplete="given-name" maxLength={40} error={checked ? problems.name : null} />
@@ -96,13 +97,14 @@ export function SignIn() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [helping, setHelping] = useState(false)
+  const [checked, setChecked] = useState(false)
   const enter = useMutation({ mutationFn: () => signIn({ email: email.trim(), password }) })
   return (
-    <Frame art={<Art />} back="/welcome" title="Welcome back">
-      <form className={styles.stack} onSubmit={(e) => { e.preventDefault(); if (email && password) enter.mutate() }} noValidate>
-        <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
-        <Field label="Password" type="password" value={password} onChange={setPassword} autoComplete="current-password" error={enter.error?.message} />
-        <Button type="submit" size="l" wide busy={enter.isPending} isDisabled={!email || !password}>Sign in</Button>
+    <Frame compact art={<Art />} back="/welcome" title="Welcome back">
+      <form className={styles.stack} onSubmit={(e) => { e.preventDefault(); setChecked(true); if (email.trim() && password) enter.mutate() }} noValidate>
+        <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" error={checked && !email.trim() ? 'Enter your email.' : null} />
+        <Field label="Password" type="password" value={password} onChange={setPassword} autoComplete="current-password" error={checked && !password ? 'Enter your password.' : enter.error?.message} />
+        <Button type="submit" size="l" wide busy={enter.isPending}>Sign in</Button>
       </form>
       {helping
         ? <p className="body-m quiet">We cannot send password emails yet. Ask the person who set you up with Yearn, and they can give you a new password.</p>

@@ -4,11 +4,11 @@ import { Radio, RadioGroup } from 'react-aria-components'
 import Unpair from '~icons/material-symbols/heart-broken-outline-rounded'
 import { SHAPE_LABELS, SHAPES, type ShapeName } from '@/design/shapes'
 import { useChangePassword, useSaveCouple, useSaveProfile } from '@/lib/account'
-import { today } from '@/lib/dates'
+import { calendarDay } from '@/lib/dates'
 import { haptic } from '@/lib/haptics'
 import { refreshSpace, useSession, useSpace } from '@/lib/space'
 import { must, supabase } from '@/lib/supabase'
-import { Button, ButtonLink, Choice, Dialog, Field, Person, Shape, snack } from '@/ui'
+import { Button, ButtonLink, Choice, DateField, Dialog, Field, Person, Shape, snack } from '@/ui'
 import { Group } from './index'
 import styles from './settings.module.css'
 
@@ -39,7 +39,7 @@ export function YouSettings() {
       <Group title="About you">
         <form className={styles.form} onSubmit={submit}>
           <Field label="First name" value={name} onChange={setName} maxLength={40} autoComplete="given-name" error={name.trim() ? null : 'Your partner needs something to call you.'} />
-          <Field label="Birthday" type="date" value={birthday} onChange={setBirthday} help="It shows in your shared calendar every year." />
+          <DateField label="Birthday" value={birthday} onChange={setBirthday} max={calendarDay()} optional help="It shows in your shared calendar every year." />
           <Button type="submit" look="tonal" className={styles.start} isDisabled={!changed || !name.trim()} busy={save.isPending && !!save.variables.display_name}>Save</Button>
         </form>
       </Group>
@@ -91,8 +91,8 @@ export function CoupleSettings() {
         <Choice<Stage> label="You are" value={at.stage as Stage | null} onChange={(stage) => save.mutate({ stage }, say)} options={[{ id: 'dating', label: 'Dating' }, { id: 'engaged', label: 'Engaged' }, { id: 'married', label: 'Married' }]} />
         <Choice<Living> label="You live" value={at.living as Living | null} onChange={(living) => save.mutate({ living }, say)} options={[{ id: 'together', label: 'Together' }, { id: 'apart', label: 'Apart' }]} />
         <form className={styles.inline} onSubmit={(e) => { e.preventDefault(); save.mutate({ together_since: since || null }, { ...say, onSuccess: () => snack('Saved.') }) }}>
-          <Field label="Together since" type="date" value={since} onChange={setSince} isInvalid={since > today()} error={since > today() ? 'That day is still to come.' : null} />
-          <Button type="submit" look="tonal" isDisabled={(since || null) === couple.together_since || since > today()}>Save</Button>
+          <DateField label="Together since" value={since} onChange={setSince} max={calendarDay()} optional />
+          <Button type="submit" look="tonal" isDisabled={(since || null) === couple.together_since || since > calendarDay()}>Save</Button>
         </form>
       </Group>
       <Group title="Daily questions" note="From tomorrow's question on.">

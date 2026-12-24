@@ -17,8 +17,8 @@ Today's question ──> each answers alone ──> both answers open ──> ta
 | Flow | In Paired | In Yearn | Status |
 |---|---|---|---|
 | Start | Account or guest profile | Name, email, password. No guest profile, so history cannot be lost with the app | works |
-| Pair | Code, link or QR | Code, link or QR. The link opens the right screen with the inviter's name, and works before you have an account. The inviter's screen moves on by itself | works |
-| Daily question | One a day | One a day, the same for both, chosen from topics both have on. Swap it, or pass | works |
+| Pair | Code, link or QR | Code, link or QR. The link opens the right screen with the inviter's name, and works before you have an account. The inviter's screen moves on by itself. If you already wrote something alone, you choose whether it comes with you | works |
+| Daily question | One a day | One a day, the same for both, chosen from topics both have on. Swap it, or pass. "Just not today" comes back after a month, the other reasons are for good | works |
 | Reveal | After both answer | The same, enforced in the database | works |
 | Discuss | Chat on each answered item | The same, live | works |
 | Edit an answer | In a menu many miss | A visible button. Finished games are locked | works |
@@ -41,7 +41,7 @@ Today's question ──> each answers alone ──> both answers open ──> ta
 | Questions do not fit the couple (10) | Topics each person turns on or off, sensitive ones off until both choose them. Questions filtered by stage and by living together or apart. Swap, pass, "both" and "neither" | works |
 | Feels shallow (4) | Light, mixed or deep. Many questions carry a follow-up | works |
 | Slow support (4) | Requests with a visible status and reply inside the app | works |
-| Streaks break unfairly (3) | Counts when you pressed send, in your own time zone. The day ends at 3 am. One rest day a week | works |
+| Streaks break unfairly (3) | Counts when you pressed send, in your own time zone. The day ends at 3 am, and is not missed until it is over for both of you. One rest day a week | works |
 | Photos fail (3) | The system's own picker, resized on the device, sent through the same queue | works |
 | Few languages (2) | Dates follow the device now. Text is English only. Translation is a later project | not planned yet |
 | An ex-partner's answers showing to a new partner (1) | Content belongs to a couple space that holds two people ever. Unpairing closes it for good. A new partner starts empty. Tested in `supabase/tests` | works |

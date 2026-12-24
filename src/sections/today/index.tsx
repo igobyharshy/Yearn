@@ -10,31 +10,38 @@ import Talk from '~icons/material-symbols/forum-outline-rounded'
 import Task from '~icons/material-symbols/check-circle-outline-rounded'
 import { enter } from '@/design/motion'
 import { Exchange } from '@/exchange/Exchange'
-import { fromIsoDate, longDate, today } from '@/lib/dates'
+import { fromIsoDate, longDate, useToday } from '@/lib/dates'
 import { suggest, useExplore } from '@/lib/explore'
 import { type NeedKind, useNeeds } from '@/lib/needs'
 import { daysUntil, inDays, useDates } from '@/lib/plans'
+import { useFrame } from '@/lib/platform'
+import { useRepairCount } from '@/lib/repair'
 import { useCouple } from '@/lib/space'
 import { type InboxItem, useDaily, useStreak, useSwapDaily } from '@/lib/talk'
 import { onThisDay, useMemories } from '@/lib/us'
 import { packLine } from '@/sections/explore'
 import { titleOf, whenLine } from '@/sections/plans/words'
+import { useHero } from '@/shell/hero'
 import { Page, Panes } from '@/shell/Page'
 import { Button, ButtonLink, Dialog, Empty, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './today.module.css'
 
 export function Component() {
   const daily = useDaily()
+  const day = useToday()
   const status = daily.item?.status
   return (
-    <Page title="Today" actions={status === 'open' && <SwapButton item={daily.item!} />}>
+    <Page title="Today">
       <Panes
         main={
           <div className={styles.main}>
-            <p className="title-s quiet">{longDate(fromIsoDate(today()))}</p>
+            <div className={styles.dateline}>
+              <p className="title-s quiet">{longDate(fromIsoDate(day))}</p>
+              {status === 'open' && <SwapButton item={daily.item!} />}
+            </div>
             {daily.item ? (
               <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={daily.item.prompt_id} {...enter}><Exchange item={daily.item} /></motion.div>
+                <motion.div key={daily.item.prompt_id} {...enter}><Exchange item={daily.item} hero /></motion.div>
               </AnimatePresence>
             ) : daily.error ? <Problem error={daily.error} retry={() => void daily.refetch()} />
               : daily.finished ? (
@@ -133,12 +140,14 @@ function Next() {
 }
 
 function Remember() {
-  const memory = onThisDay(useMemories().items, today())
+  const day = useToday()
+  const memory = onThisDay(useMemories().items, day)
+  const hero = useHero(`/us/memory/${memory?.id}`)
   if (!memory) return null
-  const years = Number(today().slice(0, 4)) - Number(memory.happened_on.slice(0, 4))
+  const years = Number(day.slice(0, 4)) - Number(memory.happened_on.slice(0, 4))
   return (
     <Link href={`/us/memory/${memory.id}`} className={styles.memory}>
-      {memory.media_path && <Photo path={memory.media_path} alt="" plain className={styles.memoryPhoto} />}
+      {memory.media_path && <Photo path={memory.media_path} alt="" plain className={styles.memoryPhoto} style={hero} />}
       <span className="body-m">{years === 1 ? 'A year ago today' : `${years} years ago today`}</span>
       <span className="title-m">{memory.title}</span>
     </Link>
@@ -153,32 +162,45 @@ function Side() {
         <section className={styles.invite}>
           <h2 className="title-m">It gets better with two</h2>
           <p className="body-m">Your answers wait here until your partner joins.</p>
-          <ButtonLink href="/pair" look="them">Invite your partner</ButtonLink>
+          <ButtonLink href="/pair">Invite your partner</ButtonLink>
         </section>
       )}
       <Needs />
       <Next />
       {partner && <Streak />}
       <Remember />
+      {partner && <RepairLink />}
     </div>
   )
 }
 
+/** A phone has no Repair in its bar, and an icon alone is easy to miss on the day you need it. */
+function RepairLink() {
+  const phone = useFrame() === 'phone'
+  const waiting = useRepairCount()
+  if (!phone || waiting) return null
+  return <Link href="/repair" className={styles.repair}><Repair /><span><span className="title-m">Something between you?</span><span className="body-m quiet">Repair is a calm way through it</span></span></Link>
+}
+
 function Streak() {
+  const day = useToday()
   const streak = useStreak().data
   if (!streak) return null
+  const rest = streak.rest_day
+  const state = (d: { day: string; done: boolean }) => (d.done ? 'you both showed up' : d.day === rest ? 'your day off' : d.day === day ? 'still open' : 'not both of you')
   return (
     <section className={styles.block}>
-      <h2 className="title-m">{streak.current > 0 ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} together` : 'Your days together'}</h2>
+      <h2 className="title-m">{streak.current ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} in a row` : 'The last 7 days'}</h2>
       <ol className={styles.week}>
         {streak.week.map((d) => (
-          <li key={d.day} data-done={d.done || undefined} data-today={d.day === today() || undefined}>
+          <li key={d.day} data-done={d.done || undefined} data-today={d.day === day || undefined} data-rest={d.day === rest || undefined}>
             <span aria-hidden>{fromIsoDate(d.day).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
-            <span className="visually-hidden">{fromIsoDate(d.day).toLocaleDateString(undefined, { weekday: 'long' })}: {d.done ? 'you both showed up' : 'not yet'}</span>
+            <span className="visually-hidden">{fromIsoDate(d.day).toLocaleDateString(undefined, { weekday: 'long' })}: {state(d)}</span>
           </li>
         ))}
       </ol>
-      <p className="body-m quiet">{streak.rest_available ? 'One missed day this week will not break it.' : 'You used your rest day this week.'}</p>
+      <p className="body-m quiet">{!streak.week.some((d) => d.done) ? 'A day fills in when you have both answered.'
+        : rest ? 'You have used this week\'s day off.' : 'You can miss a day every week and carry on from where you were.'}</p>
     </section>
   )
 }

@@ -79,14 +79,12 @@ export function useChangePassword() {
 
 const media = () => supabase.storage.from('media')
 
-/** Removes every photo and recording of mine in one relationship. The rows that point at them go right after. */
-async function deleteMyFiles(coupleId: string, userId: string) {
-  const folder = `${coupleId}/${userId}`
+/** Removes my photos and recordings, from one relationship or all of them. The rows that point at them go right after. */
+async function deleteMyFiles(coupleId?: string) {
   for (;;) {
-    const { data, error } = await media().list(folder, { limit: 100 })
-    if (error) throw toYearnError(error)
-    if (!data.length) return
-    const gone = await media().remove(data.map((f) => `${folder}/${f.name}`))
+    const paths = must(await supabase.rpc('my_files', coupleId ? { p_couple: coupleId } : {})).slice(0, 100)
+    if (!paths.length) return
+    const gone = await media().remove(paths)
     if (gone.error) throw toYearnError(gone.error)
     if (!gone.data.length) throw new YearnError('Your photos could not be deleted, so nothing else was. Try again in a moment.', 'files', true)
   }
@@ -96,7 +94,7 @@ export function useMyPast() {
   const { me } = useSpace()
   return useQuery({
     queryKey: ['couple', me.id, 'past'],
-    queryFn: async () => must(await supabase.rpc('my_past')).sort((a, b) => b.ended_at.localeCompare(a.ended_at)),
+    queryFn: async () => must(await supabase.rpc('my_past')).filter((p) => p.answers + p.messages + p.other > 0).sort((a, b) => b.ended_at.localeCompare(a.ended_at)),
   })
 }
 
@@ -105,7 +103,7 @@ export function useDeletePast() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: async (coupleId: string) => {
-      await deleteMyFiles(coupleId, me.id)
+      await deleteMyFiles(coupleId)
       must({ ...(await supabase.rpc('delete_my_past', { p_couple: coupleId })), ...nothing })
     },
     onSettled: () => client.invalidateQueries({ queryKey: ['couple', me.id, 'past'] }),
@@ -113,11 +111,9 @@ export function useDeletePast() {
 }
 
 export function useDeleteAccount() {
-  const { me, couple } = useSpace()
   return useMutation({
     mutationFn: async () => {
-      const past = must(await supabase.rpc('my_past'))
-      for (const id of [couple?.id, ...past.map((p) => p.couple_id)]) if (id) await deleteMyFiles(id, me.id)
+      await deleteMyFiles()
       must({ ...(await supabase.rpc('delete_my_account')), ...nothing })
       await supabase.auth.signOut({ scope: 'local' })
     },

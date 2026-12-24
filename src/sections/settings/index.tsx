@@ -56,7 +56,7 @@ function Settings() {
   const View = item?.view
   const list = (
     <div className={styles.menu}>
-      <Who />
+      {!desktop && <Who />}
       <nav aria-label="Settings">
         <ul>
           {items.map(({ id, label, about, icon: Icon, href }) => (
@@ -116,5 +116,6 @@ function LookSettings() {
 }
 
 export function Group({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
-  return <section className={styles.group}><div><h3 className="title-l">{title}</h3>{note && <p className="body-m quiet measure">{note}</p>}</div>{children}</section>
+  const Heading = useFrame() === 'desktop' ? 'h3' : 'h2' // on a computer the name of the page stands above it
+  return <section className={styles.group}><div><Heading className="title-l">{title}</Heading>{note && <p className="body-m quiet measure">{note}</p>}</div>{children}</section>
 }

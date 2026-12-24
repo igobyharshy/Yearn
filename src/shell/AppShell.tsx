@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { createContext, use, useEffect, useMemo, useState } from 'react'
+import { createContext, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, RouterProvider } from 'react-aria-components'
 import { type NavigateOptions, Outlet, useHref, useLocation, useNavigate } from 'react-router'
 import Alert from '~icons/material-symbols/error-outline-rounded'
@@ -12,10 +12,11 @@ import { useFrame, useOnline } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import { useRepairCount } from '@/lib/repair'
 import { useTalkCount } from '@/lib/talk'
-import { type Section, sections } from '@/sections/nav'
+import { isInside, type Section, sections } from '@/sections/nav'
 import { Button, cx, Dialog, IconButton, Pair, Tip } from '@/ui'
 import styles from './AppShell.module.css'
 import { type Command, useCommands, useShortcuts } from './commands'
+import { direction } from './direction'
 import { Palette } from './Palette'
 
 const PaletteContext = createContext<() => void>(() => {})
@@ -24,6 +25,16 @@ export const useOpenPalette = () => use(PaletteContext)
 /** Lets react-aria links use the router, with a transition between sections. */
 export function RouterBridge({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const last = useRef(pathname)
+  // Read by the transitions in base.css, so going back looks like going back.
+  useLayoutEffect(() => {
+    if (last.current === pathname) return
+    const { dataset } = document.documentElement
+    dataset.way = direction(last.current, pathname)
+    dataset.section = last.current.split('/')[1] === pathname.split('/')[1] ? 'same' : 'other'
+    last.current = pathname
+  }, [pathname])
   return <RouterProvider navigate={(to, o) => void navigate(to, { viewTransition: true, ...(o as NavigateOptions | undefined) })} useHref={useHref}>{children}</RouterProvider>
 }
 
@@ -33,7 +44,7 @@ export function AppShell() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [palette, setPalette] = useState(false)
-  const inner = pathname.split('/').filter(Boolean).length > 1
+  const inner = isInside(pathname)
 
   const commands = useMemo<Command[]>(() => [
     { id: 'palette', label: 'Search', keys: 'mod+k', run: () => setPalette((v) => !v) },
@@ -43,7 +54,7 @@ export function AppShell() {
   useShortcuts()
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--snack-bottom', frame === 'phone' && !inner ? '92px' : '24px')
+    document.documentElement.style.setProperty('--snack-base', frame === 'phone' && !inner ? '92px' : '24px')
   }, [frame, inner])
 
   return (
@@ -69,12 +80,14 @@ function useBadge(s: Section) {
   return s.path === '/talk' ? talk : s.path === '/repair' ? repair : 0
 }
 
+const nameOf = (s: Section, badge: number) => (badge ? `${s.label}, ${badge} ${badge === 1 ? 'needs' : 'need'} you` : s.label)
+
 function Badge({ n }: { n: number }) {
   return (
     <AnimatePresence>
       {n > 0 && (
-        <motion.span className={styles.badge} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={springs.spatialFast}>
-          <span aria-hidden>{n > 99 ? '99+' : n}</span><span className="visually-hidden">, {n} need you</span>
+        <motion.span aria-hidden className={styles.badge} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={springs.spatialFast}>
+          <motion.span key={n} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={springs.spatialFast}>{n > 99 ? '99+' : n}</motion.span>
         </motion.span>
       )}
     </AnimatePresence>
@@ -94,12 +107,12 @@ function BarItem({ s, group }: { s: Section; group: string }) {
   const badge = useBadge(s)
   const Icon = on ? s.iconOn : s.icon
   return (
-    <Link href={s.path} className={styles.barItem} aria-current={on ? 'page' : undefined}>
+    <Link href={s.path} className={styles.barItem} aria-current={on ? 'page' : undefined} aria-label={nameOf(s, badge)}>
       <span className={styles.pill}>
-        {on && <motion.span layoutId={`${group}-pill`} className={styles.pillOn} transition={springs.spatialFast} />}
+        {on && <motion.span layoutId={`${group}-pill`} className={styles.pillOn} transition={springs.spatial} />}
         <Icon /><Badge n={badge} />
       </span>
-      <span>{s.label}</span>
+      <span className={styles.barLabel}>{s.label}</span>
     </Link>
   )
 }
@@ -115,7 +128,7 @@ function Rail() {
 }
 
 function Sidebar() {
-  const { me, partner, couple } = useSpace()
+  const { me, partner } = useSpace()
   const [closed, setClosed] = useState(() => localStorage.getItem('yearn.sidebar') === 'closed')
   const toggle = useMemo(() => () => setClosed((v) => { localStorage.setItem('yearn.sidebar', v ? 'open' : 'closed'); return !v }), [])
   useCommands(useMemo(() => [{ id: 'sidebar', label: 'Sidebar', about: 'Show or hide the labels', keys: 'mod+b', run: toggle }], [toggle]))
@@ -126,7 +139,7 @@ function Sidebar() {
       </div>
       <div className={styles.names}>
         <Pair me={me} partner={partner} size={closed ? 26 : 36} />
-        {!closed && <span className="title-s">{partner ? `${me.display_name} & ${partner.display_name}` : couple ? `${me.display_name}, on your own for now` : me.display_name}</span>}
+        {!closed && <div><p className="title-s">{partner ? `${me.display_name} & ${partner.display_name}` : me.display_name}</p>{!partner && <Link href="/pair" className="body-m">Invite your partner</Link>}</div>}
       </div>
       <ul className={styles.items}>
         {sections.map((s) => <SideItem key={s.path} s={s} closed={closed} />)}
@@ -140,8 +153,8 @@ function SideItem({ s, closed }: { s: Section; closed: boolean }) {
   const badge = useBadge(s)
   const Icon = on ? s.iconOn : s.icon
   const link = (
-    <Link href={s.path} className={styles.sideItem} aria-current={on ? 'page' : undefined} aria-label={closed ? s.label : undefined}>
-      {on && <motion.span layoutId="side-pill" className={styles.pillOn} transition={springs.spatialFast} />}
+    <Link href={s.path} className={styles.sideItem} aria-current={on ? 'page' : undefined} aria-label={nameOf(s, badge)}>
+      {on && <motion.span layoutId="side-pill" className={styles.pillOn} transition={springs.spatial} />}
       <Icon />{!closed && <span>{s.label}</span>}<Badge n={badge} />
     </Link>
   )

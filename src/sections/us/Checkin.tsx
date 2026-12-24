@@ -8,6 +8,7 @@ import { Meeting } from '@/exchange/Meeting'
 import { fromIsoDate, isoDate } from '@/lib/dates'
 import { haptic } from '@/lib/haptics'
 import { discard, retry } from '@/lib/outbox'
+import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import { type Checkin, type CheckinDraft, CLOSENESS, ENERGY, trend, useCheckins, type Week } from '@/lib/us'
 import { TaskDialog, type TaskDraft } from '@/sections/plans/dialogs'
@@ -52,13 +53,13 @@ export function CheckinCard() {
 
 export function CheckinView() {
   const { me, partner } = useSpace()
-  const { current, weeks, thisWeek, theyAreDone, send, job, isPending, error, refetch } = useCheckins()
+  const { current, thisWeek, theyAreDone, send, job, isPending, error, refetch } = useCheckins()
+  const desktop = useFrame() === 'desktop'
   const [editing, setEditing] = useState(false)
   if (isPending) return <Skeleton height={420} radius={28} />
   if (error) return <Problem error={error} retry={refetch} />
   const name = partner?.display_name ?? 'your partner'
   const both = !!current.mine && !!current.theirs
-  const past = weeks.filter((w) => w.week !== thisWeek && w.mine)
   return (
     <div className={styles.checkin}>
       <header className={styles.checkinHead}>
@@ -74,7 +75,19 @@ export function CheckinView() {
           ? <motion.div key="form" {...enter}><CheckinForm week={thisWeek} saved={current.mine} name={name} onCancel={editing ? () => setEditing(false) : undefined} onSend={(d) => { send(thisWeek, d); setEditing(false) }} /></motion.div>
           : <motion.div key="read" {...enter}><WeekRead week={current} onEdit={both ? undefined : () => setEditing(true)} /></motion.div>}
       </AnimatePresence>
-      {current.mine && <Trend weeks={weeks} explain />}
+      {!desktop && <CheckinPast />}
+    </div>
+  )
+}
+
+/** How it has been going, and what you both said before. Beside the check-in on a computer, under it on a phone. */
+export function CheckinPast() {
+  const { current, weeks, thisWeek, isPending, error } = useCheckins()
+  const past = weeks.filter((w) => w.week !== thisWeek && w.mine)
+  if (isPending || error) return null
+  return (
+    <div className={styles.sideStack}>
+      {(current.mine || past.length > 0) && <Trend weeks={weeks} explain />}
       {past.length > 0 && (
         <section className={styles.past}>
           <h2 className="title-l">Earlier weeks</h2>
@@ -122,8 +135,10 @@ function CheckinForm({ week, saved, name, onSend, onCancel }: { week: string; sa
       localStorage.removeItem(key)
       onSend({ closeness, energy, went_well: draft.went_well.trim() || null, want_more: draft.want_more.trim() || null })
     }}>
-      <Scale label="How close did you feel?" words={CLOSENESS} value={closeness} onChange={(v) => set({ closeness: v })} />
-      <Scale label="How full is your own tank?" words={ENERGY} value={energy} onChange={(v) => set({ energy: v })} />
+      <div className={styles.scales}>
+        <Scale label="How close did you feel?" words={CLOSENESS} value={closeness} onChange={(v) => set({ closeness: v })} />
+        <Scale label="How full is your own tank?" words={ENERGY} value={energy} onChange={(v) => set({ energy: v })} />
+      </div>
       <Field label="What went well between you" multiline rows={2} value={draft.went_well} onChange={(v) => set({ went_well: v })} maxLength={2000} />
       <Field label="What you would like more of" multiline rows={2} value={draft.want_more} onChange={(v) => set({ want_more: v })} maxLength={2000} help={`${name} reads this after checking in too.`} />
       <div className={styles.formActions}>

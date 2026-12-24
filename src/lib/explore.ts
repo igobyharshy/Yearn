@@ -50,8 +50,10 @@ export function useExplore() {
       on.has(p.topic) && (!p.stages || !couple?.stage || p.stages.includes(couple.stage)) && (!p.living || !couple?.living || p.living.includes(couple.living))
     const byPrompt = new Map(inbox.items.map((i) => [i.prompt_id, i]))
     const prompts = library.data.prompts.filter(fits)
-    const packs = library.data.packs.filter((p) => on.has(p.topic)).flatMap((pack): PackCard[] => {
-      const own = prompts.filter((p) => p.pack_id === pack.id).sort((a, b) => a.pack_position! - b.pack_position!)
+    // What you have opened stays yours to finish and read, also after one of you switches its topic off.
+    const known = library.data.prompts.filter((p) => fits(p) || byPrompt.has(p.id))
+    const started = library.data.packs.flatMap((pack): PackCard[] => {
+      const own = known.filter((p) => p.pack_id === pack.id).sort((a, b) => a.pack_position! - b.pack_position!)
       if (!own.length) return []
       const items = own.flatMap((p) => byPrompt.get(p.id) ?? [])
       const done = items.filter((i) => i.i_answered || i.i_passed).length
@@ -63,7 +65,10 @@ export function useExplore() {
     })
     return {
       topics: library.data.topics.filter((t) => on.has(t.slug)),
-      packs,
+      /** On for both of you: what to offer. */
+      packs: started.filter((c) => on.has(c.pack.topic)),
+      /** Those, and the ones you opened before: what an address may lead to. */
+      started,
       questions: prompts.filter((p) => p.daily),
       prompts,
       byPrompt,

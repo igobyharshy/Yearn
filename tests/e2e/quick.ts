@@ -9,7 +9,7 @@ const [API, KEY] = process.env.YEARN_URL
 export interface Person { page: Page; id: string; call: <T = unknown>(path: string, body?: unknown, method?: string) => Promise<T> }
 
 /** A set-up account made without the sign-up screens, which have their own test. */
-async function signedIn(browser: Browser, name: string, options: BrowserContextOptions): Promise<Person> {
+export async function single(browser: Browser, name: string, options: BrowserContextOptions): Promise<Person> {
   const email = `e2e-${name.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`
   const headers: Record<string, string> = { apikey: KEY, 'content-type': 'application/json' }
   const made = await fetch(`${API}/functions/v1/sign-up`, { method: 'POST', headers, body: JSON.stringify({ name, email, password: 'a long password' }) })
@@ -30,7 +30,7 @@ async function signedIn(browser: Browser, name: string, options: BrowserContextO
 
 /** Ana and Ben, already paired. */
 export async function couple(browser: Browser, ana: BrowserContextOptions, ben: BrowserContextOptions): Promise<[Person, Person]> {
-  const [a, b] = await Promise.all([signedIn(browser, 'Ana', ana), signedIn(browser, 'Ben', ben)])
+  const [a, b] = await Promise.all([single(browser, 'Ana', ana), single(browser, 'Ben', ben)])
   const invite = await a.call<{ code: string } | { code: string }[]>('rpc/create_invite', {})
   await b.call('rpc/accept_invite', { p_code: (Array.isArray(invite) ? invite[0]! : invite).code })
   return [a, b]

@@ -48,6 +48,8 @@ export default defineConfig(({ mode }) => ({
           groups: [
             { name: 'react', test: /node_modules\/(react|react-dom|react-router|scheduler)\// },
             { name: 'data', test: /node_modules\/(@supabase|@tanstack)\// },
+            // Only a computer needs the date picker, and it is a quarter of the components.
+            { name: 'dates', priority: 1, includeDependenciesRecursively: false, test: /node_modules\/(react-aria-components|react-aria|react-stately)\/.*\/(calendar|datepicker|Calendar|DatePicker|DateField)|node_modules\/@internationalized\/date\/.*\/(createCalendar|calendars\/(?!Gregorian))/ },
             { name: 'ui', test: /node_modules\/(react-aria|react-aria-components|react-stately|@react-aria|@react-stately|@internationalized|motion|motion-dom|motion-utils|framer-motion)\// },
           ],
         },

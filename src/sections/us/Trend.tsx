@@ -1,14 +1,14 @@
 import { useId, useState } from 'react'
 import { fromIsoDate } from '@/lib/dates'
-import { trend, type Week } from '@/lib/us'
-import { Chips, Fold } from '@/ui'
+import { CLOSENESS, compared, ENERGY, trend, type Week } from '@/lib/us'
+import { Choice, Fold } from '@/ui'
 import styles from './us.module.css'
 
 const W = 600
 const H = 220
 const PAD = { left: 8, right: 14, top: 12, bottom: 8 }
 type What = 'closeness' | 'energy'
-const TOP: Record<What, [string, string]> = { closeness: ['Very close', 'Far apart'], energy: ['Full', 'Running on empty'] }
+const WORDS = { closeness: CLOSENESS, energy: ENERGY }
 const day = (iso: string) => fromIsoDate(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 const mark = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 1 })
 
@@ -38,16 +38,17 @@ export function Trend({ weeks, explain }: { weeks: Week[]; explain?: boolean }) 
     e.preventDefault()
     setAt((i) => Math.max(0, Math.min(points.length - 1, (i ?? points.length - 1) + step)))
   }
-  const [top, bottom] = TOP[what]
+  const words = WORDS[what]
   return (
     <section className={styles.trend} aria-labelledby={id}>
       <div className={styles.trendHead}>
         <h2 id={id} className="title-l">The two of you, over time</h2>
-        <Chips<What> label="Show" value={what} onChange={(v) => { setWhat(v); setAt(null) }} options={[{ id: 'closeness', label: 'Closeness' }, { id: 'energy', label: 'Energy' }]} />
+        <Choice<What> label="Show" hideLabel value={what} className={styles.what} onChange={(v) => { setWhat(v); setAt(null) }} options={[{ id: 'closeness', label: 'Closeness' }, { id: 'energy', label: 'Energy' }]} />
       </div>
-      <p className={styles.readout} aria-live="polite"><span className="title-l nums">{mark(shown.value)}</span><span className="body-m quiet"> of 5, week of {day(shown.week)}</span></p>
+      <p aria-live="polite">{at === null ? <span className="title-m">{compared(points, what)}</span>
+        : <><span className="title-m">{words[Math.round(shown.value) - 1]}</span><span className="body-m quiet">, week of {day(shown.week)}</span></>}</p>
       <div className={styles.plot}>
-        <span className="body-s quiet">{top}</span>
+        <span className="body-s quiet">{words[4]}</span>
         <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${what === 'closeness' ? 'Closeness' : 'Energy'} by week. Use the left and right arrow keys to read each week.`} tabIndex={0}
           onPointerMove={move} onPointerDown={move} onPointerLeave={() => setAt(null)} onKeyDown={key} onBlur={() => setAt(null)}>
           {[1, 2, 3, 4, 5].map((v) => <line key={v} x1={0} x2={W} y1={y(v)} y2={y(v)} className={styles.grid} />)}
@@ -56,7 +57,7 @@ export function Trend({ weeks, explain }: { weeks: Week[]; explain?: boolean }) 
           <path d={line} className={styles.line} />
           <circle cx={x(at ?? points.length - 1)} cy={y(shown.value)} r={7} className={styles.dot} />
         </svg>
-        <span className="body-s quiet">{bottom}</span>
+        <span className="body-s quiet">{words[0]}</span>
       </div>
       <div className={styles.axis}><span className="body-s quiet">{day(points[0]!.week)}</span><span className="body-s quiet">{day(points.at(-1)!.week)}</span></div>
       <Fold quiet label="See the numbers" className={styles.table}>

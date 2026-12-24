@@ -14,10 +14,22 @@ it('lists only what is mine to do, repairs first', () => {
   expect(list.at(-1)!.note).toBe('Due today')
 })
 
+it('says that a repair is waiting, never what it is about', () => {
+  expect(needs({ ...base, repairs: [repair('me')] })).toMatchObject([{ title: 'Repair', note: 'Write your side', href: '/repair/me' }])
+  expect(needs({ ...base, repairs: [repair('me'), { ...repair('me'), id: 'two' }] })).toMatchObject([{ title: 'Repair', note: '2 waiting for you', href: '/repair' }])
+  expect(JSON.stringify(needs({ ...base, repairs: [repair('me')] }))).not.toContain('Dishes')
+})
+
 it('asks about the week from Friday, or as soon as your partner has', () => {
   const open = { mine: false, theirs: false }
   expect(needs({ ...base, checkin: open })).toEqual([])
   expect(needs({ ...base, day: '2026-12-25', checkin: open })).toHaveLength(1)
   expect(needs({ ...base, checkin: { mine: false, theirs: true } })[0]!.note).toBe('Sam has checked in')
   expect(needs({ ...base, day: '2026-12-25', checkin: { mine: true, theirs: true } })).toEqual([])
+})
+
+it('puts what waits on you before what is new, and calls a finished game one thing', () => {
+  const game = { id: 'g', title: 'This or that', href: '/explore/g', status: 'new', unread: 10, game: true, items: [{ unread: 1, message_count: 0 }] } as unknown as Conversation
+  const list = needs({ ...base, talks: [game, talk('new'), talk('your_turn')] })
+  expect(list.map((n) => [n.id, n.note])).toEqual([['your_turn', 'Sam has answered'], ['g', 'See where you match'], ['new', 'New for you']])
 })

@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { Radio, RadioGroup } from 'react-aria-components'
 import { Navigate, useNavigate } from 'react-router'
 import { SHAPE_LABELS, SHAPES, type ShapeName } from '@/design/shapes'
-import { timezone } from '@/lib/dates'
+import { calendarDay, timezone } from '@/lib/dates'
 import { haptic } from '@/lib/haptics'
 import { refreshSpace, useSpace } from '@/lib/space'
 import { must, supabase } from '@/lib/supabase'
-import { Button, Choice, Field, Person, Problem, Shape, Skeleton, Switch } from '@/ui'
+import { Button, Choice, DateField, Person, Problem, Shape, Skeleton, Switch } from '@/ui'
 import { Frame } from './Frame'
 import { pendingInvite } from './invite'
 import styles from './start.module.css'
@@ -15,10 +15,14 @@ import styles from './start.module.css'
 const stepsFor = () => (pendingInvite.get() ? ['you', 'topics'] : ['you', 'us', 'topics'])
 const at = (step: string): [number, number] => [stepsFor().indexOf(step) + 1, stepsFor().length]
 
+/** Everyone starts out as a clover in the database. Suggest one that is less likely to be your partner's too. */
+const suggested = (me: { id: string; shape: string }) =>
+  (me.shape === SHAPES[0] ? SHAPES[parseInt(me.id.slice(0, 8), 16) % SHAPES.length]! : me.shape) as (typeof SHAPES)[number]
+
 export function You() {
   const { me } = useSpace()
   const navigate = useNavigate()
-  const [shape, setShape] = useState(me.shape as (typeof SHAPES)[number])
+  const [shape, setShape] = useState(() => suggested(me))
   const save = useMutation({
     mutationFn: async () => must({ ...(await supabase.from('profiles').update({ shape, timezone: timezone() }).eq('id', me.id)), data: true }),
     onSuccess: async () => {
@@ -62,7 +66,7 @@ export function Us() {
     <Frame back="/start/you" step={at('us')} title="About the two of you" intro="So the questions fit your life. You can change any of this later.">
       <Choice<Stage> label="You are" value={stage} onChange={setStage} options={[{ id: 'dating', label: 'Dating' }, { id: 'engaged', label: 'Engaged' }, { id: 'married', label: 'Married' }]} />
       <Choice<Living> label="You live" value={living} onChange={setLiving} options={[{ id: 'together', label: 'Together' }, { id: 'apart', label: 'Apart' }]} />
-      <Field label="Together since" type="date" value={since} onChange={setSince} className={styles.date} />
+      <DateField label="Together since" value={since} onChange={setSince} max={calendarDay()} optional className={styles.date} />
       {save.error && <p className={styles.error} role="alert">{save.error.message}</p>}
       <div className={styles.stack}>
         <Button size="l" wide busy={save.isPending} onPress={() => save.mutate()}>Continue</Button>

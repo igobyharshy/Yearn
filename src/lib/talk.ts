@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo } from 'react'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Database } from './database.types'
-import { timezone, today } from './dates'
-import { forgetFile, removeFile, sendFile } from './files'
+import { timezone, useToday } from './dates'
+import { fileSent, removeFile, sendFile } from './files'
 import { enqueue, type Job, onSent, registerSender, useOutbox } from './outbox'
 import { problemOf, queryClient } from './query'
 import { useSpace } from './space'
@@ -25,6 +25,8 @@ export type InboxItem = Omit<Database['public']['Functions']['inbox']['Returns']
 
 export interface AnswerDraft {
   threadId: string
+  /** The question it answers. The daily one can be swapped while this is on its way. */
+  promptId: string
   body?: string | null
   choice?: string | null
   mediaPath?: string | null
@@ -37,11 +39,16 @@ interface ThreadData { answers: Answer[]; messages: Message[]; reactions: Reacti
 export type Reaction = Tables['reactions']['Row']
 export type ReactionKind = 'love' | 'laugh' | 'same' | 'wow' | 'hug' | 'more'
 
+/** Puts what was sent in the conversation before its job goes away, so it does not blink while everything is fetched again. */
+const patchThread = (coupleId: string, threadId: string, change: (d: ThreadData) => ThreadData) =>
+  queryClient.setQueryData(['talk', coupleId, 'thread', threadId], (d: ThreadData | undefined) => d && change(d))
+
 registerSender<AnswerDraft>('answer', async ({ id, coupleId, payload: p, createdAt }) => {
   if (p.mediaPath) await sendFile(p.mediaPath)
   const saved = must(await supabase.rpc('submit_answer', {
     p_id: id,
     p_thread: p.threadId,
+    p_prompt: p.promptId,
     p_body: p.body ?? undefined,
     p_choice: p.choice ?? undefined,
     p_media_path: p.mediaPath ?? undefined,
@@ -50,7 +57,7 @@ registerSender<AnswerDraft>('answer', async ({ id, coupleId, payload: p, created
     p_answered_at: createdAt,
     p_timezone: timezone(),
   }))
-  if (p.mediaPath) await forgetFile(p.mediaPath)
+  if (p.mediaPath) await fileSent(p.mediaPath)
   if (p.dropFile) await removeFile(p.dropFile).catch(() => undefined) // the answer is safe, a leftover file is only untidy
   // Known before the job goes away, so the screen does not fall back to "not answered" while it is fetched again.
   queryClient.setQueryData(['talk', coupleId, 'thread', p.threadId], (d: ThreadData | undefined): ThreadData => ({
@@ -60,16 +67,21 @@ registerSender<AnswerDraft>('answer', async ({ id, coupleId, payload: p, created
     items?.map((i) => (i.thread_id === p.threadId ? withMyAnswer(i, !!p.passed) : i)))
 })
 
-registerSender<{ threadId: string; body: string }>('message', async ({ id, userId, payload }) => {
+registerSender<{ threadId: string; body: string }>('message', async ({ id, userId, coupleId, createdAt, payload }) => {
   const result = await supabase.from('messages').insert({ id, thread_id: payload.threadId, author_id: userId, body: payload.body })
   if (result.error?.code !== '23505') must({ ...result, data: true }) // 23505: it already arrived
+  const sent = { id, thread_id: payload.threadId, author_id: userId, body: payload.body, created_at: createdAt } as Message
+  patchThread(coupleId, payload.threadId, (d) => (d.messages.some((m) => m.id === id) ? d : { ...d, messages: [...d.messages, sent] }))
 })
 
-registerSender<{ threadId: string; targetId: string; kind: ReactionKind | null }>('reaction', async ({ userId, payload: p }) => {
+registerSender<{ threadId: string; targetId: string; kind: ReactionKind | null }>('reaction', async ({ userId, coupleId, createdAt, payload: p }) => {
   must({ ...(await supabase.from('reactions').delete().eq('target_id', p.targetId).eq('user_id', userId)), data: true })
-  if (!p.kind) return
-  const result = await supabase.from('reactions').insert({ thread_id: p.threadId, target_id: p.targetId, user_id: userId, kind: p.kind })
-  if (result.error?.code !== '23505') must({ ...result, data: true })
+  if (p.kind) {
+    const result = await supabase.from('reactions').insert({ thread_id: p.threadId, target_id: p.targetId, user_id: userId, kind: p.kind })
+    if (result.error?.code !== '23505') must({ ...result, data: true })
+  }
+  const given = p.kind ? [{ thread_id: p.threadId, target_id: p.targetId, user_id: userId, kind: p.kind, created_at: createdAt } as Reaction] : []
+  patchThread(coupleId, p.threadId, (d) => ({ ...d, reactions: [...d.reactions.filter((r) => !(r.target_id === p.targetId && r.user_id === userId)), ...given] }))
 })
 
 onSent((job) => {
@@ -107,6 +119,8 @@ export interface Conversation {
   id: string
   href: string
   title: string
+  /** A game or a quiz: many questions, played and shown as one. */
+  game: boolean
   topic: string
   status: Status
   unread: number
@@ -136,17 +150,24 @@ export function conversations(items: InboxItem[]): Conversation[] {
     if (i.pack_id && (i.pack_kind === 'game' || i.pack_kind === 'quiz')) {
       packs.set(i.pack_id, [...(packs.get(i.pack_id) ?? []), i])
     } else {
-      rows.push({ id: i.thread_id, href: `/talk/${i.thread_id}`, title: i.body, topic: i.topic, status: i.status, unread: i.unread, at: i.last_activity_at, items: [i], done: dealtWith(i) ? 1 : 0 })
+      rows.push({ id: i.thread_id, href: `/talk/${i.thread_id}`, title: i.body, game: false, topic: i.topic, status: i.status, unread: i.unread, at: i.last_activity_at, items: [i], done: dealtWith(i) ? 1 : 0 })
     }
   }
   for (const [id, group] of packs) {
     rows.push({
-      id, href: `/explore/${id}`, title: group[0]!.pack_title, topic: group[0]!.topic, status: packStatus(group), items: group,
+      id, href: `/explore/${id}`, title: group[0]!.pack_title, game: true, topic: group[0]!.topic, status: packStatus(group), items: group,
       unread: group.reduce((n, i) => n + i.unread, 0), at: group.map((i) => i.last_activity_at).sort().at(-1)!, done: group.filter(dealtWith).length,
     })
   }
   return rows.sort((a, b) => b.at.localeCompare(a.at))
 }
+
+/** What is new, in words. A finished game has one thing to see, however many questions it had. */
+export const newWords = (c: Conversation) =>
+  c.game && !c.items.some((i) => i.unread > 0 && i.message_count > 0) ? 'See where you match' : c.unread > 1 ? `${c.unread} new` : 'New for you'
+
+/** What waits on you, then what you have not seen, each with the latest first. */
+export const waitingForYou = (all: Conversation[]) => [...all.filter((c) => c.status === 'your_turn'), ...all.filter((c) => c.status === 'new')]
 
 export const needsYou = (c: { status: Status }) => c.status === 'your_turn' || c.status === 'new'
 
@@ -158,7 +179,8 @@ export function useTalkCount(): number {
 /** Today's question. `null` data means every question in the couple's topics has been answered. */
 export function useDaily() {
   const { couple } = useSpace()
-  const day = today()
+  const now = useToday()
+  const [day, setDay] = useState(now)
   const inbox = useInbox()
   const query = useQuery({
     queryKey: ['talk', couple?.id, 'daily', day],
@@ -173,8 +195,20 @@ export function useDaily() {
   })
   // A phone that has just gone offline can still show the question it already has.
   const item = inbox.items.find((i) => (query.data ? i.thread_id === query.data : i.source === 'daily' && i.day === day))
+  // At 3 am the next question comes, but for an hour it lets you finish what you are writing about this one.
+  const thread = item?.thread_id
+  useEffect(() => {
+    if (day === now) return
+    const move = () => { if (!thread || new Date().getHours() !== 3 || !localStorage.getItem(draftKey(thread))) setDay(now) }
+    move()
+    const timer = setInterval(move, 10_000)
+    return () => clearInterval(timer)
+  }, [day, now, thread])
   return { item, isPending: !item && (query.isPending || (!!query.data && inbox.isFetching)), finished: query.data === null, error: item ? null : problemOf(query) ?? inbox.error, refetch: query.refetch }
 }
+
+/** Where words that are not sent yet are kept on this device. */
+export const draftKey = (threadId: string) => `yearn.draft.${threadId}`
 
 export interface Exchange {
   mine: Answer | null
@@ -183,24 +217,27 @@ export interface Exchange {
   reactions: Pick<Reaction, 'target_id' | 'user_id' | 'kind'>[]
   unsent?: 'sending' | 'refused'
   error?: string
+  /** Which question an answer that is still on this device was written for. */
+  writtenFor?: string
 }
+
+export const threadQuery = (coupleId: string | undefined, threadId: string | undefined) => queryOptions({
+  queryKey: ['talk', coupleId, 'thread', threadId],
+  queryFn: async (): Promise<ThreadData> => {
+    const [answers, messages, reactions] = await Promise.all([
+      supabase.from('answers').select('*').eq('thread_id', threadId!),
+      supabase.from('messages').select('*').eq('thread_id', threadId!).order('created_at'),
+      supabase.from('reactions').select('*').eq('thread_id', threadId!),
+    ])
+    return { answers: must(answers), messages: must(messages), reactions: must(reactions) }
+  },
+})
 
 /** Both answers and the messages under them. `theirs` stays null until you have answered. */
 export function useExchange(threadId: string | undefined): Exchange & { isPending: boolean; problem: Error | null; refetch: () => void } {
   const { me, couple } = useSpace()
   const outbox = useOutbox()
-  const query = useQuery({
-    queryKey: ['talk', couple?.id, 'thread', threadId],
-    queryFn: async () => {
-      const [answers, messages, reactions] = await Promise.all([
-        supabase.from('answers').select('*').eq('thread_id', threadId!),
-        supabase.from('messages').select('*').eq('thread_id', threadId!).order('created_at'),
-        supabase.from('reactions').select('*').eq('thread_id', threadId!),
-      ])
-      return { answers: must(answers), messages: must(messages), reactions: must(reactions) } satisfies ThreadData
-    },
-    enabled: !!couple && !!threadId,
-  })
+  const query = useQuery({ ...threadQuery(couple?.id, threadId), enabled: !!couple && !!threadId })
   return useMemo(() => {
     const answers = query.data?.answers ?? []
     const job = outbox.find((j) => j.kind === 'answer' && (j.payload as AnswerDraft).threadId === threadId)
@@ -233,6 +270,7 @@ export function useExchange(threadId: string | undefined): Exchange & { isPendin
       messages: [...(query.data?.messages ?? []), ...waiting],
       unsent: job ? (job.error ? 'refused' : 'sending') : undefined,
       error: job?.error,
+      writtenFor: draft?.promptId,
       isPending: query.isPending,
       problem: problemOf(query),
       refetch: () => void query.refetch(),
@@ -318,10 +356,15 @@ export function useSwapDaily() {
   })
 }
 
-export interface Streak { current: number; today_done: boolean; rest_available: boolean; week: { day: string; done: boolean }[] }
+export interface Streak {
+  current: number; today_done: boolean; rest_available: boolean
+  /** The day you both missed without losing your run: the one day off a week. */
+  rest_day: string | null
+  week: { day: string; done: boolean }[]
+}
 export function useStreak() {
   const { couple } = useSpace()
-  const day = today()
+  const day = useToday()
   return useQuery({
     queryKey: ['talk', couple?.id, 'streak', day],
     queryFn: async () => must(await supabase.rpc('our_streak', { p_today: day }))[0] as unknown as Streak,

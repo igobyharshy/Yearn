@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { today } from './dates'
+import { useToday } from './dates'
 import { enqueue, type Job, onSent, registerSender, useOutbox } from './outbox'
 import { problemOf, queryClient } from './query'
 import { useSpace } from './space'
@@ -45,11 +45,13 @@ onSent((job) => { if (job.kind.startsWith('repair')) void queryClient.invalidate
 export function useRepairs() {
   const { me, couple } = useSpace()
   const outbox = useOutbox()
-  const day = today()
+  const day = useToday()
   const query = useQuery({
     queryKey: ['repair', couple?.id, 'list', day],
     queryFn: async () => must(await supabase.rpc('our_repairs', { p_today: day })) as unknown as Repair[],
     enabled: !!couple,
+    // A pause ends by the clock, and nothing else would tell this screen that somebody has a turn again.
+    refetchInterval: ({ state }) => untilPauseEnds(state.data),
   })
   const items = useMemo(() => {
     const known = query.data ?? []
@@ -61,6 +63,11 @@ export function useRepairs() {
   }, [query.data, outbox, me.id])
   const error = items.length ? null : problemOf(query)
   return { items, error, isPending: query.isPending && !error && !items.length, refetch: query.refetch }
+}
+
+export function untilPauseEnds(repairs: Pick<Repair, 'pause_until'>[] | undefined, now = Date.now()): number | false {
+  const left = (repairs ?? []).flatMap((r) => (r.pause_until ? new Date(r.pause_until).getTime() - now : [])).filter((ms) => ms > 0)
+  return left.length > 0 && Math.min(Math.min(...left) + 1000, 24 * 3600_000)
 }
 
 /** How many repairs wait for you. The badge on Repair. */

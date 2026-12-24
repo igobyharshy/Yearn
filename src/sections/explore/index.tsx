@@ -8,7 +8,8 @@ import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import type { Topic } from '@/lib/supabase'
 import type { Status } from '@/lib/talk'
-import { Page, Panes } from '@/shell/Page'
+import { useHero } from '@/shell/hero'
+import { Page, PageName, Panes } from '@/shell/Page'
 import { ButtonLink, cx, Empty, Problem, SearchBox, Skeleton } from '@/ui'
 import styles from './explore.module.css'
 import { PackArt } from './PackArt'
@@ -37,7 +38,7 @@ function Explore() {
   const navigate = useNavigate()
   const inside = slug ?? packId ?? threadId
   const topic = data?.topics.find((t) => t.slug === slug)
-  const pack = data?.packs.find((p) => p.pack.id === packId)
+  const pack = data?.started.find((p) => p.pack.id === packId)
   const title = desktop ? 'Explore' : topic?.label ?? pack?.pack.title ?? (threadId ? 'Question' : 'Explore')
 
   // Typing a search while a topic is open looks through everything, as the box says.
@@ -76,7 +77,7 @@ function Explore() {
           </div>
         }
         main={
-          <div className={styles.page}>
+          <div className={cx(styles.page, !inside && styles.wide)}>
             {!desktop && !inside && <SearchBox label="Search questions and games" value={search} onChange={find} />}
             {main}
           </div>
@@ -97,16 +98,18 @@ export function packLine(card: PackCard, partner: string): string {
   const n = prompts.length
   if (status === 'your_turn') return done ? `Your turn: ${n - done} left` : 'Your turn'
   if (status === 'waiting') return `It opens when ${partner} is done`
-  if (status === 'new') return 'New for you'
-  if (status === 'caught_up') return pack.kind === 'conversation' ? 'You have talked it all through' : pack.kind === 'journey' ? 'You finished it together' : 'See where you match'
+  const game = pack.kind === 'game' || pack.kind === 'quiz'
+  if (status === 'new') return game ? 'See where you match' : 'New for you'
+  if (status === 'caught_up') return pack.kind === 'conversation' ? 'You have talked it all through' : game ? 'Played, see it again' : 'You finished it together'
   if (done || card.theirs) return pack.kind === 'journey' ? `Day ${Math.min(card.both + 1, n)} of ${n}` : `${done} of ${n} done`
-  return pack.kind === 'journey' ? `${n} days` : pack.kind === 'conversation' ? `${n} questions` : `${n} quick ones`
+  return pack.kind === 'journey' ? `${n} days` : `${n} questions`
 }
 
 function Home({ data, phone }: { data: Data; phone: boolean }) {
   const { partner } = useSpace()
   const name = partner?.display_name ?? 'your partner'
   const next = suggest(data.packs)
+  const hero = useHero(`/explore/${next?.pack.id}`)
   const of = (...kinds: string[]) => data.packs.filter((p) => kinds.includes(p.pack.kind))
   return (
     <>
@@ -117,11 +120,11 @@ function Home({ data, phone }: { data: Data; phone: boolean }) {
             <p className="body-l">{next.pack.description}</p>
             <p className={cx('title-m', styles.nextGo)}>{next.done || next.theirs ? packLine(next, name) : 'Start this one'}<Forward /></p>
           </div>
-          <PackArt pack={next.pack} />
+          <span className={styles.nextArt} style={hero}><PackArt pack={next.pack} /></span>
         </Link>
       )}
-      <PackList title="Games" note="Quick picks. Both and neither are always fair answers." cards={of('game')} name={name} />
-      <PackList title="Quizzes" note="Find out what the other one needs, then see it side by side." cards={of('quiz')} name={name} />
+      <PackList title="Games" note="Quick picks. Both and neither are always fair answers." cards={of('game')} next={next} name={name} />
+      <PackList title="Quizzes" note="Find out what the other one needs, then see it side by side." cards={of('quiz')} next={next} name={name} />
       <section className={styles.section}>
         <header><h2 className="title-l">Journeys</h2><p className="body-m quiet">A short idea and one question at a time. The next step opens when you have both answered.</p></header>
         <ul className={styles.journeys}>
@@ -137,7 +140,7 @@ function Home({ data, phone }: { data: Data; phone: boolean }) {
           ))}
         </ul>
       </section>
-      <PackList title="Conversations" note="Six questions on one thing, for an evening with some time in it." cards={of('conversation')} name={name} />
+      <PackList title="Conversations" note="Six questions on one thing, for an evening with some time in it." cards={of('conversation')} next={next} name={name} />
       {phone && (
         <section className={styles.section}>
           <header><h2 className="title-l">Questions by topic</h2><p className="body-m quiet">A topic is here when you both have it on.</p></header>
@@ -150,22 +153,24 @@ function Home({ data, phone }: { data: Data; phone: boolean }) {
   )
 }
 
-function PackList({ title, note, cards, name }: { title: string; note: string; cards: PackCard[]; name: string }) {
+function PackList({ title, note, cards, next, name }: { title: string; note: string; cards: PackCard[]; next?: PackCard | null; name: string }) {
   if (!cards.length) return null
   return (
     <section className={styles.section}>
       <header><h2 className="title-l">{title}</h2><p className="body-m quiet">{note}</p></header>
-      <ul className={styles.packs}>{cards.map((c) => <PackRow key={c.pack.id} card={c} name={name} />)}</ul>
+      <ul className={styles.packs}>{cards.map((c) => <PackRow key={c.pack.id} card={c} name={name} still={c === next} />)}</ul>
     </section>
   )
 }
 
 const LOUD: Status[] = ['your_turn', 'new']
-function PackRow({ card, name }: { card: PackCard; name: string }) {
+/** `still` when the same pack is already large at the top of the page: only one picture can grow into the next page. */
+function PackRow({ card, name, still }: { card: PackCard; name: string; still?: boolean }) {
+  const hero = useHero(`/explore/${card.pack.id}`)
   return (
     <li>
       <Link href={`/explore/${card.pack.id}`} className={styles.pack}>
-        <span className={styles.thumb}><PackArt pack={card.pack} /></span>
+        <span className={styles.thumb} style={still ? undefined : hero}><PackArt pack={card.pack} /></span>
         <span className={styles.packWords}>
           <span className="title-m">{card.pack.title}</span>
           <span className="body-m quiet">{card.pack.description}</span>
@@ -195,8 +200,8 @@ function TopicView({ data, topic }: { data: Data; topic: Topic }) {
   const { partner } = useSpace()
   return (
     <>
-      <header className={styles.topicHead}><h2 className="headline-l">{topic.label}</h2><p className="body-l quiet">{topic.description}</p></header>
-      {turn.length > 0 && <QuestionList title="Your turn" data={data} ids={turn} />}
+      <header className={styles.topicHead}><PageName className="headline-l">{topic.label}</PageName><p className="body-l quiet">{topic.description}</p></header>
+      {turn.length > 0 && <QuestionList title={`${partner?.display_name ?? 'Your partner'} has answered these`} data={data} ids={turn} plain />}
       {packs.length > 0 && <ul className={styles.packs}>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>}
       <QuestionList title="Not asked yet" data={data} ids={fresh} />
       {past.length > 0 && <QuestionList title="You have started these" data={data} ids={past} />}
@@ -204,14 +209,14 @@ function TopicView({ data, topic }: { data: Data; topic: Topic }) {
   )
 }
 
-function QuestionList({ title, data, ids }: { title: string; data: Data; ids: Data['questions'] }) {
+function QuestionList({ title, data, ids, plain }: { title: string; data: Data; ids: Data['questions']; plain?: boolean }) {
   const { open, opening } = usePromptOpener()
   if (!ids.length) return null
   return (
     <section className={styles.section}>
       <h2 className="title-l">{title}</h2>
       <ul className={styles.questions}>
-        {ids.map((q) => <PromptRow key={q.id} prompt={q} item={data.byPrompt.get(q.id)} busy={opening === q.id} onOpen={() => open(q)} />)}
+        {ids.map((q) => <PromptRow key={q.id} prompt={q} item={data.byPrompt.get(q.id)} busy={opening === q.id} plain={plain} onOpen={() => open(q)} />)}
       </ul>
     </section>
   )

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button as Plain, Link } from 'react-aria-components'
 import Back from '~icons/material-symbols/arrow-back-rounded'
+import TalkIcon from '~icons/material-symbols/forum-outline-rounded'
 import { springs } from '@/design/motion'
 import { choiceLabel } from '@/exchange/Exchange'
 import { Meeting } from '@/exchange/Meeting'
@@ -11,6 +12,8 @@ import { useFrame, useReducedMotion } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import { type InboxItem, useAnswer } from '@/lib/talk'
 import { type Command, useCommands } from '@/shell/commands'
+import { HERO } from '@/shell/hero'
+import { PageName } from '@/shell/Page'
 import { Button, cx, IconButton, Pair, Person, Problem, Skeleton } from '@/ui'
 import styles from './explore.module.css'
 import { PackArt } from './PackArt'
@@ -20,13 +23,14 @@ export function PackView({ card }: { card: PackCard }) {
   return card.pack.kind === 'game' || card.pack.kind === 'quiz' ? <Game card={card} /> : <Series card={card} />
 }
 
-function Head({ card, children }: { card: PackCard; children?: React.ReactNode }) {
+function Head({ card, instead, children }: { card: PackCard; instead?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <header className={styles.packHead}>
-      <span className={styles.packArt}><PackArt pack={card.pack} /></span>
+    <header className={cx(styles.packHead, !!instead && styles.packMet)}>
+      {instead || <span className={styles.packArt} style={HERO}><PackArt pack={card.pack} /></span>}
       <div className={styles.packIntro}>
-        <h2 className="display-s">{card.pack.title}</h2>
+        <PageName className="display-s">{card.pack.title}</PageName>
         <p className="body-l quiet measure">{card.pack.description}</p>
+        <p className="title-s quiet">{card.prompts.length} questions{card.prompts.every((p) => p.depth === 'deep') && ', and they go deeper'}</p>
         {children}
       </div>
     </header>
@@ -45,6 +49,7 @@ function Series({ card }: { card: PackCard }) {
     return (!journey || i <= card.both) && !(item?.i_answered || item?.i_passed)
   })
   const step = next ? card.prompts.indexOf(next) + 1 : 0
+  const deep = card.prompts.every((p) => p.depth === 'deep')
   return (
     <>
       <Head card={card}>
@@ -56,7 +61,7 @@ function Series({ card }: { card: PackCard }) {
       </Head>
       <ol className={cx(styles.questions, journey && styles.path)}>
         {card.prompts.map((p, i) => (
-          <PromptRow key={p.id} prompt={p} number={i + 1} item={byPrompt.get(p.id)} busy={opening === p.id} locked={journey && i > card.both} onOpen={() => open(p)} />
+          <PromptRow key={p.id} prompt={p} plain={deep} number={i + 1} item={byPrompt.get(p.id)} busy={opening === p.id} locked={journey && i > card.both} onOpen={() => open(p)} />
         ))}
       </ol>
     </>
@@ -80,22 +85,41 @@ function Game({ card }: { card: PackCard }) {
   if (finished) return <Outcome card={card} />
   return (
     <>
-      <Head card={card}>
+      <Head card={card} instead={mineDone && <Meeting me={me} partner={partner} mine theirs={false} size={96} />}>
         {mineDone ? (
           <div className={styles.waiting}>
-            <Meeting me={me} partner={partner} mine theirs={false} />
             <p className="title-l" role="status">{partner ? `Your picks are in. They open when ${name} has finished.` : 'Your picks are in. Your partner can play once they join.'}</p>
-            <Button look="tonal" onPress={() => setPlaying(true)}>Look through my picks</Button>
+            <Button look="tonal" onPress={() => setPlaying(true)}>Change my picks</Button>
           </div>
         ) : (
           <>
             {card.theirs > 0 && <p className={cx('title-m', styles.turn)} role="status">{card.theirs === n ? `${name} has finished. Your picks open theirs.` : `${name} has started.`}</p>}
-            <Button size="l" className={styles.start} busy={openPack.isPending} onPress={start}>{card.done ? `Go on, ${n - card.done} left` : `Play, ${n} quick ones`}</Button>
+            <Button size="l" className={styles.start} busy={openPack.isPending} onPress={start}>{card.done ? `Go on, ${n - card.done} left` : 'Play'}</Button>
           </>
         )}
         {openPack.error && <p role="alert">{openPack.error.message}</p>}
       </Head>
+      {mineDone && <MyPicks card={card} />}
     </>
+  )
+}
+
+/** What I picked, to read again while my partner has not finished. */
+function MyPicks({ card }: { card: PackCard }) {
+  const { me, partner } = useSpace()
+  const items = card.prompts.map((p) => card.items.find((i) => i.prompt_id === p.id)!)
+  const picks = usePicks(card.pack.id, items.map((i) => i.thread_id), true).data
+  if (!picks) return null
+  return (
+    <section className={styles.section}>
+      <h2 className="title-l">Your picks</h2>
+      <ol className={styles.myPicks}>
+        {items.map((i) => {
+          const mine = picks[i.thread_id]?.mine
+          return <li key={i.thread_id}><span className="body-l">{i.body}</span><span className="title-m">{mine ? choiceLabel(i, mine, { author: me.display_name, other: partner?.display_name ?? 'Your partner' }) : 'Passed'}</span></li>
+        })}
+      </ol>
+    </section>
   )
 }
 
@@ -132,7 +156,7 @@ function Play({ card, onClose }: { card: PackCard; onClose: () => void }) {
     if (locked) return go(at + 1)
     haptic.select()
     setPicked((p) => ({ ...p, [item.thread_id]: id }))
-    save({ threadId: item.thread_id, choice: id })
+    save({ threadId: item.thread_id, promptId: item.prompt_id, choice: id })
     clearTimeout(timer.current)
     timer.current = setTimeout(() => go(at + 1), reduced ? 350 : 420) // long enough to see what you chose
   }
@@ -188,17 +212,18 @@ function Outcome({ card }: { card: PackCard }) {
   const id = card.pack.id
   useEffect(() => { if (unread && document.visibilityState === 'visible') markRead(id) }, [unread, id, markRead])
   if (!picks.data) return picks.error ? <Problem error={picks.error} retry={() => void picks.refetch()} /> : <Skeleton height={360} radius={28} />
-  const same = items.filter((i) => agree(i.kind, picks.data[i.thread_id] ?? { mine: null, theirs: null })).length
+  const alike = (i: InboxItem) => agree(i.kind, picks.data[i.thread_id] ?? { mine: null, theirs: null })
+  const same = items.filter(alike).length
   const played = items.filter((i) => i.i_answered && i.partner_answered).length
   return (
     <>
       <header className={styles.outcome}>
         <Meeting me={me} partner={partner} mine theirs />
         <h2 className="display-s">{same === played ? 'You said the same every time' : same === 0 ? 'Not one the same' : `You said the same ${same} times`}</h2>
-        <p className="body-l quiet">{card.pack.title}, {items.length} questions. The ones where you differ make the better stories.</p>
+        <p className="body-l quiet">{card.pack.title}, {items.length} questions. The ones where you differ come first: they make the better stories.</p>
       </header>
       <ul className={styles.outcomes}>
-        {items.map((i) => <OutcomeRow key={i.thread_id} item={i} picks={picks.data[i.thread_id] ?? { mine: null, theirs: null }} />)}
+        {[...items].sort((a, b) => Number(alike(a)) - Number(alike(b))).map((i) => <OutcomeRow key={i.thread_id} item={i} picks={picks.data[i.thread_id] ?? { mine: null, theirs: null }} />)}
       </ul>
     </>
   )
@@ -222,7 +247,7 @@ function OutcomeRow({ item, picks }: { item: InboxItem; picks: Picks }) {
             <span><Person profile={partner} who="them" size={28} /><span className="title-m">{other}</span></span>
           </span>
         )}
-        <span className="label-m quiet">{item.message_count ? `${item.message_count} ${item.message_count === 1 ? 'message' : 'messages'}` : 'Talk about it'}</span>
+        <span className={cx('label-l', styles.talkGo)}><TalkIcon />{item.message_count ? `${item.message_count} ${item.message_count === 1 ? 'message' : 'messages'}` : 'Talk about it'}</span>
       </Link>
     </li>
   )

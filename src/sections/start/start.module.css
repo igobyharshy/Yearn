@@ -1,10 +1,12 @@
 .frame { min-height: 100%; display: grid; grid-template-rows: auto 1fr; background: var(--md-sys-color-surface); view-transition-name: page; }
-.artPane { display: grid; place-items: center; overflow: hidden; padding: calc(24px + var(--safe-top)) 24px 0; }
+.artPane { display: grid; place-items: center; overflow: hidden; padding: calc(68px + var(--safe-top)) 24px 0; }
 .art { position: relative; width: min(56vw, 240px); aspect-ratio: 1; isolation: isolate; }
 .artYou, .artThem { position: absolute; inset: 0; }
 .artYou { color: var(--you-vivid); }
 .artThem { color: var(--them-vivid); mix-blend-mode: multiply; }
-:global([data-theme='dark']) .artThem { mix-blend-mode: screen; }
+.wordmark { position: absolute; left: 24px; top: calc(20px + var(--safe-top)); font-size: 1.5rem; line-height: 2rem; font-weight: 640; font-variation-settings: 'ROND' 100; letter-spacing: -0.03em; color: var(--md-sys-color-on-surface); }
+.artPane { position: relative; }
+@media (max-width: 899.98px) { .compact { grid-template-rows: 1fr; } .compact .artPane { display: none; } .compact .formPane { padding-top: calc(8px + var(--safe-top)); } }
 .formPane { display: flex; flex-direction: column; padding: calc(8px + var(--safe-top)) var(--page-gutter) calc(24px + var(--safe-bottom)); min-width: 0; }
 .frame:not(.plain) .formPane { padding-top: 8px; }
 .topRow { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-inline-start: -8px; }
@@ -15,13 +17,16 @@
 .formWide { max-width: 640px; }
 .stack { display: grid; gap: 12px; }
 form.stack { gap: 20px; }
+.own { display: grid; gap: 6px; padding: 16px 20px; margin-block-end: 8px; border-radius: 20px; background: var(--md-sys-color-surface-container-high); }
 .left { justify-self: start; margin-inline-start: -14px; }
 .error { color: var(--md-sys-color-error); font-size: 0.9375rem; }
 
 @media (min-width: 900px) {
   .frame { grid-template: 1fr / 1.1fr 1fr; height: 100%; }
   .artPane { background: var(--md-sys-color-surface-container); padding: 0; }
-  .art { width: min(27vw, 56vh); }
+  .wordmark { left: 40px; top: 32px; font-size: 1.75rem; }
+  .frame:not(.plain) h1 { font-size: clamp(2.25rem, 3.6vw, 3.5rem); line-height: 1.1; letter-spacing: -0.02em; }
+  .art { width: min(29vw, 58vh); }
   .formPane { overflow: auto; padding: 24px 48px; }
   .form { margin-block: auto; padding-block: 24px 48px; }
   .plain { grid-template: 1fr / 1fr; background: var(--md-sys-color-surface-container); padding: 12px; }
@@ -55,4 +60,19 @@ form.stack { gap: 20px; }
 .enter { display: grid; gap: 16px; }
 .codeRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .codeInput { text-transform: uppercase; letter-spacing: 0.08em; font-weight: 560; }
-.from { display: flex; }
+
+/* The first screen shows how it works: one question, two answers that open together. */
+.demo { display: grid; gap: 20px; justify-items: center; width: min(100%, 520px); padding: 0 8px; }
+.demoQuestion { text-align: center; max-width: 18ch; }
+.demoAnswers { display: grid; gap: 8px; width: 100%; }
+.demoAnswers p { padding: 14px 20px; border-radius: 24px; max-width: 34ch; }
+.demoYou { justify-self: end; background: var(--you-container); color: var(--on-you-container); border-end-end-radius: 8px; }
+.demoThem { justify-self: start; background: var(--them-container); color: var(--on-them-container); border-start-start-radius: 8px; }
+@media (max-width: 899.98px) { .demo { gap: 12px; } .demoAnswers p { padding: 10px 16px; font-size: 0.9375rem; line-height: 1.375rem; } }
+@media (min-width: 900px) {
+  .demo { width: min(100%, 640px); gap: 32px; padding: 40px 24px 0; }
+  .demo > :first-child { zoom: 1.4; }
+  .demoQuestion { font-size: clamp(2.25rem, 3.2vw, 3.25rem); line-height: 1.12; letter-spacing: -0.02em; }
+  .demoAnswers { gap: 12px; }
+  .demoAnswers p { padding: 20px 28px; border-radius: 32px; font-size: 1.25rem; line-height: 1.75rem; }
+}

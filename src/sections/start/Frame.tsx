@@ -29,15 +29,18 @@ export function Art({ together = false, mine, theirs }: { together?: boolean; mi
   )
 }
 
-/** Signing in and setting up. On a computer the art takes half the window; on a phone it sits above the form. */
-export function Frame({ title, intro, back, art, children, step, wide }: {
-  title: string; intro?: ReactNode; back?: string; art?: ReactNode; children: ReactNode; step?: [number, number]; wide?: boolean
+/**
+ * Signing in and setting up. On a computer the art takes half the window; on a phone it sits above the form. `compact`
+ * leaves it out on a phone, where a form and a keyboard need the room.
+ */
+export function Frame({ title, intro, back, art, compact, children, step, wide }: {
+  title: string; intro?: ReactNode; back?: string; art?: ReactNode; compact?: boolean; children: ReactNode; step?: [number, number]; wide?: boolean
 }) {
   const navigate = useNavigate()
   useEffect(() => { document.title = `${title} · Yearn` }, [title])
   return (
-    <div className={cx(styles.frame, !art && styles.plain)}>
-      {art && <div className={styles.artPane}>{art}</div>}
+    <div className={cx(styles.frame, !art && styles.plain, compact && styles.compact)}>
+      {art && <header className={styles.artPane}><p className={styles.wordmark}>Yearn</p>{art}</header>}
       <main className={styles.formPane}>
         <div className={styles.topRow}>
           {back && <IconButton label="Back" onPress={() => navigate(back, { viewTransition: true })}><Back /></IconButton>}

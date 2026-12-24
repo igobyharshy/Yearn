@@ -1,4 +1,5 @@
-.host { position: fixed; z-index: 60; inset: auto 16px calc(var(--snack-bottom, 24px) + var(--safe-bottom)); display: grid; justify-items: center; pointer-events: none; }
+.host { --lift: 0px; position: fixed; z-index: 60; inset: auto 16px calc(var(--snack-base, 24px) + var(--lift) + var(--safe-bottom)); display: grid; justify-items: center; pointer-events: none; }
+:global(html:has([data-fab])) .host { --lift: 72px; }
 .snack {
   pointer-events: auto; display: flex; align-items: center; gap: 12px; min-height: 48px; max-width: 560px; padding: 8px 16px;
   background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); border-radius: var(--corner-md);

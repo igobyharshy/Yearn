@@ -5,17 +5,17 @@ import Add from '~icons/material-symbols/add-rounded'
 import AddDate from '~icons/material-symbols/calendar-add-on-outline-rounded'
 import Delete from '~icons/material-symbols/delete-outline-rounded'
 import Edit from '~icons/material-symbols/edit-outline-rounded'
-import { springs } from '@/design/motion'
+import { leave, springs } from '@/design/motion'
 import type { ShapeName } from '@/design/shapes'
 import { useSpace } from '@/lib/space'
 import { useWishes, type Wish } from '@/lib/us'
-import { Button, cx, Dialog, Field, IconButton, Menu, Problem, Skeleton, snack, Tick } from '@/ui'
+import { Button, ContextMenu, cx, Dialog, Field, IconButton, Menu, Problem, Skeleton, snack, Tick } from '@/ui'
 import styles from './us.module.css'
 
 const IDEAS = ['See the sea in winter', 'Cook something neither of us has made', 'Sleep under the stars', 'Write letters to open in a year', 'Learn one dance properly', 'Take a train without a plan']
 
 export function Wishes({ onDone }: { onDone: (w: Wish) => void }) {
-  const { open, done, items, add, change, isPending, error, refetch } = useWishes()
+  const { open, done, hold, items, add, change, isPending, error, refetch } = useWishes()
   const [text, setText] = useState('')
   const [editing, setEditing] = useState<Wish | null>(null)
   const [showDone, setShowDone] = useState(false)
@@ -25,7 +25,9 @@ export function Wishes({ onDone }: { onDone: (w: Wish) => void }) {
   const ideas = IDEAS.filter((i) => !items.some((w) => w.title === i))
   const toggle = (w: Wish, on: boolean) => {
     change(w.id, { done_at: on ? new Date().toISOString() : null })
-    if (on) onDone(w)
+    if (!on) return
+    hold(w.id)
+    setTimeout(() => onDone(w), 500) // see it ticked first
   }
   const row = (w: Wish) => <WishRow key={w.id} wish={w} onToggle={(on) => toggle(w, on)} onEdit={() => setEditing(w)} />
   return (
@@ -51,22 +53,27 @@ export function Wishes({ onDone }: { onDone: (w: Wish) => void }) {
 
 function WishRow({ wish: w, onToggle, onEdit }: { wish: Wish; onToggle: (on: boolean) => void; onEdit: () => void }) {
   const { me, partner } = useSpace()
-  const { remove } = useWishes()
+  const { remove, restore } = useWishes()
   const navigate = useNavigate()
   const shape = (w.created_by === me.id ? me.shape : partner?.shape) as ShapeName | undefined
+  const actions = [
+    !w.done_at && { id: 'date', label: 'Pick a date for it', icon: <AddDate />, run: () => void navigate('/plans', { state: { event: { title: w.title, kind: 'date_night' } } }) },
+    { id: 'edit', label: 'Edit', icon: <Edit />, run: onEdit },
+    { id: 'delete', label: 'Delete', icon: <Delete />, danger: true, run: () => { remove(w.id); snack('Wish deleted.', { label: 'Undo', run: () => restore(w) }) } },
+  ]
   return (
-    <motion.li layout="position" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-      transition={{ default: springs.spatialFast, opacity: springs.effects }} className={cx(styles.wish, !!w.done_at && styles.done)}>
+    <motion.li layout="position" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={leave}
+      transition={{ default: springs.spatialFast, opacity: springs.effects }}>
+      <ContextMenu label={w.title} actions={actions}>
+      <div className={cx(styles.wish, !!w.done_at && styles.done)}>
       <Tick label={`${w.title}: ${w.done_at ? 'done' : 'not done'}`} on={!!w.done_at} shape={shape} onChange={onToggle} />
       <button type="button" className={styles.wishWords} onClick={onEdit}>
         <span className="body-l">{w.title}</span>
         {(w.note || w.unsent) && <span className="body-m quiet">{[w.note, w.unsent && 'Not sent yet'].filter(Boolean).join(' · ')}</span>}
       </button>
-      <Menu label={`More for ${w.title}`} actions={[
-        !w.done_at && { id: 'date', label: 'Pick a date for it', icon: <AddDate />, run: () => void navigate('/plans', { state: { event: { title: w.title, kind: 'date_night' } } }) },
-        { id: 'edit', label: 'Edit', icon: <Edit />, run: onEdit },
-        { id: 'delete', label: 'Delete', icon: <Delete />, danger: true, run: () => { remove(w.id); snack('Wish deleted.') } },
-      ]} />
+      <Menu label={`More for ${w.title}`} actions={actions} />
+      </div>
+      </ContextMenu>
     </motion.li>
   )
 }

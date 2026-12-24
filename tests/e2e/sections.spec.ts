@@ -30,7 +30,8 @@ test('repair goes from two sides to one step', async ({ browser }) => {
   await expect(a.getByText('Your side is ready')).toBeVisible()
 
   await b.goto('/today')
-  await b.getByRole('link', { name: /Sunday with my parents/ }).click()
+  await expect(b.getByText('Sunday with my parents'), 'Today never says what it is about').toHaveCount(0)
+  await b.getByRole('link', { name: /Write your side/ }).click()
   await expect(b.getByText('You left the table'), 'a side stays shut until both are ready').toHaveCount(0)
   await b.getByRole('button', { name: 'None of these' }).click()
   await b.getByLabel('What happened', { exact: true }).fill('He made the joke about my job again.')
@@ -120,7 +121,7 @@ test('a game, a plan and a date', async ({ browser }) => {
       await b.goto('/today')
       await b.getByRole('link', { name: /House rules/ }).first().click()
     }
-    await page.getByRole('button', { name: /quick ones|left/ }).click()
+    await page.getByRole('button', { name: /^Play$|left$/ }).click()
     const options = page.getByRole('group', { name: 'Your answer' }).getByRole('button')
     const progress = page.getByRole('progressbar', { name: 'Progress' })
     const all = Number(await progress.getAttribute('aria-valuemax'))

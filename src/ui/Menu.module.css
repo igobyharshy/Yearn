@@ -4,6 +4,8 @@
 }
 .popover[data-entering] { transform: scale(0.9); opacity: 0; }
 .popover[data-exiting] { opacity: 0; transition-duration: 90ms; }
+.context { display: contents; }
+.anchor { position: fixed; width: 1px; height: 1px; pointer-events: none; }
 .menu { outline: 0; padding: 8px; display: grid; gap: 2px; }
 .item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 14px 6px 12px; border-radius: 10px; outline: 0; cursor: pointer; font-size: 0.9375rem; font-weight: 480; color: var(--md-sys-color-on-surface); }
 .item svg { width: 20px !important; height: 20px !important; color: var(--md-sys-color-on-surface-variant); }

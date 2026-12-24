@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
-import { forgetFile, removeFile, sendFile } from './files'
+import { fileSent, removeFile, sendFile } from './files'
 import { enqueue, type Job, onSent, registerSender, useOutbox } from './outbox'
 import { type Area, problemOf, queryClient } from './query'
 import { useSpace } from './space'
@@ -37,7 +37,7 @@ registerSender<Change>('row', async ({ coupleId, payload: c }) => {
     must({ ...(await table.update(c.values as never).eq('id', c.rowId)), data: true })
   }
   if (c.op === 'remove') must({ ...(await table.delete().eq('id', c.rowId)), data: true })
-  if (file) await forgetFile(file)
+  if (file) await fileSent(file)
   // Put it in the list before the job goes away, so the row does not flicker while the list is fetched again.
   queryClient.setQueryData([AREA[c.table], coupleId, c.table], (rows: { id: string }[] | undefined) => rows && applyChange(rows, c))
 })
@@ -59,7 +59,8 @@ export function useList<T extends ListName>(table: T) {
     for (const job of outbox as Job<Change>[]) {
       if (job.kind !== 'row' || job.payload.table !== table || job.error) continue
       rows = applyChange(rows, job.payload)
-      rows = rows.map((r) => (r.id === job.payload.rowId ? { ...r, unsent: 'sending' } : r))
+      // Only worth mentioning once it did not go through at the first try.
+      if (job.attempts > 0) rows = rows.map((r) => (r.id === job.payload.rowId ? { ...r, unsent: 'sending' } : r))
     }
     return rows
   }, [query.data, outbox, table])
@@ -79,6 +80,11 @@ export function useListActions<T extends ListName>(table: T) {
       const id = crypto.randomUUID()
       send({ table, op: 'add', rowId: id, values: { id, couple_id: couple!.id, created_by: me.id, created_at: new Date().toISOString(), ...values } })
       return id
+    },
+    /** Undoes a delete. It comes back as something you added, because that is who may add it. */
+    restore({ unsent: _unsent, ...row }: Listed<T>) {
+      const id = crypto.randomUUID()
+      send({ table, op: 'add', rowId: id, values: { ...row, id, created_by: me.id } })
     },
     change: (id: string, values: Partial<Row<T>>, dropFile?: string | null) => void send({ table, op: 'change', rowId: id, values, dropFile }),
     remove: (id: string, dropFile?: string | null) => void send({ table, op: 'remove', rowId: id, values: {}, dropFile }),

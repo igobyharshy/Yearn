@@ -13,6 +13,8 @@ export const springs = {
   spatialFast: spring(0.6, 800),
   spatial: spring(0.8, 380),
   spatialSlow: spring(0.8, 200),
+  /** The ring that goes out when two answers meet. Nothing else is this slow. */
+  ripple: spring(1, 60),
   effectsFast: spring(1, 3800),
   effects: spring(1, 1600),
   effectsSlow: spring(1, 800),
@@ -25,3 +27,6 @@ export const enter = {
   exit: { opacity: 0, y: -8 },
   transition: { y: springs.spatial, opacity: springs.effects },
 } as const
+
+/** A row leaving a list: it fades, and the rows below close up behind it. */
+export const leave = { opacity: 0, height: 0, transition: { height: springs.effectsSlow, opacity: springs.effects } } as const

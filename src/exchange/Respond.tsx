@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { Button as Plain, Dialog, DialogTrigger, Popover } from 'react-aria-components'
 import { AnimatePresence, motion } from 'motion/react'
 import React from '~icons/material-symbols/add-reaction-outline-rounded'
@@ -30,9 +30,11 @@ export function Reactions({ threadId, targetId, mineToReact, reactions, name }: 
 }) {
   const { me } = useSpace()
   const react = useReact()
+  const settled = useRef(false) // what was there when you opened the page does not move
+  useEffect(() => { settled.current = true }, [])
   const given = reactions.find((r) => r.target_id === targetId && (mineToReact ? r.user_id === me.id : r.user_id !== me.id))
   const shown = REACTIONS.find((r) => r.kind === given?.kind)
-  const chip = shown && <>{shown.icon}<span>{shown.label}</span></>
+  const chip = shown && <><motion.span key={shown.kind} className={styles.reactionIcon} initial={settled.current && { scale: 0.2, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={springs.spatialFast}>{shown.icon}</motion.span><span>{shown.label}</span></>
   if (!mineToReact) {
     return (
       <AnimatePresence initial={false}>

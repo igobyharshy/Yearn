@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { fromIsoDate, isoDate, today } from './dates'
+import { fromIsoDate, isoDate, today, useToday } from './dates'
 import { problemOf } from './query'
+import { useHeld } from './held'
 import { type Listed, useList, useListActions } from './rows'
 import { useSpace } from './space'
 import { must, supabase, toYearnError, type Tables, YearnError } from './supabase'
@@ -15,10 +16,11 @@ export type EventKind = 'date_night' | 'check_in' | 'visit' | 'special_day' | 'o
 export interface TaskGroups { due: Task[]; soon: Task[]; someday: Task[]; done: Task[] }
 
 /** Due now, coming up, no date, and done. "Due" includes a check-in whose day has come. */
-export function groupTasks(tasks: Task[], day: string): TaskGroups {
+/** `held` stay in the group they were in, though they are done. */
+export function groupTasks(tasks: Task[], day: string, held?: ReadonlySet<string>): TaskGroups {
   const groups: TaskGroups = { due: [], soon: [], someday: [], done: [] }
   for (const t of tasks) {
-    if (t.done_at) groups.done.push(t)
+    if (t.done_at && !held?.has(t.id)) groups.done.push(t)
     else if ((t.due_on && t.due_on <= day) || (t.check_in_on && t.check_in_on <= day)) groups.due.push(t)
     else if (t.due_on || t.check_in_on) groups.soon.push(t)
     else groups.someday.push(t)
@@ -35,10 +37,11 @@ export function useTasks() {
   const { me } = useSpace()
   const list = useList('tasks')
   const actions = useListActions('tasks')
-  const day = today()
-  const groups = useMemo(() => groupTasks(list.items, day), [list.items, day])
+  const day = useToday()
+  const [held, hold] = useHeld()
+  const groups = useMemo(() => groupTasks(list.items, day, held), [list.items, day, held])
   return {
-    ...list, groups, ...actions,
+    ...list, groups, hold, ...actions,
     setDone: (t: Task, done: boolean) => actions.change(t.id, { done_at: done ? new Date().toISOString() : null, done_by: done ? me.id : null }),
   }
 }
@@ -104,9 +107,19 @@ export function useDates() {
     ...(couple?.together_since ? [{ key: 'together', kind: 'anniversary' as const, title: 'Together', from: couple.together_since, counts: true }] : []),
   ], [me.birthday, partner, couple?.together_since])
   const between = useMemo(() => (from: string, to: string) => datesBetween(list.items, extra, from, to), [list.items, extra])
-  const day = today()
+  const day = useToday()
   const ahead = useMemo(() => between(day, isoDate(new Date(Date.now() + 366 * 86_400_000))), [between, day])
   return { ...list, ...actions, between, ahead }
+}
+
+/** The same thing on another day, at the same time by the clock. */
+export function movedTo(e: Pick<Event, 'on_date' | 'starts_at' | 'ends_at'>, day: string): Pick<Event, 'on_date' | 'starts_at' | 'ends_at'> {
+  if (!e.starts_at) return { on_date: day, starts_at: null, ends_at: null }
+  const from = new Date(e.starts_at)
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number]
+  const start = new Date(y, m - 1, d, from.getHours(), from.getMinutes())
+  const length = e.ends_at ? new Date(e.ends_at).getTime() - from.getTime() : null
+  return { on_date: null, starts_at: start.toISOString(), ends_at: length === null ? null : new Date(start.getTime() + length).toISOString() }
 }
 
 export const daysUntil = (iso: string, from = today()) => Math.round((fromIsoDate(iso).getTime() - fromIsoDate(from).getTime()) / 86_400_000)

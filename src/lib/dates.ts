@@ -1,7 +1,20 @@
+import { useSyncExternalStore } from 'react'
+
 /** Today as YYYY-MM-DD on this device. A day ends at 3 am, so a late answer still belongs to the evening before. */
 export function today(now = new Date()): string {
   return isoDate(new Date(now.getTime() - 3 * 3600_000))
 }
+
+/** `today()` for a screen. An app left open overnight moves on to the new day by itself. */
+export const useToday = () => useSyncExternalStore(watchDay, () => today())
+function watchDay(changed: () => void) {
+  const timer = setInterval(changed, 30_000)
+  document.addEventListener('visibilitychange', changed)
+  return () => { clearInterval(timer); document.removeEventListener('visibilitychange', changed) }
+}
+
+/** The date on the wall, which is not `today()` between midnight and 3 am. For the limits of a date field. */
+export const calendarDay = () => isoDate(new Date())
 
 export function isoDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
