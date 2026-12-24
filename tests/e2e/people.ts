@@ -65,6 +65,9 @@ export async function pair(ana: Page, ben: Page, { openToday = true } = {}) {
   }
 }
 
+/** The question in the exchange on screen. Other cards on the page have headings too, and may load before it. */
+export const question = (page: Page) => page.getByRole('article').getByRole('heading', { level: 2 }).first()
+
 export const answer = async (page: Page, text: string) => {
   await page.getByLabel('Your answer').fill(text)
   await page.getByRole('button', { name: 'Send answer' }).click()

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { answer, frames } from './people'
+import { answer, frames, question } from './people'
 import { couple, leave, type Person, single, watch } from './quick'
 
 const day = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10)
@@ -70,14 +70,14 @@ test('an answer never lands under a question it was not written for', async ({ b
   const [ana, ben] = await couple(browser, utc(frames.desktop), utc(frames.phone))
   const [a, b] = [ana.page, ben.page]
   await Promise.all([a.goto('/'), b.goto('/')])
-  const question = await b.getByRole('heading', { level: 2 }).first().innerText()
-  await expect(a.getByRole('heading', { level: 2 }).first()).toHaveText(question)
+  const asked = await question(b).innerText()
+  await expect(question(a)).toHaveText(asked)
 
   // Half a sentence, and then the question changes.
   await b.getByLabel('Your answer').fill('Half a thought about the old question')
   const thread = await ana.call<string>('rpc/open_daily', { p_day: day() })
   await ana.call('rpc/swap_daily', { p_thread: thread, p_reason: 'not_now' })
-  await expect(b.getByRole('heading', { level: 2 }).first()).not.toHaveText(question)
+  await expect(question(b)).not.toHaveText(asked)
   await expect(b.getByText('The question was swapped after you wrote this.')).toBeVisible()
   await expect(b.getByLabel('Your answer')).toHaveValue('Half a thought about the old question')
   await b.getByRole('button', { name: 'Start again' }).click()
@@ -174,7 +174,6 @@ test('the next question comes at 3 am, but not in the middle of a sentence', asy
   const [a, b] = [ana.page, ben.page]
   await Promise.all([a, b].map(movable))
   await Promise.all([a.goto('/'), b.goto('/')])
-  const question = (p: Page) => p.getByRole('heading', { level: 2 }).first()
   const box = a.getByRole('textbox', { name: 'Your answer' })
   await box.fill('Still writing')
   const asked = await question(b).innerText()
