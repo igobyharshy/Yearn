@@ -93,6 +93,10 @@ async function androidAddress() {
 
 // Both -----------------------------------------------------------------------
 
+/** Signing this device up, while that is under way. Letting go waits for it, or a slow answer would bring the device back. */
+let signingUp: Promise<unknown> = Promise.resolve()
+const track = <T,>(work: Promise<T>) => { signingUp = work.catch(() => {}); return work }
+
 async function register() {
   const device = isNative ? await androidAddress() : await within(30_000, subscribe())
   must({ ...(await supabase.rpc('register_device', device)), ...nothing })
@@ -105,7 +109,7 @@ async function register() {
 export async function turnOn(): Promise<DeviceState> {
   try {
     const answer = isNative ? (await PushNotifications.requestPermissions()).receive : await Notification.requestPermission()
-    if (answer === 'granted') await register()
+    if (answer === 'granted') await track(register())
   } catch (e) {
     throw toYearnError(e)
   } finally {
@@ -126,6 +130,7 @@ async function letGo() {
 
 /** Without a connection the server hears it from the push service, the first time it finds nobody there. */
 async function forgetDevice() {
+  await within(3000, signingUp).catch(() => {})
   const here = address()
   if (!here) return
   await Promise.allSettled([within(3000, Promise.resolve(supabase.rpc('forget_device', { p_address: here }))), letGo()])
@@ -177,7 +182,7 @@ export function usePresence(userId: string) {
     }
     here()
     void clearShown()
-    void renew().catch(() => {}) // the next time it opens will do
+    void track(renew()).catch(() => {}) // the next time it opens will do
     const beat = setInterval(here, 60_000)
     const signs = ['pointerdown', 'keydown', 'wheel', 'touchmove'] as const
     signs.forEach((s) => addEventListener(s, touch, { passive: true, capture: true }))
