@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react'
 import type { Database } from './database.types'
 import { timezone, today } from './dates'
 import { enqueue, onSent, registerSender, useOutbox } from './outbox'
-import { queryClient } from './query'
+import { problemOf, queryClient } from './query'
 import { useSpace } from './space'
 import { type Answer, type Message, must, supabase } from './supabase'
 
@@ -71,7 +71,8 @@ export function useInbox() {
     }),
     [query.data, outbox],
   )
-  return { ...query, items }
+  const error = problemOf(query)
+  return { ...query, items, error, isPending: query.isPending && !error }
 }
 
 /** What the badge on Talk counts: things that need you, or that you have not seen. */
@@ -97,7 +98,7 @@ export function useDaily() {
   })
   // A phone that has just gone offline can still show the question it already has.
   const item = inbox.items.find((i) => (query.data ? i.thread_id === query.data : i.source === 'daily' && i.day === day))
-  return { item, isPending: !item && (query.isPending || (!!query.data && inbox.isFetching)), finished: query.data === null, error: item ? null : query.error ?? inbox.error, refetch: query.refetch }
+  return { item, isPending: !item && (query.isPending || (!!query.data && inbox.isFetching)), finished: query.data === null, error: item ? null : problemOf(query) ?? inbox.error, refetch: query.refetch }
 }
 
 export interface Exchange {

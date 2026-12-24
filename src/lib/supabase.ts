@@ -32,7 +32,7 @@ export class YearnError extends Error {
   }
 }
 
-const OFFLINE = 'You seem to be offline. Try again when you have a connection.'
+export const OFFLINE = 'You seem to be offline. Try again when you have a connection.'
 
 export function toYearnError(error: unknown): YearnError {
   if (error instanceof YearnError) return error

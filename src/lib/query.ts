@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
-import { YearnError } from './supabase'
+import { OFFLINE, YearnError } from './supabase'
 
 /**
  * Query keys start with an area, then the couple: `['talk', coupleId, 'inbox']`. The live connection refreshes a whole
@@ -38,3 +38,10 @@ export function keepOnlyCouple(coupleId: string | null) {
       ['talk', 'repair', 'plans', 'us'].includes(queryKey[0] as string) && queryKey[1] !== coupleId,
   })
 }
+
+/**
+ * What went wrong with a query that has nothing to show. Without a connection a first load waits quietly rather than
+ * failing, so a screen that only checked `error` would show a loading shape for as long as the tunnel lasts.
+ */
+export const problemOf = (query: { data: unknown; error: Error | null; fetchStatus: string }): Error | null =>
+  query.data !== undefined ? null : query.error ?? (query.fetchStatus === 'paused' ? new YearnError(OFFLINE, 'offline', true) : null)

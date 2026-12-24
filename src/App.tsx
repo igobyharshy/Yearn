@@ -2,7 +2,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { createBrowserRouter, Navigate, Outlet, useLocation, useRouteError } from 'react-router'
 import { SessionProvider, SpaceProvider, useSession, useSpace, useSpaceQuery } from './lib/space'
-import { supabase } from './lib/supabase'
+import { problemOf } from './lib/query'
+import { useOnline } from './lib/platform'
+import { OFFLINE, supabase, YearnError } from './lib/supabase'
 import { SignIn, SignUp, Welcome } from './sections/start/account'
 import { pendingInvite } from './sections/start/invite'
 import { Join, PairUp, Together } from './sections/start/pairing'
@@ -34,10 +36,11 @@ function Gate() {
     return allowed ? <Outlet /> : <Navigate to="/welcome" replace />
   }
   if (!space.data) {
-    if (!space.error) return <Waiting />
+    const problem = problemOf(space)
+    if (!problem) return <Waiting />
     return (
       <div className="splash">
-        <Problem error={space.error} retry={() => void space.refetch()} />
+        <Problem error={problem} retry={() => void space.refetch()} />
         <Button look="text" onPress={() => void supabase.auth.signOut()}>Sign out</Button>
       </div>
     )
@@ -75,11 +78,53 @@ function PartnerNews() {
   return null
 }
 
+const RELOADED = 'yearn.reloaded'
+const isMissingFile = (error: unknown) =>
+  error instanceof Error && /dynamically imported module|module script|preload/i.test(error.message)
+
+/**
+ * The last resort. When part of the app could not be downloaded it reloads by itself: as soon as there is a connection,
+ * or straight away (once) when a newer version has replaced the file this one was looking for.
+ */
 function Crash() {
   const error = useRouteError()
   const client = useQueryClient()
-  console.error(error)
-  return <div className="splash"><Problem error={error} retry={() => { client.clear(); location.assign('/') }} /></div>
+  const online = useOnline()
+  const missing = isMissingFile(error)
+  useEffect(() => {
+    if (!missing || !online) return
+    const last = Number(sessionStorage.getItem(RELOADED) ?? 0)
+    if (Date.now() - last < 30_000) return
+    sessionStorage.setItem(RELOADED, String(Date.now()))
+    location.reload()
+  }, [missing, online])
+  useEffect(() => console.error(error), [error])
+  const retry = () => {
+    if (missing) return location.reload()
+    client.clear()
+    location.assign('/')
+  }
+  return <div className="splash"><Problem error={missing && !online ? new YearnError(OFFLINE, 'offline', true) : error} retry={retry} /></div>
+}
+
+const sectionFiles = {
+  '/today/*': () => import('./sections/today'),
+  '/talk/*': () => import('./sections/talk'),
+  '/explore/*': () => import('./sections/explore'),
+  '/plans/*': () => import('./sections/plans'),
+  '/us/*': () => import('./sections/us'),
+  '/repair/*': () => import('./sections/repair'),
+  '/settings/*': () => import('./sections/settings'),
+}
+
+/** The frame, and once it is idle, the rest of the sections, so moving between them never waits for a download. */
+function Shell() {
+  useEffect(() => {
+    const load = () => Object.values(sectionFiles).forEach((file) => void file().catch(() => {}))
+    const timer = setTimeout(load, 1500)
+    return () => clearTimeout(timer)
+  }, [])
+  return <AppShell />
 }
 
 export const router = createBrowserRouter([
@@ -98,16 +143,8 @@ export const router = createBrowserRouter([
       { path: '/pair', element: <PairUp /> },
       { path: '/together', element: <Together /> },
       {
-        element: <AppShell />,
-        children: [
-          { path: '/today/*', lazy: () => import('./sections/today') },
-          { path: '/talk/*', lazy: () => import('./sections/talk') },
-          { path: '/explore/*', lazy: () => import('./sections/explore') },
-          { path: '/plans/*', lazy: () => import('./sections/plans') },
-          { path: '/us/*', lazy: () => import('./sections/us') },
-          { path: '/repair/*', lazy: () => import('./sections/repair') },
-          { path: '/settings/*', lazy: () => import('./sections/settings') },
-        ],
+        element: <Shell />,
+        children: [{ errorElement: <Crash />, children: Object.entries(sectionFiles).map(([path, lazy]) => ({ path, lazy })) }],
       },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
