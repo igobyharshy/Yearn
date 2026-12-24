@@ -32,3 +32,19 @@ export const androidMessage = (n: Nudge) => ({
     },
   },
 })
+
+/** Whether phones can be reached, or what stands in the way. Firebase looks at a message without sending it to anyone. */
+export async function checkAndroid(secret: string | undefined): Promise<string> {
+  if (!secret) return 'no secret'
+  let account: ServiceAccount
+  try { account = JSON.parse(secret) } catch { return 'the secret is not the whole file' }
+  if (!account?.project_id || !account.client_email || !account.private_key) return 'the secret is not a service account'
+  let token: string
+  try { token = await signIn(account) } catch (e) { return `${account.project_id}: ${e instanceof Error && e.message.startsWith('google') ? e.message : 'the private key cannot be read'}` }
+  const response = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ validate_only: true, message: { topic: 'check', notification: { title: 'Check' } } }),
+  })
+  const reply = await response.json().catch(() => null)
+  return `${account.project_id}: ${response.ok ? 'ready' : `firebase ${response.status} ${reply?.error?.details?.[0]?.reason ?? reply?.error?.status ?? ''}`}`
+}

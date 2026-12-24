@@ -1,7 +1,7 @@
 // Delivers nudges. The database calls this when something is due, and hands over finished words: this decides nothing.
 //
 // Nothing about a nudge is ever logged, only how many went out and which kind of failure came back.
-import { androidMessage, type Nudge, type ServiceAccount, signIn } from './android.ts'
+import { androidMessage, checkAndroid, type Nudge, type ServiceAccount, signIn } from './android.ts'
 import { makeWebKeys, seal, sign, type WebKeys } from './webpush.ts'
 
 const url = Deno.env.get('SUPABASE_URL')!
@@ -53,6 +53,11 @@ Deno.serve(async (req) => {
   const key = req.headers.get('x-nudge-key')
   if (req.method !== 'POST' || !key) return new Response(null, { status: 404 })
   try {
+    // Asked by hand, to see that Firebase is set up: see docs/OPERATIONS.md. Storing keys that exist changes nothing, and proves who asks.
+    if ((await req.json().catch(() => null))?.check) {
+      await rpc('keep_web_keys', { p_key: key, p_keys: await makeWebKeys() })
+      return Response.json({ android: await checkAndroid(Deno.env.get('FCM_SERVICE_ACCOUNT')) })
+    }
     const due: { messages: Message[]; web_keys?: WebKeys | null } = await rpc('take_nudges', { p_key: key })
     const keys: WebKeys = due.web_keys ?? await rpc('keep_web_keys', { p_key: key, p_keys: await makeWebKeys() })
     const secret = Deno.env.get('FCM_SERVICE_ACCOUNT')

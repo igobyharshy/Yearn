@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { androidMessage } from './android'
+import { androidMessage, checkAndroid } from './android'
 import { decode, encode, makeWebKeys, seal, sign } from './webpush'
 
 const EC = { name: 'ECDH', namedCurve: 'P-256' }
@@ -37,4 +37,11 @@ it('an Android nudge says only what the database wrote, and where to go', () => 
   expect(message.notification).toEqual({ title: 'Ben has answered', body: 'Answer to open it.' })
   expect(message.data).toEqual({ path: '/today' })
   expect(message.android.notification.channel_id).toBe('partner')
+})
+
+it('says what is wrong with the Firebase secret, and never what is in it', async () => {
+  expect(await checkAndroid(undefined)).toBe('no secret')
+  expect(await checkAndroid('-----BEGIN PRIVATE KEY-----')).toBe('the secret is not the whole file')
+  expect(await checkAndroid('{"project_info":{}}')).toBe('the secret is not a service account')
+  expect(await checkAndroid(JSON.stringify({ project_id: 'p', client_email: 'someone', private_key: 'half a key' }))).toBe('p: the private key cannot be read')
 })

@@ -38,6 +38,10 @@ update private.nudge_service set url = 'https://qtfbhtuoyppmbwfwyrwl.supabase.co
 - **To stop all notifications**, set `url` to null. Nothing is lost that people cannot see in the app.
 - **The keys for browsers** are made by the function the first time it runs, and stay in `private.nudge_service`. Do not change them: every browser would have to turn notifications on again, which happens by itself the next time each person opens Yearn.
 - **Android** needs two things from the Firebase console, for the Android app `app.yearn.couples`. `google-services.json` goes in `android/app/` and is not a secret. The private key of a service account goes in the Edge Function secret `FCM_SERVICE_ACCOUNT`, as the whole text of the JSON file, and nowhere else.
+- **Is Android set up?** This asks Firebase to look at a message without sending it. A few seconds later, `content` in `net._http_response` says `ready`, or what is wrong. It never shows the secret:
+  ```sql
+  select net.http_post(url := url, body := '{"check": true}'::jsonb, headers := jsonb_build_object('Content-Type', 'application/json', 'x-nudge-key', key)) from private.nudge_service;
+  ```
 - **Is it working?** `select status_code, content from net._http_response order by id desc limit 5` shows how many were sent, gone and failed. It never shows to whom or what.
 
 ## Changing the database
