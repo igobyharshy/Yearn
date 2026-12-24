@@ -31,6 +31,20 @@
 }
 @media (min-width: 600px) { :root { --page-gutter: 24px; } }
 
+/*
+ * What a page or a pane is made of. On a computer in the dark, panes are lighter than the frame around them, as anything
+ * nearer to you is in Material. `Page` moves every surface inside a pane up by one step to match.
+ */
+:root { --pane: var(--md-sys-color-surface); }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  :root[data-theme='dark'] {
+    --pane: var(--md-sys-color-surface-container-low);
+    --pane-low: var(--md-sys-color-surface-container);
+    --pane-container: var(--md-sys-color-surface-container-high);
+    --pane-high: var(--md-sys-color-surface-container-highest);
+  }
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
 html, body, #root { height: 100%; }
@@ -94,7 +108,7 @@ p { text-wrap: pretty; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   ::view-transition-old(root) { display: none; }
   ::view-transition-group(page), ::view-transition-group(list), ::view-transition-group(side), ::view-transition-group(toolbar) { animation-duration: 0s; }
-  ::view-transition-group(page) { background: var(--md-sys-color-surface); }
+  ::view-transition-group(page) { background: var(--pane); }
   html:has([data-panes]) { &::view-transition-group(page) { border-radius: 24px; } }
   ::view-transition-old(*) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; }
   ::view-transition-old(list), ::view-transition-new(list), ::view-transition-old(side), ::view-transition-new(side),

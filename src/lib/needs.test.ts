@@ -14,6 +14,12 @@ it('lists only what is mine to do, repairs first', () => {
   expect(list.at(-1)!.note).toBe('Due today')
 })
 
+it('says that a repair is waiting, never what it is about', () => {
+  expect(needs({ ...base, repairs: [repair('me')] })).toMatchObject([{ title: 'Repair', note: 'Write your side', href: '/repair/me' }])
+  expect(needs({ ...base, repairs: [repair('me'), { ...repair('me'), id: 'two' }] })).toMatchObject([{ title: 'Repair', note: '2 waiting for you', href: '/repair' }])
+  expect(JSON.stringify(needs({ ...base, repairs: [repair('me')] }))).not.toContain('Dishes')
+})
+
 it('asks about the week from Friday, or as soon as your partner has', () => {
   const open = { mine: false, theirs: false }
   expect(needs({ ...base, checkin: open })).toEqual([])

@@ -29,14 +29,17 @@ export function Component() {
   const daily = useDaily()
   const status = daily.item?.status
   return (
-    <Page title="Today" actions={status === 'open' && <SwapButton item={daily.item!} />}>
+    <Page title="Today">
       <Panes
         main={
           <div className={styles.main}>
-            <p className="title-s quiet">{longDate(fromIsoDate(today()))}</p>
+            <div className={styles.dateline}>
+              <p className="title-s quiet">{longDate(fromIsoDate(today()))}</p>
+              {status === 'open' && <SwapButton item={daily.item!} />}
+            </div>
             {daily.item ? (
               <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={daily.item.prompt_id} {...enter}><Exchange item={daily.item} /></motion.div>
+                <motion.div key={daily.item.prompt_id} {...enter}><Exchange item={daily.item} hero /></motion.div>
               </AnimatePresence>
             ) : daily.error ? <Problem error={daily.error} retry={() => void daily.refetch()} />
               : daily.finished ? (
@@ -189,7 +192,8 @@ function Streak() {
           </li>
         ))}
       </ol>
-      <p className="body-m quiet">{streak.rest_available ? 'One missed day this week will not break it.' : 'You used your rest day this week.'}</p>
+      <p className="body-m quiet">{!streak.week.some((d) => d.done) ? 'A day fills in when you have both answered.'
+        : streak.rest_available ? 'You can miss a day every week and carry on from where you were.' : 'You have had this week\'s day off.'}</p>
     </section>
   )
 }

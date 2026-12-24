@@ -109,6 +109,16 @@ export function useDates() {
   return { ...list, ...actions, between, ahead }
 }
 
+/** The same thing on another day, at the same time by the clock. */
+export function movedTo(e: Pick<Event, 'on_date' | 'starts_at' | 'ends_at'>, day: string): Pick<Event, 'on_date' | 'starts_at' | 'ends_at'> {
+  if (!e.starts_at) return { on_date: day, starts_at: null, ends_at: null }
+  const from = new Date(e.starts_at)
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number]
+  const start = new Date(y, m - 1, d, from.getHours(), from.getMinutes())
+  const length = e.ends_at ? new Date(e.ends_at).getTime() - from.getTime() : null
+  return { on_date: null, starts_at: start.toISOString(), ends_at: length === null ? null : new Date(start.getTime() + length).toISOString() }
+}
+
 export const daysUntil = (iso: string, from = today()) => Math.round((fromIsoDate(iso).getTime() - fromIsoDate(from).getTime()) / 86_400_000)
 
 export function inDays(iso: string, from = today()): string {

@@ -4,18 +4,19 @@ import { useNavigate } from 'react-router'
 import AddPhoto from '~icons/material-symbols/add-photo-alternate-outline-rounded'
 import Delete from '~icons/material-symbols/delete-outline-rounded'
 import Edit from '~icons/material-symbols/edit-outline-rounded'
+import Open from '~icons/material-symbols/open-in-full-rounded'
 import Talk from '~icons/material-symbols/forum-outline-rounded'
-import { fromIsoDate, today } from '@/lib/dates'
+import { calendarDay, fromIsoDate, today } from '@/lib/dates'
 import { forgetFile, keepFile, shrinkPhoto } from '@/lib/files'
 import { useSpace } from '@/lib/space'
 import { type Memory, useMemories } from '@/lib/us'
-import { Button, ButtonLink, cx, Dialog, Empty, Field, Menu, Pair, Person, Photo, Problem, Skeleton, snack } from '@/ui'
+import { Button, ButtonLink, ContextMenu, cx, DateField, Dialog, Empty, Field, Menu, Pair, Person, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './us.module.css'
 
 const longDay = (iso: string) => fromIsoDate(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** Your story, newest first, down to the day it began. */
-export function Timeline({ onAdd }: { onAdd: () => void }) {
+export function Timeline({ onAdd, onEdit }: { onAdd: () => void; onEdit: (m: MemoryDraft) => void }) {
   const { me, partner, couple } = useSpace()
   const { months, error, isPending, refetch } = useMemories()
   if (isPending) return <div className={styles.photos}><Skeleton height={280} radius={28} /><Skeleton height={280} radius={28} /></div>
@@ -33,7 +34,7 @@ export function Timeline({ onAdd }: { onAdd: () => void }) {
         <section key={month} className={styles.month}>
           <h2 className="headline-s">{fromIsoDate(`${month}-01`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
           <ul className={styles.photos}>
-            {memories.map((m) => <li key={m.id} data-photo={!!m.media_path || undefined}><Tile memory={m} /></li>)}
+            {memories.map((m) => <li key={m.id} data-photo={!!m.media_path || undefined}><Tile memory={m} onEdit={() => onEdit(m)} /></li>)}
           </ul>
         </section>
       ))}
@@ -48,14 +49,21 @@ export function Timeline({ onAdd }: { onAdd: () => void }) {
   )
 }
 
-function Tile({ memory: m }: { memory: Memory }) {
+function Tile({ memory: m, onEdit }: { memory: Memory; onEdit: () => void }) {
+  const navigate = useNavigate()
   return (
+    <ContextMenu label={m.title} actions={[
+      { id: 'open', label: 'Open', icon: <Open />, run: () => void navigate(`/us/memory/${m.id}`) },
+      { id: 'edit', label: 'Edit', icon: <Edit />, run: onEdit },
+      !!m.thread_id && { id: 'talk', label: 'Open the conversation', icon: <Talk />, run: () => void navigate(`/talk/${m.thread_id}`) },
+    ]}>
     <Link href={`/us/memory/${m.id}`} className={cx(styles.tile, !m.media_path && styles.words)}>
       {m.media_path && <Photo path={m.media_path} alt="" plain className={styles.tilePhoto} />}
       <span className={m.media_path ? 'title-m' : 'title-l'}>{m.title}</span>
       {!m.media_path && m.body && <span className={cx('body-m', styles.excerpt)}>{m.body}</span>}
       <span className="label-m quiet">{fromIsoDate(m.happened_on).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric' })}{m.unsent && ' · Not sent yet'}</span>
     </Link>
+    </ContextMenu>
   )
 }
 
@@ -146,7 +154,7 @@ function MemoryForm({ draft, wish, onClose }: { draft?: MemoryDraft; wish: boole
       ) : <Button look="tonal" size="l" wide icon={<AddPhoto />} busy={preparing} onPress={() => picker.current?.click()}>Add a photo</Button>}
       {problem && <p className={styles.problem} role="alert">{problem}</p>}
       <Field label="What happened" value={title} onChange={setTitle} maxLength={200} autoFocus={!wish} />
-      <Field label="Day" type="date" value={day} onChange={setDay} />
+      <DateField label="Day" value={day} onChange={setDay} max={calendarDay()} />
       <Field label="Say more, if you like" multiline rows={3} value={body} onChange={setBody} maxLength={4000} />
       <div className={styles.formActions}>
         <Button look="text" onPress={() => { drop(); onClose() }}>{wish ? 'Not now' : 'Cancel'}</Button>

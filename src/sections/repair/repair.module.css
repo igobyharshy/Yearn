@@ -6,7 +6,7 @@
 .row[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent); }
 .row[aria-current] { background: var(--md-sys-color-secondary-container); }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .main .leave { top: 16px; } }
-.turn { color: var(--them); }
+.turn { color: var(--you); }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .list { padding: 20px; }
   .main { padding: 40px 48px 64px; }
@@ -21,10 +21,9 @@
 .step { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
 .answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; }
-.signs { display: grid; gap: 4px; }
-.signs li { padding: 16px 20px; background: var(--md-sys-color-surface-container); border-radius: 8px; }
-.signs li:first-child { border-radius: 24px 24px 8px 8px; }
-.signs li:last-child { border-radius: 8px 8px 24px 24px; }
+.signs { display: grid; gap: 12px; max-width: 56ch; padding-inline-start: 20px; list-style: disc; }
+.signs li { padding-inline-start: 6px; }
+.signs li::marker { color: var(--md-sys-color-on-surface-variant); }
 
 .leave { justify-self: end; position: sticky; top: 76px; z-index: 5; }
 .country { display: grid; gap: 6px; max-width: 320px; }

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { type Event, datesBetween, freeTimes, groupTasks, inYear, type Task } from './plans'
+import { type Event, datesBetween, freeTimes, groupTasks, inYear, movedTo, type Task } from './plans'
 
 const event = (v: Partial<Event>) => ({ id: 'e', kind: 'other', title: 'T', place: null, on_date: null, starts_at: null, ends_at: null, yearly: false, ...v }) as Event
 
@@ -38,4 +38,10 @@ test('free time is a waking hour for a partner far away', () => {
     const h = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Pacific/Auckland' }).format(t.start))
     expect(h).toBeGreaterThanOrEqual(8)
   }
+})
+
+test('moves a date to another day and keeps its time and length', () => {
+  const at = (d: number, h: number, m = 0) => new Date(2026, 0, d, h, m).toISOString()
+  expect(movedTo({ on_date: null, starts_at: at(5, 19, 30), ends_at: at(5, 22) }, '2026-01-09')).toEqual({ on_date: null, starts_at: at(9, 19, 30), ends_at: at(9, 22) })
+  expect(movedTo({ on_date: '2026-01-05', starts_at: null, ends_at: null }, '2026-01-09')).toEqual({ on_date: '2026-01-09', starts_at: null, ends_at: null })
 })

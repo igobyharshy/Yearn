@@ -100,7 +100,7 @@ export function packLine(card: PackCard, partner: string): string {
   if (status === 'new') return 'New for you'
   if (status === 'caught_up') return pack.kind === 'conversation' ? 'You have talked it all through' : pack.kind === 'journey' ? 'You finished it together' : 'See where you match'
   if (done || card.theirs) return pack.kind === 'journey' ? `Day ${Math.min(card.both + 1, n)} of ${n}` : `${done} of ${n} done`
-  return pack.kind === 'journey' ? `${n} days` : pack.kind === 'conversation' ? `${n} questions` : `${n} quick ones`
+  return pack.kind === 'journey' ? `${n} days` : pack.kind === 'conversation' ? `${n} questions` : `${n} questions`
 }
 
 function Home({ data, phone }: { data: Data; phone: boolean }) {
@@ -196,7 +196,7 @@ function TopicView({ data, topic }: { data: Data; topic: Topic }) {
   return (
     <>
       <header className={styles.topicHead}><PageName className="headline-l">{topic.label}</PageName><p className="body-l quiet">{topic.description}</p></header>
-      {turn.length > 0 && <QuestionList title="Your turn" data={data} ids={turn} />}
+      {turn.length > 0 && <QuestionList title={`${partner?.display_name ?? 'Your partner'} has answered these`} data={data} ids={turn} plain />}
       {packs.length > 0 && <ul className={styles.packs}>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>}
       <QuestionList title="Not asked yet" data={data} ids={fresh} />
       {past.length > 0 && <QuestionList title="You have started these" data={data} ids={past} />}
@@ -204,14 +204,14 @@ function TopicView({ data, topic }: { data: Data; topic: Topic }) {
   )
 }
 
-function QuestionList({ title, data, ids }: { title: string; data: Data; ids: Data['questions'] }) {
+function QuestionList({ title, data, ids, plain }: { title: string; data: Data; ids: Data['questions']; plain?: boolean }) {
   const { open, opening } = usePromptOpener()
   if (!ids.length) return null
   return (
     <section className={styles.section}>
       <h2 className="title-l">{title}</h2>
       <ul className={styles.questions}>
-        {ids.map((q) => <PromptRow key={q.id} prompt={q} item={data.byPrompt.get(q.id)} busy={opening === q.id} onOpen={() => open(q)} />)}
+        {ids.map((q) => <PromptRow key={q.id} prompt={q} item={data.byPrompt.get(q.id)} busy={opening === q.id} plain={plain} onOpen={() => open(q)} />)}
       </ul>
     </section>
   )

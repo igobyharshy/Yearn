@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-aria-components'
 import { Route, Routes, useNavigate, useParams } from 'react-router'
 import DoneAll from '~icons/material-symbols/done-all-rounded'
+import Open from '~icons/material-symbols/forum-outline-rounded'
+import Game from '~icons/material-symbols/playing-cards-outline-rounded'
 import { Exchange } from '@/exchange/Exchange'
 import { ago, today } from '@/lib/dates'
 import { useFrame } from '@/lib/platform'
@@ -9,7 +11,7 @@ import { useSpace } from '@/lib/space'
 import { type Conversation, conversations, needsYou, type Status, useInbox, useMarkRead, useSearchTalk } from '@/lib/talk'
 import { type Command, useCommands } from '@/shell/commands'
 import { Page, Panes } from '@/shell/Page'
-import { Button, ButtonLink, Chips, cx, Empty, IconButton, Problem, SearchBox, Skeleton } from '@/ui'
+import { Button, ButtonLink, Chips, ContextMenu, cx, Empty, IconButton, Problem, SearchBox, Skeleton } from '@/ui'
 import styles from './talk.module.css'
 
 export function Component() {
@@ -86,8 +88,10 @@ function Talk() {
             : inbox.error && !all.length ? <Problem error={inbox.error} retry={() => void inbox.refetch()} />
               : all.length === 0 ? <Empty title="No conversations yet" shape="cookie" action={<ButtonLink href="/today" look="tonal">Today's question</ButtonLink>}>Answer today's question and it will show up here.</Empty> : (
                 <div className={styles.browse}>
-                  <SearchBox id="talk-search" label="Search what you said" value={search} onChange={(v) => { setSearch(v); setShown(PAGE) }} />
-                  <Chips label="Show" options={filters} value={filter} onChange={(f) => { setFilter(f); setShown(PAGE) }} className={styles.filters} />
+                  <div className={styles.finder}>
+                    <SearchBox id="talk-search" label="Search what you said" value={search} onChange={(v) => { setSearch(v); setShown(PAGE) }} />
+                    <Chips label="Show" options={filters} value={filter} onChange={(f) => { setFilter(f); setShown(PAGE) }} className={styles.filters} />
+                  </div>
                   {rows.length === 0 ? <p className={cx('body-l quiet', styles.none)}>{none(filter, words, them)}</p> : (
                     <ul className={styles.list} ref={list}>
                       {rows.slice(0, shown).map((c) => <Row key={c.id} c={c} them={them} current={c.items.some((i) => i.thread_id === threadId)} snippet={words ? c.items.map((i) => found.data?.get(i.thread_id)).find(Boolean) : undefined} />)}
@@ -101,16 +105,20 @@ function Talk() {
           ? <div className={styles.main}><Exchange key={open.thread_id} item={open} /></div>
           : threadId && inbox.isPending ? <div className={styles.main}><Skeleton height={320} radius={28} /></div>
             : threadId ? <Empty title="That conversation is not here any more" shape="clover" action={<ButtonLink href="/talk" look="tonal">All conversations</ButtonLink>} />
-              : all.length > 0 && <Landing waiting={all.filter(needsYou)} />}
+              : all.length > 0 && <Landing waiting={all.filter(needsYou)} today={all.find((c) => c.status === 'open' && c.items.some((i) => i.day === today()))} />}
       />
     </Page>
   )
 }
 
 /** On a computer, before anything is open. Nothing opens by itself, because opening is what marks it as read. */
-function Landing({ waiting }: { waiting: Conversation[] }) {
+function Landing({ waiting, today }: { waiting: Conversation[]; today?: Conversation }) {
   const first = waiting[0]
-  if (!first) return <Empty title="You are up to date" shape="clover">Pick a conversation to read it again, or press J and K to move through them.</Empty>
+  if (!first) {
+    return today
+      ? <Empty title="Today's question is open" shape="sunny" action={<ButtonLink href="/today" size="l">Answer it</ButtonLink>}>“{today.title}”</Empty>
+      : <Empty title="You are up to date" shape="clover">Pick a conversation to read it again, or press J and K to move through them.</Empty>
+  }
   return (
     <Empty title={waiting.length === 1 ? 'One conversation is waiting for you' : `${waiting.length} conversations are waiting for you`} shape="clover"
       action={<ButtonLink href={first.href} size="l">{waiting.length === 1 ? 'Open it' : 'Start with the first'}</ButtonLink>}>
@@ -137,16 +145,24 @@ function line(c: Conversation, them: string): string {
 
 function Row({ c, them, current, snippet }: { c: Conversation; them: string; current: boolean; snippet?: string }) {
   const words = line(c, them)
+  const markRead = useMarkRead()
+  const navigate = useNavigate()
   return (
     <li>
+      <ContextMenu label={c.title} actions={[
+        { id: 'open', label: 'Open', icon: <Open />, run: () => void navigate(c.href) },
+        c.status === 'new' && { id: 'read', label: 'Mark as read', icon: <DoneAll />, run: () => c.items.filter((i) => i.unread > 0 || i.status === 'new').forEach((i) => markRead.mutate(i.thread_id)) },
+      ]}>
       <Link href={c.href} className={cx(styles.row, c.status === 'your_turn' && styles.turn, c.status === 'new' && styles.fresh)} aria-current={current ? 'true' : undefined}>
         <span className={styles.dot} aria-hidden />
         <span className={styles.words}>
-          <span className="body-l">{c.title}</span>
+          <span className={cx('body-l', styles.title)}>{c.title}</span>
           {snippet && <span className={cx('body-m quiet', styles.snippet)}>{snippet}</span>}
           <span className="label-m">{words}{words && ' · '}{ago(c.at)}</span>
         </span>
+        {c.items[0]!.pack_id === c.id && <Game className={styles.game} aria-label="Game" />}
       </Link>
+      </ContextMenu>
     </li>
   )
 }

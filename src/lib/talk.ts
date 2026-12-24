@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 import type { Database } from './database.types'
 import { timezone, today } from './dates'
-import { forgetFile, removeFile, sendFile } from './files'
+import { fileSent, removeFile, sendFile } from './files'
 import { enqueue, type Job, onSent, registerSender, useOutbox } from './outbox'
 import { problemOf, queryClient } from './query'
 import { useSpace } from './space'
@@ -50,7 +50,7 @@ registerSender<AnswerDraft>('answer', async ({ id, coupleId, payload: p, created
     p_answered_at: createdAt,
     p_timezone: timezone(),
   }))
-  if (p.mediaPath) await forgetFile(p.mediaPath)
+  if (p.mediaPath) await fileSent(p.mediaPath)
   if (p.dropFile) await removeFile(p.dropFile).catch(() => undefined) // the answer is safe, a leftover file is only untidy
   // Known before the job goes away, so the screen does not fall back to "not answered" while it is fetched again.
   queryClient.setQueryData(['talk', coupleId, 'thread', p.threadId], (d: ThreadData | undefined): ThreadData => ({

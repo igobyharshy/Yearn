@@ -20,18 +20,22 @@ const SIGNS = [
  * address, and your partner is never told that you stopped here. It asks for one answer about the whole list, so that
  * somebody looking over your shoulder learns nothing either.
  */
-export function SafetyCheck({ onSafe }: { onSafe: () => void }) {
+export function SafetyCheck({ about, onSafe }: { about?: string; onSafe: () => void }) {
   const [help, setHelp] = useState(false)
   if (help) return <Help onBack={() => setHelp(false)} />
   return (
     <div className={styles.step}>
-      <h2 className="headline-l">First, for you alone</h2>
-      <p className="body-l quiet measure">Read these to yourself. We do not ask which one, nothing is saved, and your partner cannot find out what you answer.</p>
+      <header className={styles.head}>
+        {about && <p className="title-s quiet">Before you write about “{about}”</p>}
+        <h2 className="headline-l">First, for you alone</h2>
+        <p className="body-l quiet measure">Repair only helps when you are both safe, so everyone reads this once before they start. Is any of it true for you?</p>
+      </header>
       <ul className={styles.signs}>{SIGNS.map((s) => <li key={s} className="body-l">{s}</li>)}</ul>
       <div className={styles.answers}>
         <Button size="l" look="tonal" wide onPress={onSafe}>None of these</Button>
         <Button size="l" look="tonal" wide onPress={() => setHelp(true)}>One or more</Button>
       </div>
+      <p className="body-m quiet measure">We do not ask which one. Nothing is saved, and your partner cannot find out what you answer.</p>
     </div>
   )
 }

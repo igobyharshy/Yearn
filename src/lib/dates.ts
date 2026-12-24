@@ -3,6 +3,9 @@ export function today(now = new Date()): string {
   return isoDate(new Date(now.getTime() - 3 * 3600_000))
 }
 
+/** The date on the wall, which is not `today()` between midnight and 3 am. For the limits of a date field. */
+export const calendarDay = () => isoDate(new Date())
+
 export function isoDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }

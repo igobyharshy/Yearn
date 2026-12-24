@@ -5,13 +5,13 @@ import Close from '~icons/material-symbols/do-not-disturb-on-outline-rounded'
 import Delete from '~icons/material-symbols/delete-outline-rounded'
 import Pause from '~icons/material-symbols/pause-rounded'
 import { springs } from '@/design/motion'
-import { fromIsoDate, isoDate } from '@/lib/dates'
+import { calendarDay, fromIsoDate } from '@/lib/dates'
 import { haptic } from '@/lib/haptics'
 import { discard as discardJob, retry } from '@/lib/outbox'
 import { useReducedMotion } from '@/lib/platform'
 import { dropDraft, readDraft, type Repair, saveDraft, type Side, type SideDraft, type Step, useRepairActions, useRepairDetail } from '@/lib/repair'
 import { useSpace } from '@/lib/space'
-import { Button, ButtonLink, cx, Dialog, Field, Fold, Menu, Person, PickChips, Problem, Skeleton, snack } from '@/ui'
+import { Button, ButtonLink, cx, DateField, Dialog, Field, Fold, Menu, Person, PickChips, Problem, Skeleton, snack } from '@/ui'
 import { clock } from './index'
 import styles from './repair.module.css'
 import { SafetyCheck } from './Safety'
@@ -30,6 +30,7 @@ export function RepairView({ repair }: { repair: Repair }) {
   const [checked, setChecked] = useState(false)
   const [pausing, setPausing] = useState(false)
   const [closing, setClosing] = useState(false)
+  const [discarding, setDiscarding] = useState(false)
   const them = partner?.display_name ?? 'Your partner'
   const paused = usePaused(repair.pause_until)
   const running = !['settled', 'closed'].includes(repair.status)
@@ -40,7 +41,7 @@ export function RepairView({ repair }: { repair: Repair }) {
 
   let body
   if (detail.error) body = <Problem error={detail.error} retry={() => void detail.refetch()} />
-  else if (askFirst && !detail.isPending) return <SafetyCheck onSafe={() => setChecked(true)} />
+  else if (askFirst && !detail.isPending) return <SafetyCheck about={repair.title} onSafe={() => setChecked(true)} />
   else if (detail.isPending && repair.updated_at !== repair.created_at) body = <Skeleton height={320} radius={28} />
   else if (paused && repair.status !== 'writing') body = <Paused repair={repair} them={them} actions={actions} />
   else if (repair.status === 'writing') body = <Writing repair={repair} mine={mine} sending={!!detail.sending} them={them} actions={actions} />
@@ -56,9 +57,9 @@ export function RepairView({ repair }: { repair: Repair }) {
           <p className="title-s quiet">{repair.status === 'closed' ? 'Finished' : `${STAGES[stage]}, step ${stage + 1} of 4`}</p>
           {running && !paused && <Button look="outlined" size="s" icon={<Pause />} onPress={() => setPausing(true)}>Pause</Button>}
           <Menu label="More" actions={[
-            canDiscard && { id: 'discard', label: 'Delete this', icon: <Delete />, danger: true, run: () => actions.discard.mutate(undefined, { ...failed, onSuccess: () => { dropDraft(repair.id); void navigate('/repair', { replace: true }) } }) },
+            canDiscard && { id: 'discard', label: 'Delete this', icon: <Delete />, danger: true, run: () => setDiscarding(true) },
             !canDiscard && running && { id: 'close', label: 'Stop here', icon: <Close />, run: () => setClosing(true) },
-            !running && !!mine && { id: 'takeback', label: 'Delete what I wrote', icon: <Delete />, danger: true, run: () => actions.takeBack.mutate(undefined, { ...failed, onSuccess: () => snack('Your side is deleted.') }) },
+            !running && !!mine && { id: 'takeback', label: 'Delete what I wrote', icon: <Delete />, danger: true, run: () => setDiscarding(true) },
           ]} />
         </div>
         <h2 className="headline-l">{repair.title}</h2>
@@ -75,6 +76,13 @@ export function RepairView({ repair }: { repair: Repair }) {
       {repair.status !== 'writing' && mine && detail.theirs && repair.status !== 'listening' && <BothSides mine={mine} theirs={detail.theirs} them={them} />}
 
       <PauseDialog open={pausing} onClose={() => setPausing(false)} them={them} onPause={(until) => { setPausing(false); actions.pause.mutate(until, failed) }} />
+      <Dialog open={discarding} onClose={() => setDiscarding(false)} title={canDiscard ? 'Delete this?' : 'Delete what you wrote?'}
+        actions={<><Button look="text" onPress={() => setDiscarding(false)}>Keep it</Button>
+          <Button look="danger" busy={actions.discard.isPending || actions.takeBack.isPending} onPress={() => (canDiscard
+            ? actions.discard.mutate(undefined, { ...failed, onSuccess: () => { dropDraft(repair.id); void navigate('/repair', { replace: true }) } })
+            : actions.takeBack.mutate(undefined, { ...failed, onSuccess: () => { setDiscarding(false); snack('Your side is deleted.') } }))}>Delete</Button></>}>
+        <p>{canDiscard ? 'It goes for both of you, with whatever you have written so far.' : `Your side goes for good, for you and for ${them}. The step you agreed on stays.`}</p>
+      </Dialog>
       <Dialog open={closing} onClose={() => setClosing(false)} title="Stop here?"
         actions={<><Button look="text" onPress={() => setClosing(false)}>Keep going</Button><Button onPress={() => { setClosing(false); actions.finish.mutate(false, failed) }}>Stop here</Button></>}>
         <p>This closes it for both of you, without a step. You can start again whenever you like.</p>
@@ -248,7 +256,7 @@ function Agreeing({ steps, them, actions }: { steps: Step[]; them: string; actio
       {theirs.map((s) => (
         <div key={s.id} className={cx(styles.proposal, styles.them)}>
           <p className="label-l">{them} suggests</p><p className="headline-s">{s.body}</p>
-          <Button look="them" className={styles.go} onPress={() => setAccepting(s)}>Agree to this</Button>
+          <Button className={styles.go} onPress={() => setAccepting(s)}>Agree to this</Button>
         </div>
       ))}
       {mine.map((s) => (
@@ -265,9 +273,9 @@ function Agreeing({ steps, them, actions }: { steps: Step[]; them: string; actio
       </form>
       <Dialog open={!!accepting} onClose={() => setAccepting(null)} title="By when?"
         actions={<><Button look="text" onPress={() => setAccepting(null)}>Not yet</Button>
-          <Button busy={actions.accept.isPending} onPress={() => actions.accept.mutate({ step: accepting!.id, due: due || null }, { ...failed, onSuccess: () => { setAccepting(null); haptic.success() } })}>Agree</Button></>}>
+          <Button busy={actions.accept.isPending} isDisabled={!!due && due < calendarDay()} onPress={() => actions.accept.mutate({ step: accepting!.id, due: due || null }, { ...failed, onSuccess: () => { setAccepting(null); haptic.success() } })}>Agree</Button></>}>
         <p>“{accepting?.body}” goes to your shared to-dos. You look back at it together that day, or in a week if you leave this empty.</p>
-        <Field label="Day" type="date" value={due} minLength={0} onChange={setDue} />
+        <DateField label="Day" value={due} onChange={setDue} min={calendarDay()} optional />
       </Dialog>
     </div>
   )
@@ -276,7 +284,7 @@ function Agreeing({ steps, them, actions }: { steps: Step[]; them: string; actio
 function Settled({ repair, steps, actions }: { repair: Repair; steps: Step[]; actions: Actions }) {
   const agreed = steps.filter((s) => s.accepted_at)
   const last = agreed.at(-1)
-  const due = repair.status === 'settled' && !!repair.revisit_on && repair.revisit_on <= isoDate(new Date())
+  const due = repair.status === 'settled' && !!repair.revisit_on && repair.revisit_on <= calendarDay()
   return (
     <div className={styles.listen}>
       {last ? <Agreed key={last.id} step={last} fresh={repair.status === 'settled'} /> : <p className="body-l quiet">You stopped before agreeing on a step. That is all right.</p>}

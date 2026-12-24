@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Photograph from '~icons/material-symbols/add-photo-alternate-outline-rounded'
+import Copy from '~icons/material-symbols/content-copy-outline-rounded'
 import Delete from '~icons/material-symbols/delete-outline-rounded'
 import Edit from '~icons/material-symbols/edit-outline-rounded'
 import Plan from '~icons/material-symbols/event-available-outline-rounded'
@@ -8,15 +9,16 @@ import Memory from '~icons/material-symbols/photo-library-outline-rounded'
 import Mic from '~icons/material-symbols/mic-outline-rounded'
 import Send from '~icons/material-symbols/send-rounded'
 import { enter, springs } from '@/design/motion'
-import { ago, isoDate } from '@/lib/dates'
+import { ago, today } from '@/lib/dates'
 import { forgetFile, keepFile, shrinkPhoto } from '@/lib/files'
 import { discard, retry } from '@/lib/outbox'
+import { useFrame, useReducedMotion } from '@/lib/platform'
 import { useListActions } from '@/lib/rows'
 import { useCouple, useSpace } from '@/lib/space'
 import type { Answer } from '@/lib/supabase'
 import { type InboxItem, type Option, useAnswer, useDeleteMine, useExchange, useMarkRead, useSendMessage } from '@/lib/talk'
 import { TaskDialog, type TaskDraft } from '@/sections/plans/dialogs'
-import { Button, Choice, cx, Dialog, Field, IconButton, Menu, Person, Photo, Problem, Skeleton, snack } from '@/ui'
+import { Button, Choice, ContextMenu, cx, Dialog, Field, IconButton, Menu, Person, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './Exchange.module.css'
 import { Meeting } from './Meeting'
 import { Reactions } from './Respond'
@@ -35,8 +37,10 @@ export function optionsFor(item: Pick<InboxItem, 'kind' | 'options'>, me: string
   return [...own, { id: 'both', label: item.kind === 'choice' ? 'More than one of these' : 'Both' }, { id: 'neither', label: item.kind === 'choice' ? 'None of these' : 'Neither' }]
 }
 
-/** One prompt from question to answers to talking about it. Used for today's question and for any conversation. */
-export function Exchange({ item }: { item: InboxItem }) {
+/** One prompt from question to answers to talking about it. `hero` is today's question, which gets the room it deserves on a computer. */
+export function Exchange({ item, hero }: { item: InboxItem; hero?: boolean }) {
+  const big = useFrame() === 'desktop' && hero
+  const reduced = useReducedMotion()
   const { me, partner } = useSpace()
   const { mine, theirs, messages, reactions, unsent, error, isPending, problem, refetch } = useExchange(item.thread_id)
   const { mutate: markRead } = useMarkRead()
@@ -60,21 +64,38 @@ export function Exchange({ item }: { item: InboxItem }) {
     return () => document.removeEventListener('visibilitychange', mark)
   }, [both, unread, item.thread_id, markRead])
 
+  // Open where the news is, and stay with the conversation as it grows.
+  const list = useRef<HTMLUListElement>(null)
+  const news = useRef(unread)
+  const count = useRef<number>(undefined)
+  const last = messages.at(-1)
+  useLayoutEffect(() => {
+    const before = count.current
+    if (isPending || !both) return
+    count.current = messages.length
+    if (before === undefined) {
+      const fresh = messages.filter((m) => m.author_id !== me.id).slice(-news.current)[0]
+      if (news.current > 0 && fresh) list.current?.querySelector(`[data-message="${fresh.id}"]`)?.scrollIntoView({ block: 'center' })
+    } else if (messages.length > before && (last?.author_id === me.id || nearEnd(list.current))) {
+      list.current?.lastElementChild?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
+    }
+  }, [isPending, both, messages, last, me.id, reduced])
+
   if (problem && item.i_answered && !mine) return <Problem error={problem} retry={refetch} />
   if (isPending && item.i_answered) return <Skeleton height={320} radius={28} />
 
   const plan = (text: string | null) => ({ id: 'plan', label: 'Make it a plan', icon: <Plan />, run: () => setPlanning({ title: firstLine(text), thread_id: item.thread_id }) })
   const remember = (text: string | null) => ({
     id: 'remember', label: 'Keep as a memory', icon: <Memory />, run: () => {
-      memories.add({ title: item.body.slice(0, 200), body: text, happened_on: isoDate(new Date()), media_path: null, thread_id: item.thread_id, bucket_item_id: null })
+      memories.add({ title: item.body.slice(0, 200), body: text, happened_on: today(), media_path: null, thread_id: item.thread_id, bucket_item_id: null })
       snack('Kept in your memories.')
     },
   })
 
   return (
     <article className={styles.exchange}>
-      <header className={styles.head}>
-        <Meeting me={me} partner={partner} mine={answered} theirs={item.partner_answered} />
+      <header className={cx(styles.head, big && styles.hero)}>
+        <Meeting me={me} partner={partner} mine={answered} theirs={item.partner_answered} size={big ? 152 : 72} />
         {item.intro && <p className={cx('body-l', styles.intro)}>{item.intro}</p>}
         <h2 className={cx(item.body.length > 90 ? 'headline-m' : 'display-s', styles.prompt)}>{item.body}</h2>
         <p className="body-l quiet" role="status">{turnLine(item, answered, theirName, !!partner)}</p>
@@ -83,7 +104,7 @@ export function Exchange({ item }: { item: InboxItem }) {
       <AnimatePresence mode="popLayout" initial={false}>
         {!mine || editing ? (
           <motion.div key="write" {...enter}>
-            <Composer item={item} saved={mine} partnerName={theirName}
+            <Composer item={item} saved={mine} partnerName={partner ? theirName : null} roomy={big}
               onSend={(draft) => { save({ threadId: item.thread_id, dropFile: mine?.media_path && mine.media_path !== draft.mediaPath ? mine.media_path : undefined, ...draft }, mine?.id); setEditing(false) }}
               onCancel={editing ? () => setEditing(false) : undefined} />
           </motion.div>
@@ -120,29 +141,30 @@ export function Exchange({ item }: { item: InboxItem }) {
       {both && !editing && (
         <section className={styles.after} aria-label="Talk about it">
           {item.follow_up && <p className={styles.followUp}><span className="title-s">Go further</span>{item.follow_up}</p>}
-          <ul className={styles.messages}>
+          <ul className={styles.messages} ref={list}>
             <AnimatePresence initial={false}>
               {messages.map((m) => {
                 const isMine = m.author_id === me.id
+                const actions = m.unsent ? [] : [plan(m.body), isMine && { id: 'delete', label: 'Delete message', icon: <Delete />, danger: true, run: () => setDeleting({ table: 'messages' as const, id: m.id }) }]
                 return (
-                  <motion.li key={m.id} className={cx(styles.message, isMine ? styles.mine : styles.theirs)} initial={{ opacity: 0, y: 16, scale: 0.94 }}
+                  <motion.li key={m.id} data-message={m.id} className={cx(styles.message, isMine ? styles.mine : styles.theirs)} initial={{ opacity: 0, y: 16, scale: 0.94 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ default: springs.spatialFast, opacity: springs.effects }}>
                     <span className="visually-hidden">{isMine ? 'You' : theirName}: </span>
-                    <p>{m.body}</p>
+                    <ContextMenu label="This message" actions={[{ id: 'copy', label: 'Copy', icon: <Copy />, run: () => void navigator.clipboard.writeText(m.body) }, ...actions]}><p>{m.body}</p></ContextMenu>
                     <div className={styles.under}>
                       <span className="body-s quiet">{m.unsent === 'refused' ? 'Not sent' : m.unsent ? 'Sending' : ago(m.created_at)}</span>
                       {m.unsent === 'refused' && <><Button look="text" size="s" onPress={() => retry(m.id)}>Try again</Button><Button look="text" size="s" onPress={() => discard(m.id)}>Discard</Button></>}
                       {!m.unsent && <Reactions threadId={item.thread_id} targetId={m.id} mineToReact={!isMine} reactions={reactions} name={theirName} />}
-                      {!m.unsent && <Menu label="More for this message" actions={[plan(m.body), isMine && { id: 'delete', label: 'Delete message', icon: <Delete />, danger: true, run: () => setDeleting({ table: 'messages', id: m.id }) }]} />}
+                      {!m.unsent && <Menu label="More for this message" actions={actions} />}
                     </div>
                   </motion.li>
                 )
               })}
             </AnimatePresence>
           </ul>
-          <MessageBox threadId={item.thread_id} name={theirName} />
         </section>
       )}
+      {both && !editing && <MessageBox threadId={item.thread_id} name={theirName} />}
       <TaskDialog open={!!planning} draft={planning ?? undefined} onClose={() => setPlanning(null)} />
       <Dialog open={!!deleting} onClose={() => setDeleting(null)} title={deleting?.table === 'messages' ? 'Delete this message?' : 'Delete your answer?'}
         actions={<><Button look="text" onPress={() => setDeleting(null)}>Keep it</Button>
@@ -152,6 +174,9 @@ export function Exchange({ item }: { item: InboxItem }) {
     </article>
   )
 }
+
+/** Is the end of the conversation on the screen? If not, somebody is reading further up, and the page stays put. */
+const nearEnd = (list: HTMLElement | null) => !!list && list.getBoundingClientRect().bottom < innerHeight + 160
 
 type Deleting = { table: 'answers' | 'messages'; id: string; mediaPath?: string | null }
 
@@ -166,13 +191,13 @@ function turnLine(item: InboxItem, answered: boolean, name: string, paired: bool
   if (answered && item.partner_answered) return 'You have both answered.'
   if (answered) return paired ? `Your answer is in. It opens for ${name} when they answer.` : 'Your answer is in. Your partner can answer once they join.'
   if (item.partner_answered) return `${name} has answered. Answer to open it.`
-  return 'Neither of you has answered yet.'
+  return paired ? 'Neither of you has answered yet.' : 'You can go first. Your answer waits here for your partner.'
 }
 
 interface Draft { body?: string | null; choice?: string | null; passed?: boolean; mediaPath?: string | null; mediaKind?: 'photo' | 'voice' | null }
 
-function Composer({ item, saved, partnerName, onSend, onCancel }: {
-  item: InboxItem; saved: Answer | null; partnerName: string; onCancel?: () => void; onSend: (draft: Draft) => void
+function Composer({ item, saved, partnerName, roomy, onSend, onCancel }: {
+  item: InboxItem; saved: Answer | null; partnerName: string | null; roomy?: boolean; onCancel?: () => void; onSend: (draft: Draft) => void
 }) {
   const { me, couple } = useCouple()
   const draftKey = `yearn.draft.${item.thread_id}`
@@ -221,10 +246,10 @@ function Composer({ item, saved, partnerName, onSend, onCancel }: {
     <form className={styles.composer} onSubmit={submit}
       onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit() } }}>
       {!isOpen && (
-        <Choice look="cards" label="Your answer" hideLabel value={choice} onChange={setChoice} options={optionsFor(item, me.display_name, partnerName)} />
+        <Choice look="cards" label="Your answer" hideLabel value={choice} onChange={setChoice} options={optionsFor(item, me.display_name, partnerName ?? 'My partner')} />
       )}
-      <Field label={isOpen ? 'Your answer' : 'Say why, if you like'} multiline rows={isOpen ? 4 : 2} value={body} onChange={write} maxLength={4000}
-        help={isOpen ? `${partnerName} sees this only after answering too.` : undefined} />
+      <Field label={isOpen ? 'Your answer' : 'Say why, if you like'} multiline rows={!isOpen ? 2 : roomy ? 6 : 4} value={body} onChange={write} maxLength={4000}
+        help={!isOpen ? undefined : partnerName ? `${partnerName} sees this only after answering too.` : 'It opens once your partner has joined and answered too.'} />
       {media && (
         <div className={styles.attached}>
           {media.kind === 'photo' ? <Photo path={media.path} alt="your photo" className={styles.photo} /> : <div className={cx(styles.bubble, styles.you, styles.voiceDraft)}><VoicePlayer path={media.path} name="you" /></div>}
@@ -276,18 +301,26 @@ function Bubble({ who, name, profile, answer, item, other, action, reaction }: {
 }
 
 function MessageBox({ threadId, name }: { threadId: string; name: string }) {
-  const [text, setText] = useState('')
+  const draftKey = `yearn.draft.message.${threadId}`
+  const [text, setText] = useState(() => localStorage.getItem(draftKey) ?? '')
   const send = useSendMessage()
+  const write = (v: string) => {
+    setText(v)
+    if (v) localStorage.setItem(draftKey, v)
+    else localStorage.removeItem(draftKey)
+  }
   const submit = () => {
     if (!text.trim()) return
     send(threadId, text.trim())
-    setText('')
+    write('')
   }
   return (
-    <form className={styles.messageBox} onSubmit={(e) => { e.preventDefault(); submit() }}
+    <form className={styles.dock} onSubmit={(e) => { e.preventDefault(); submit() }}
       onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches && !e.nativeEvent.isComposing) { e.preventDefault(); submit() } }}>
-      <textarea aria-label={`Message ${name}`} placeholder={`Message ${name}`} rows={1} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} />
-      <IconButton label="Send" look={text.trim() ? 'filled' : 'plain'} type="submit" isDisabled={!text.trim()}><Send /></IconButton>
+      <div className={styles.messageBox}>
+        <textarea aria-label={`Message ${name}`} placeholder={`Message ${name}`} rows={1} value={text} maxLength={4000} onChange={(e) => write(e.target.value)} />
+        <IconButton label="Send" look={text.trim() ? 'filled' : 'plain'} type="submit" isDisabled={!text.trim()}><Send /></IconButton>
+      </div>
     </form>
   )
 }

@@ -11,12 +11,12 @@ export function Photo({ path, alt, className, plain }: { path: string; alt: stri
   const { url, error, refetch } = useFile(path)
   const [open, setOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  if (error) return <div className={cx(styles.frame, styles.failed, className)}><p className="body-m">This photo did not load.</p><Button look="text" size="s" onPress={() => void refetch()}>Try again</Button></div>
+  if (error) return <div className={cx(styles.frame, styles.failed, className)}><p className="body-m">{navigator.onLine ? 'This photo did not load.' : 'This photo needs a connection.'}</p><Button look="text" size="s" onPress={() => void refetch()}>Try again</Button></div>
   const image = url && <img src={url} alt={alt} className={styles.image} data-loaded={loaded || undefined} onLoad={() => setLoaded(true)} decoding="async" />
-  if (plain) return <div className={cx(styles.frame, className)}>{image}</div>
+  if (plain) return <div className={cx(styles.frame, className)} data-loading={!loaded || undefined}>{image}</div>
   return (
     <>
-      <Plain className={cx(styles.frame, styles.press, className)} aria-label={`Open ${alt}`} isDisabled={!url} onPress={() => setOpen(true)}>{image}</Plain>
+      <Plain className={cx(styles.frame, styles.press, className)} data-loading={!loaded || undefined} aria-label={`Open ${alt}`} isDisabled={!url} onPress={() => setOpen(true)}>{image}</Plain>
       <ModalOverlay isOpen={open} onOpenChange={setOpen} isDismissable className={styles.scrim}>
         <Modal className={styles.modal}>
           <Dialog aria-label={alt} className={styles.viewer}>

@@ -1,5 +1,6 @@
-.main { display: grid; gap: 20px; align-content: start; max-width: 720px; margin-inline: auto; }
-@media (min-width: 1024px) { .main { padding: 40px 48px 64px; } }
+.dateline { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+.main { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-content: start; max-width: 720px; margin-inline: auto; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .main { max-width: 960px; padding: 28px 48px 48px; } }
 .reasons { display: grid; gap: 8px; }
 .side { display: grid; gap: 12px; align-content: start; }
 .block, .invite { border-radius: 24px; padding: 20px; background: var(--md-sys-color-surface-container-low); display: grid; gap: 12px; }

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { fromIsoDate } from '@/lib/dates'
 import { trend, type Week } from '@/lib/us'
-import { Chips, Fold } from '@/ui'
+import { Choice, Fold } from '@/ui'
 import styles from './us.module.css'
 
 const W = 600
@@ -43,7 +43,7 @@ export function Trend({ weeks, explain }: { weeks: Week[]; explain?: boolean }) 
     <section className={styles.trend} aria-labelledby={id}>
       <div className={styles.trendHead}>
         <h2 id={id} className="title-l">The two of you, over time</h2>
-        <Chips<What> label="Show" value={what} onChange={(v) => { setWhat(v); setAt(null) }} options={[{ id: 'closeness', label: 'Closeness' }, { id: 'energy', label: 'Energy' }]} />
+        <Choice<What> label="Show" hideLabel value={what} className={styles.what} onChange={(v) => { setWhat(v); setAt(null) }} options={[{ id: 'closeness', label: 'Closeness' }, { id: 'energy', label: 'Energy' }]} />
       </div>
       <p className={styles.readout} aria-live="polite"><span className="title-l nums">{mark(shown.value)}</span><span className="body-m quiet"> of 5, week of {day(shown.week)}</span></p>
       <div className={styles.plot}>

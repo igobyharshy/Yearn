@@ -1,21 +1,25 @@
 .browse { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); --bleed: var(--page-gutter); }
 .none { padding: 24px 4px; }
 .list { display: grid; gap: 2px; margin-inline: -12px; }
-.row { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 18px; text-decoration: none; color: var(--md-sys-color-on-surface); outline-offset: -3px; }
+.finder { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.game { width: 20px !important; height: 20px !important; margin-top: 2px; color: var(--md-sys-color-on-surface-variant); }
+.row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; padding: 12px; border-radius: 18px; text-decoration: none; color: var(--md-sys-color-on-surface); outline-offset: -3px; }
 .words { display: grid; gap: 4px; }
 .words > :last-child { color: var(--md-sys-color-on-surface-variant); }
 .snippet { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .dot { width: 10px; height: 10px; margin-top: 7px; border-radius: 5px; transition: background-color var(--spring-effects-ms) var(--spring-effects); }
 .row[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent); }
 .row[aria-current] { background: var(--md-sys-color-secondary-container); }
-.turn .dot { background: var(--them); }
-.turn .words > :last-child { color: var(--them); }
-.fresh .dot { background: var(--you); }
+.turn .dot { box-shadow: inset 0 0 0 2.5px var(--you); }
+.turn .words > :last-child { color: var(--you); }
+.fresh .dot { background: var(--them-vivid); }
 .fresh .words > :first-child { font-weight: 600; }
-.fresh .words > :last-child { color: var(--you); }
+.fresh .words > :last-child { color: var(--them); }
 .main { max-width: 720px; margin-inline: auto; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-  .browse { padding: 16px; --bleed: 16px; }
+  .browse { padding: 0 16px 16px; --bleed: 16px; gap: 4px; }
+  .finder { position: sticky; top: 0; z-index: 3; margin-inline: -16px; padding: 16px 16px 12px; background: linear-gradient(var(--md-sys-color-surface) calc(100% - 8px), transparent); }
   .list { margin-inline: -8px; }
   .filters { flex-wrap: wrap; overflow: visible; }
   .main { padding: 40px 48px 64px; }

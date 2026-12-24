@@ -6,6 +6,5 @@
 .them .initial { color: #2b0700; }
 :global([data-theme='dark']) .you .initial { color: #050f3d; }
 .empty { color: var(--md-sys-color-surface-container-highest); }
-.pair { display: inline-flex; }
+.pair { display: inline-flex; isolation: isolate; }
 .pair > :last-child { margin-left: calc(var(--size) * -0.22); mix-blend-mode: multiply; }
-:global([data-theme='dark']) .pair > :last-child { mix-blend-mode: normal; }

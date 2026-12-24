@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router'
 import Back from '~icons/material-symbols/arrow-back-rounded'
 import Repair from '~icons/material-symbols/handshake-outline-rounded'
 import Search from '~icons/material-symbols/search-rounded'
+import { haptic } from '@/lib/haptics'
 import { useFrame } from '@/lib/platform'
 import { useRepairCount } from '@/lib/repair'
 import { useSpace } from '@/lib/space'
 import { cx, IconButton, Pair } from '@/ui'
-import { Link } from 'react-aria-components'
+import { Button as Plain, Link } from 'react-aria-components'
 import { useOpenPalette } from './AppShell'
 import { prettyKeys } from './Palette'
 import styles from './Page.module.css'
@@ -31,9 +32,10 @@ export function PageName({ className, children }: { className?: string; children
  * One screen of a section. On a phone it is a top app bar over a scrolling page. On a computer it is a toolbar over
  * panes that scroll on their own.
  *
- * `back` marks a screen inside a section: it gives the phone a back arrow, and hides the navigation bar.
+ * `back` marks a screen inside a section, and gives the phone a back arrow. `fab` is the one thing people come here to add:
+ * on a phone or tablet it floats where the thumb is. On a computer put it in `actions`.
  */
-export function Page({ title, back, actions, children }: { title: string; back?: string; actions?: ReactNode; children: ReactNode }) {
+export function Page({ title, back, actions, fab, children }: { title: string; back?: string; actions?: ReactNode; fab?: { label: string; icon: ReactNode; run: () => void }; children: ReactNode }) {
   const frame = useFrame()
   const navigate = useNavigate()
   const openPalette = useOpenPalette()
@@ -54,8 +56,10 @@ export function Page({ title, back, actions, children }: { title: string; back?:
     return (
       <div className={styles.desktop}>
         <header className={styles.toolbar}>
-          {back && <IconButton label="Back" onPress={() => navigate(back, { viewTransition: true })}><Back /></IconButton>}
-          <h1 className="title-l">{title}</h1>
+          <div className={styles.name}>
+            {back && <IconButton label="Back" onPress={() => navigate(back, { viewTransition: true })}><Back /></IconButton>}
+            <h1 className="title-l">{title}</h1>
+          </div>
           <button type="button" className={styles.search} onClick={openPalette}>
             <Search /><span>Search or jump to</span><kbd>{prettyKeys('mod+k')}</kbd>
           </button>
@@ -81,16 +85,45 @@ export function Page({ title, back, actions, children }: { title: string; back?:
           )}
         </div>
       </header>
-      <main className={styles.scroll}><NameContext value={setNamed}>{children}</NameContext></main>
+      <main className={cx(styles.scroll, fab && styles.withFab)}><NameContext value={setNamed}>{children}</NameContext></main>
+      {fab && <Fab {...fab} />}
     </div>
   )
 }
 
+/** Opens wide, and folds down to its icon while you read on, so it never covers what you came for. */
+function Fab({ label, icon, run }: { label: string; icon: ReactNode; run: () => void }) {
+  const [folded, setFolded] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const scroller = button.current?.closest('[data-scroll]')
+    if (!scroller) return
+    let last = scroller.scrollTop
+    const onScroll = () => {
+      const now = scroller.scrollTop
+      if (Math.abs(now - last) < 8) return
+      setFolded(now > last && now > 24)
+      last = now
+    }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    return () => scroller.removeEventListener('scroll', onScroll)
+  }, [])
+  return (
+    <div className={styles.fabDock} data-fab>
+      <Plain ref={button} className={styles.fab} data-folded={folded || undefined} aria-label={label} onPress={run} onPressStart={() => haptic.tap()}>
+        {icon}<span className={styles.fabLabel} aria-hidden><span className="title-m">{label}</span></span>
+      </Plain>
+    </div>
+  )
+}
+
+/** Repair has no place in the phone's bar, so it keeps its name here. */
 function RepairButton() {
-  const navigate = useNavigate()
   const waiting = useRepairCount()
   return (
-    <IconButton label={waiting ? 'Repair: it is your turn' : 'Repair: sort something out'} className={waiting ? styles.dot : undefined} onPress={() => navigate('/repair', { viewTransition: true })}><Repair /></IconButton>
+    <Link href="/repair" className={styles.repair} data-waiting={waiting > 0 || undefined} aria-label={waiting ? `Repair, ${waiting} need you` : 'Repair'}>
+      <Repair /><span className="title-s">Repair</span>{waiting > 0 && <span className={styles.repairCount}>{waiting}</span>}
+    </Link>
   )
 }
 

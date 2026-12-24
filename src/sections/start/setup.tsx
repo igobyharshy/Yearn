@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { Radio, RadioGroup } from 'react-aria-components'
 import { Navigate, useNavigate } from 'react-router'
 import { SHAPE_LABELS, SHAPES, type ShapeName } from '@/design/shapes'
-import { timezone } from '@/lib/dates'
+import { calendarDay, timezone } from '@/lib/dates'
 import { haptic } from '@/lib/haptics'
 import { refreshSpace, useSpace } from '@/lib/space'
 import { must, supabase } from '@/lib/supabase'
-import { Button, Choice, Field, Person, Problem, Shape, Skeleton, Switch } from '@/ui'
+import { Button, Choice, DateField, Person, Problem, Shape, Skeleton, Switch } from '@/ui'
 import { Frame } from './Frame'
 import { pendingInvite } from './invite'
 import styles from './start.module.css'
@@ -66,7 +66,7 @@ export function Us() {
     <Frame back="/start/you" step={at('us')} title="About the two of you" intro="So the questions fit your life. You can change any of this later.">
       <Choice<Stage> label="You are" value={stage} onChange={setStage} options={[{ id: 'dating', label: 'Dating' }, { id: 'engaged', label: 'Engaged' }, { id: 'married', label: 'Married' }]} />
       <Choice<Living> label="You live" value={living} onChange={setLiving} options={[{ id: 'together', label: 'Together' }, { id: 'apart', label: 'Apart' }]} />
-      <Field label="Together since" type="date" value={since} onChange={setSince} className={styles.date} />
+      <DateField label="Together since" value={since} onChange={setSince} max={calendarDay()} optional className={styles.date} />
       {save.error && <p className={styles.error} role="alert">{save.error.message}</p>}
       <div className={styles.stack}>
         <Button size="l" wide busy={save.isPending} onPress={() => save.mutate()}>Continue</Button>

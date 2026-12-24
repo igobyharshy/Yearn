@@ -25,7 +25,7 @@ export function Shape({ shape, size, className, style, turn = 0 }: {
     progress.set(1.0001)
   }, [shape, reduced, progress])
   return (
-    <svg viewBox="0 0 100 100" width={size} height={size} className={className} style={style} aria-hidden>
+    <svg viewBox="0 0 100 100" width={size} height={size} className={className} style={{ overflow: 'visible', ...style }} aria-hidden>
       <motion.path d={d} fill="currentColor" animate={{ rotate: turn }} transition={springs.spatialSlow}
         style={{ transformOrigin: '50px 50px' }} />
     </svg>

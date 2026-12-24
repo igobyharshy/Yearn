@@ -36,12 +36,12 @@ export function PackArt({ pack, size }: { pack: Pick<Pack, 'id' | 'kind'>; size?
         <path d={mine} className={styles.artYou} transform={at(...game[1], -turn)} />
       </>}
       {pack.kind === 'quiz' && <>
-        <path d={theirs} className={styles.artThemSoft} transform={at(50, 50, 1.16, turn)} />
+        <path d={theirs} className={styles.artThem} transform={at(50, 50, 1.16, turn)} />
         <path d={mine} className={styles.artYou} transform={at(50, 50, 0.52, -turn)} />
       </>}
       {pack.kind === 'conversation' && <>
-        <path d={theirs} className={styles.artThem} transform={at(64, 56, 0.6, turn)} />
-        <path d={mine} className={styles.artYouSoft} transform={at(38, 46, 0.6, -turn)} />
+        <path d={mine} className={styles.artYou} transform={at(38, 46, 0.6, -turn)} />
+        <path d={theirs} className={styles.artOver} transform={at(64, 56, 0.6, turn)} />
       </>}
       {pack.kind === 'journey' && <>
         <path d={`M${flip > 0 ? 14 : 86} 84 C 50 92, 50 12, ${flip > 0 ? 86 : 14} 18`} className={styles.artPath} />

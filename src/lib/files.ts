@@ -1,26 +1,33 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
 import { supabase, toYearnError, YearnError } from './supabase'
 
 /**
  * Photos and voice notes. A file is named, kept on this device and shown straight away; the outbox uploads it with the
  * thing it belongs to. Paths are `<couple>/<author>/<file>`, which is what the storage rules check.
+ *
+ * `files` holds what still has to be sent. `seen` holds what this device has shown before, so photos open at once and
+ * without a connection. It keeps the newest, and nothing from a couple that has ended.
  */
 const DB = 'yearn.files'
-const STORE = 'files'
-interface Kept { bytes: ArrayBuffer; type: string }
+type Store = 'files' | 'seen'
+interface Kept { bytes: ArrayBuffer; type: string; at?: number }
+const ROOM = 80 * 1024 * 1024
 
-async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function run<T>(name: Store, mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DB, 1)
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE)
+    const request = indexedDB.open(DB, 2)
+    request.onupgradeneeded = () => {
+      for (const store of ['files', 'seen']) if (!request.result.objectStoreNames.contains(store)) request.result.createObjectStore(store)
+    }
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
   })
+  // Another window with a newer version of the app must not be kept waiting by this one.
+  db.onversionchange = () => db.close()
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(STORE, mode)
-      const request = work(tx.objectStore(STORE))
+      const tx = db.transaction(name, mode)
+      const request = work(tx.objectStore(name))
       tx.oncomplete = () => resolve(request.result)
       tx.onerror = tx.onabort = () => reject(tx.error)
     })
@@ -28,6 +35,9 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
     db.close()
   }
 }
+
+const find = (name: Store, path: string) => run(name, 'readonly', (s) => s.get(path)).catch(() => undefined) as Promise<Kept | undefined>
+const drop = (name: Store, path: string) => run(name, 'readwrite', (s) => s.delete(path)).then(() => undefined, () => undefined)
 
 /** Shown from memory while this window is open, so a photo you just added does not blink when it has been uploaded. */
 const urls = new Map<string, string>()
@@ -42,7 +52,7 @@ export async function keepFile(blob: Blob, coupleId: string, userId: string): Pr
   const path = `${coupleId}/${userId}/${crypto.randomUUID()}.${ENDINGS[type]}`
   // Stored as plain bytes, because some browsers lose a Blob that is stored as it is.
   const kept: Kept = { bytes: await blob.arrayBuffer(), type }
-  await run('readwrite', (s) => s.put(kept, path)).catch(() => {
+  await run('files', 'readwrite', (s) => s.put(kept, path)).catch(() => {
     throw new YearnError('There is no room left on this device for that file.', 'no_room')
   })
   urls.set(path, URL.createObjectURL(blob))
@@ -51,7 +61,7 @@ export async function keepFile(blob: Blob, coupleId: string, userId: string): Pr
 
 /** Uploads a kept file. Safe to repeat: one that is already there is left alone. */
 export async function sendFile(path: string): Promise<void> {
-  const kept = (await run('readonly', (s) => s.get(path)).catch(() => undefined)) as Kept | undefined
+  const kept = await find('files', path)
   if (!kept) return // already uploaded by an earlier try, or never on this device
   const { error } = await supabase.storage.from('media').upload(path, new Blob([kept.bytes], { type: kept.type }), { contentType: kept.type, cacheControl: '31536000' })
   if (error && !/exists|duplicate/i.test(error.message)) {
@@ -63,7 +73,18 @@ export async function sendFile(path: string): Promise<void> {
   }
 }
 
-export const forgetFile = (path: string) => run('readwrite', (s) => s.delete(path)).then(() => undefined, () => undefined)
+/** A file that was picked and then not used. */
+export async function forgetFile(path: string) {
+  release(path)
+  await Promise.all([drop('files', path), drop('seen', path)])
+}
+
+/** It has arrived, so it no longer has to be sent. This device goes on showing its own copy. */
+export async function fileSent(path: string) {
+  const kept = await find('files', path)
+  if (kept) await see(path, kept.bytes, kept.type)
+  await drop('files', path)
+}
 
 /** Takes a file off this device and off the server. The database decides whether you may. */
 export async function removeFile(path: string) {
@@ -72,46 +93,69 @@ export async function removeFile(path: string) {
   if (error) throw toYearnError(error)
 }
 
-export async function forgetAllFiles() {
-  urls.forEach((url) => URL.revokeObjectURL(url))
-  urls.clear()
-  await run('readwrite', (s) => s.clear()).catch(() => undefined)
+function release(path: string) {
+  const url = urls.get(path)
+  if (url) URL.revokeObjectURL(url)
+  urls.delete(path)
 }
 
-/** An address for a photo or voice note, from this device if it is still here, otherwise a link that lasts an hour. */
+export async function forgetAllFiles() {
+  for (const path of urls.keys()) release(path)
+  await Promise.all((['files', 'seen'] as const).map((name) => run(name, 'readwrite', (s) => s.clear()).catch(() => undefined)))
+}
+
+const see = (path: string, bytes: ArrayBuffer, type: string) =>
+  run('seen', 'readwrite', (s) => s.put({ bytes, type, at: Date.now() } satisfies Kept, path)).then(() => undefined, () => undefined)
+
+/**
+ * Drops what this device should no longer hold: everything from another couple, what one of you has deleted since, and
+ * the oldest when there is too much.
+ */
+export async function tidyFiles(coupleId: string | null) {
+  const mine = (path: string) => !!coupleId && path.startsWith(`${coupleId}/`)
+  for (const path of urls.keys()) if (!mine(path)) release(path)
+  const [unsent, paths] = await Promise.all((['files', 'seen'] as const).map((name) => run(name, 'readonly', (s) => s.getAllKeys()).catch(() => []))) as [string[], string[]]
+  await Promise.all([...unsent.filter((p) => !mine(p)).map((p) => drop('files', p)), ...paths.filter((p) => !mine(p)).map((p) => drop('seen', p))])
+  const kept = new Set(paths.filter(mine))
+  for (const folder of new Set([...kept].map((p) => p.slice(0, p.lastIndexOf('/'))))) {
+    const { data } = await supabase.storage.from('media').list(folder, { limit: 1000 })
+    if (!data?.length || data.length === 1000) continue // no connection, or too many to be sure
+    const there = new Set(data.map((f) => `${folder}/${f.name}`))
+    for (const p of kept) if (p.startsWith(`${folder}/`) && !there.has(p)) { kept.delete(p); await drop('seen', p) }
+  }
+  const sizes = await Promise.all([...kept].map(async (path) => { const k = await find('seen', path); return { path, at: k?.at ?? 0, size: k?.bytes.byteLength ?? 0 } }))
+  let room = ROOM
+  for (const f of sizes.sort((a, b) => b.at - a.at)) if ((room -= f.size) < 0) await drop('seen', f.path)
+}
+
+async function load(path: string): Promise<string> {
+  const known = urls.get(path)
+  if (known) return known
+  let kept = await find('files', path) ?? await find('seen', path)
+  if (!kept) {
+    const { data, error } = await supabase.storage.from('media').download(path)
+    if (error) throw toYearnError(error)
+    kept = { bytes: await data.arrayBuffer(), type: data.type }
+    void see(path, kept.bytes, kept.type)
+  }
+  const url = urls.get(path) ?? URL.createObjectURL(new Blob([kept.bytes], { type: kept.type }))
+  urls.set(path, url)
+  return url
+}
+
+/** An address for a photo or voice note: from this device if it has been here before, otherwise it is fetched once and kept. */
 export function useFile(path: string | null | undefined) {
-  const [local, setLocal] = useState<string | null>(() => (path && urls.get(path)) || null)
-  const [looked, setLooked] = useState(!!local)
-  useEffect(() => {
-    let gone = false
-    const known = path ? urls.get(path) : undefined
-    setLocal(known ?? null)
-    setLooked(!!known || !path)
-    if (!path || known) return
-    void run('readonly', (s) => s.get(path)).catch(() => undefined).then((kept) => {
-      if (gone) return
-      const k = kept as Kept | undefined
-      if (k) {
-        const url = URL.createObjectURL(new Blob([k.bytes], { type: k.type }))
-        urls.set(path, url)
-        setLocal(url)
-      }
-      setLooked(true)
-    })
-    return () => { gone = true }
-  }, [path])
-  const signed = useQuery({
+  const query = useQuery({
     queryKey: ['file', path?.split('/')[0], path],
-    queryFn: async () => {
-      const { data, error } = await supabase.storage.from('media').createSignedUrl(path!, 3600)
-      if (error) throw toYearnError(error)
-      return data.signedUrl
-    },
-    enabled: !!path && looked && !local,
-    staleTime: 50 * 60_000,
-    gcTime: 55 * 60_000,
+    queryFn: () => load(path!),
+    enabled: !!path,
+    initialData: () => (path && urls.get(path)) || undefined,
+    networkMode: 'always', // it may be on this device
+    staleTime: Infinity,
+    gcTime: 0, // the address is kept above, and must not outlive it
+    refetchOnReconnect: (q) => q.state.data === undefined,
   })
-  return { url: local ?? signed.data ?? null, error: signed.error, isPending: !!path && !local && signed.isPending && signed.fetchStatus !== 'paused', refetch: signed.refetch }
+  return { url: query.data ?? null, error: query.error, refetch: query.refetch }
 }
 
 /**

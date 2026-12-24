@@ -43,7 +43,7 @@ export function AppShell() {
   useShortcuts()
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--snack-bottom', frame === 'phone' && !inner ? '92px' : '24px')
+    document.documentElement.style.setProperty('--snack-base', frame === 'phone' && !inner ? '92px' : '24px')
   }, [frame, inner])
 
   return (
@@ -115,7 +115,7 @@ function Rail() {
 }
 
 function Sidebar() {
-  const { me, partner, couple } = useSpace()
+  const { me, partner } = useSpace()
   const [closed, setClosed] = useState(() => localStorage.getItem('yearn.sidebar') === 'closed')
   const toggle = useMemo(() => () => setClosed((v) => { localStorage.setItem('yearn.sidebar', v ? 'open' : 'closed'); return !v }), [])
   useCommands(useMemo(() => [{ id: 'sidebar', label: 'Sidebar', about: 'Show or hide the labels', keys: 'mod+b', run: toggle }], [toggle]))
@@ -126,7 +126,7 @@ function Sidebar() {
       </div>
       <div className={styles.names}>
         <Pair me={me} partner={partner} size={closed ? 26 : 36} />
-        {!closed && <span className="title-s">{partner ? `${me.display_name} & ${partner.display_name}` : couple ? `${me.display_name}, on your own for now` : me.display_name}</span>}
+        {!closed && <div><p className="title-s">{partner ? `${me.display_name} & ${partner.display_name}` : me.display_name}</p>{!partner && <Link href="/pair" className="body-m">Invite your partner</Link>}</div>}
       </div>
       <ul className={styles.items}>
         {sections.map((s) => <SideItem key={s.path} s={s} closed={closed} />)}

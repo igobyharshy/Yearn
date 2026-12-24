@@ -11,9 +11,9 @@ const them = Hct.fromInt(argbFromHex('#F4663A'))
 
 // Dark theme uses softer hues: at full strength its containers glow.
 const palettes = (isDark) => ({
-  primaryPalette: TonalPalette.fromHueAndChroma(you.hue, isDark ? 46 : 76),
-  secondaryPalette: TonalPalette.fromHueAndChroma(you.hue, 13),
-  tertiaryPalette: TonalPalette.fromHueAndChroma(them.hue, isDark ? 40 : 68),
+  primaryPalette: TonalPalette.fromHueAndChroma(you.hue, isDark ? 54 : 76),
+  secondaryPalette: TonalPalette.fromHueAndChroma(you.hue, isDark ? 26 : 20),
+  tertiaryPalette: TonalPalette.fromHueAndChroma(them.hue, isDark ? 50 : 68),
   neutralPalette: TonalPalette.fromHueAndChroma(you.hue, 5),
   neutralVariantPalette: TonalPalette.fromHueAndChroma(you.hue, 10),
   // Crimson, moved away from ember so a problem never looks like your partner.

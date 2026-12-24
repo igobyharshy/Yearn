@@ -1,4 +1,6 @@
 .frame { display: block; position: relative; padding: 0; border: 0; overflow: hidden; border-radius: 20px; background: color-mix(in srgb, currentColor 10%, transparent); min-height: 120px; }
+.frame[data-loading]::before { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, currentColor 8%, transparent); animation: waiting 1.4s ease-in-out infinite alternate; }
+@keyframes waiting { to { opacity: 0.3; } }
 .press { cursor: zoom-in; }
 .image { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--spring-effects-slow-ms) var(--spring-effects-slow); }
 .image[data-loaded] { opacity: 1; }

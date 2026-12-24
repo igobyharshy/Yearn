@@ -1,11 +1,18 @@
-import { type KeyboardEvent, useMemo, useRef, useState } from 'react'
+import { type DragEvent, type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from 'react'
+import { Button as Plain, Dialog, DialogTrigger, Popover } from 'react-aria-components'
+import AddDate from '~icons/material-symbols/calendar-add-on-outline-rounded'
+import AddTask from '~icons/material-symbols/add-task-rounded'
+import Delete from '~icons/material-symbols/delete-outline-rounded'
+import Edit from '~icons/material-symbols/edit-outline-rounded'
 import Next from '~icons/material-symbols/chevron-right-rounded'
 import Previous from '~icons/material-symbols/chevron-left-rounded'
 import { fromIsoDate, isoDate, today } from '@/lib/dates'
-import { type Dated, type Interval, type Task, useBusy, useDates, useTasks } from '@/lib/plans'
+import type { ShapeName } from '@/design/shapes'
+import { type Dated, type Interval, movedTo, type Task, useBusy, useDates, useTasks } from '@/lib/plans'
 import { useSpace } from '@/lib/space'
-import { Button, Chips, cx, IconButton } from '@/ui'
-import type { EventDraft } from './dialogs'
+import { Button, Choice, ContextMenu, cx, IconButton, Shape, snack } from '@/ui'
+import type { EventDraft, TaskDraft } from './dialogs'
+import { DRAG_EVENT, DRAG_TASK } from './drag'
 import { titleOf } from './words'
 import styles from './plans.module.css'
 
@@ -20,21 +27,23 @@ const plus = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.g
 const weekStart = (d: Date) => plus(d, -((d.getDay() - FIRST + 7) % 7))
 const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 
-export function CalendarView({ onOpen, onTask }: { onOpen: (e: EventDraft) => void; onTask: (t: Task) => void }) {
+export function CalendarView({ onOpen, onTask }: { onOpen: (e: EventDraft) => void; onTask: (t: TaskDraft) => void }) {
   const [view, setView] = useState<'month' | 'week'>(() => (localStorage.getItem('yearn.calendar') === 'week' ? 'week' : 'month'))
   const [cursor, setCursor] = useState(() => fromIsoDate(today()))
   const move = (by: number) => setCursor((c) => (view === 'month' ? new Date(c.getFullYear(), c.getMonth() + by, 1) : plus(c, by * 7)))
   const start = view === 'month' ? weekStart(new Date(cursor.getFullYear(), cursor.getMonth(), 1)) : weekStart(cursor)
   const label = view === 'month' ? cursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
     : new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' }).formatRange(start, plus(start, 6))
+  const now = fromIsoDate(today())
+  const here = view === 'month' ? cursor.getMonth() === now.getMonth() && cursor.getFullYear() === now.getFullYear() : start <= now && now < plus(start, 7)
   return (
     <div className={styles.calendar}>
       <header className={styles.calendarHead}>
         <h2 className="title-l" aria-live="polite">{label}</h2>
         <IconButton label={`Previous ${view}`} onPress={() => move(-1)}><Previous /></IconButton>
         <IconButton label={`Next ${view}`} onPress={() => move(1)}><Next /></IconButton>
-        <Button look="text" size="s" onPress={() => setCursor(fromIsoDate(today()))}>Today</Button>
-        <Chips label="View" value={view} onChange={(v) => { setView(v); localStorage.setItem('yearn.calendar', v) }} options={[{ id: 'month', label: 'Month' }, { id: 'week', label: 'Week' }]} className={styles.viewPick} />
+        {!here && <Button look="text" size="s" onPress={() => setCursor(fromIsoDate(today()))}>Today</Button>}
+        <Choice label="View" hideLabel value={view} onChange={(v) => { setView(v); localStorage.setItem('yearn.calendar', v) }} options={[{ id: 'month', label: 'Month' }, { id: 'week', label: 'Week' }]} className={styles.viewPick} />
       </header>
       {view === 'month' ? <Month start={start} month={cursor.getMonth()} onOpen={onOpen} onTask={onTask} /> : <Week start={start} onOpen={onOpen} />}
     </div>
@@ -43,9 +52,46 @@ export function CalendarView({ onOpen, onTask }: { onOpen: (e: EventDraft) => vo
 
 const weekdays = (start: Date, style: 'short' | 'long' = 'short') => Array.from({ length: 7 }, (_, i) => plus(start, i).toLocaleDateString(undefined, { weekday: style }))
 
-function Month({ start, month, onOpen, onTask }: { start: Date; month: number; onOpen: (e: EventDraft) => void; onTask: (t: Task) => void }) {
+/** Drop a to-do or a date on a day to move it there. Everything it does can also be done in the dialog of the thing. */
+function useDrop() {
+  const dates = useDates()
+  const tasks = useTasks()
+  const [over, setOver] = useState<string | null>(null)
+  const drop = (e: DragEvent, day: string) => {
+    e.preventDefault()
+    setOver(null)
+    const said = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' }).format(fromIsoDate(day))
+    const task = tasks.items.find((t) => t.id === e.dataTransfer.getData(DRAG_TASK))
+    if (task && task.due_on !== day) {
+      tasks.change(task.id, { due_on: day })
+      snack(`Due ${said}.`, { label: 'Undo', run: () => tasks.change(task.id, { due_on: task.due_on }) })
+    }
+    const event = dates.items.find((x) => x.id === e.dataTransfer.getData(DRAG_EVENT))
+    if (event) {
+      const before = { on_date: event.on_date, starts_at: event.starts_at, ends_at: event.ends_at }
+      const after = movedTo(event, day)
+      if (after.on_date === before.on_date && (!after.starts_at || Date.parse(after.starts_at) === Date.parse(before.starts_at!))) return
+      dates.change(event.id, after)
+      snack(`Moved to ${said}.`, { label: 'Undo', run: () => dates.change(event.id, before) })
+    }
+  }
+  return (day: string) => ({
+    'data-over': over === day || undefined,
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.some((t) => t === DRAG_TASK || t === DRAG_EVENT)) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'move'
+      if (over !== day) setOver(day)
+    },
+    onDragLeave: (e: DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null) },
+    onDrop: (e: DragEvent) => drop(e, day),
+  })
+}
+
+function Month({ start, month, onOpen, onTask }: { start: Date; month: number; onOpen: (e: EventDraft) => void; onTask: (t: TaskDraft) => void }) {
   const { between } = useDates()
   const { items: tasks } = useTasks()
+  const dropOn = useDrop()
   const grid = useRef<HTMLDivElement>(null)
   // Five weeks when that is enough, so the days are as tall as they can be.
   const weeks = plus(start, 35).getMonth() === month ? 6 : 5
@@ -73,16 +119,22 @@ function Month({ start, month, onOpen, onTask }: { start: Date; month: number; o
           const iso = isoDate(d)
           const dates = byDay.get(iso) ?? []
           const todos = due.get(iso) ?? []
-          const total = dates.length + todos.length
+          const all = [...dates.map((x) => <EventPill key={x.key} d={x} onOpen={onOpen} />), ...todos.map((t) => <TaskPill key={t.id} task={t} onOpen={onTask} />)]
+          const total = all.length
+          const said = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
           return (
-            <div key={iso} data-day={iso} className={cx(styles.day, d.getMonth() !== month && styles.outside, iso === now && styles.today)}
+            <ContextMenu key={iso} label={said} actions={[
+              { id: 'date', label: 'New date', icon: <AddDate />, run: () => onOpen({ date: iso }) },
+              { id: 'task', label: 'New to-do', icon: <AddTask />, run: () => onTask({ due_on: iso }) },
+            ]}>
+            <div data-day={iso} className={cx(styles.day, total > 2 && styles.dense, d.getMonth() !== month && styles.outside, iso === now && styles.today)} {...dropOn(iso)}
               onDoubleClick={(e) => e.target === e.currentTarget && onOpen({ date: iso })}>
               <button type="button" data-number tabIndex={iso === focusable ? 0 : -1} className={styles.dayNumber} onClick={() => onOpen({ date: iso })}
-                aria-label={`${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${total ? `, ${total} ${total === 1 ? 'thing' : 'things'}` : ''}. Add a date`}>{d.getDate()}</button>
-              {dates.slice(0, total > 3 ? 2 : 3).map((x) => <EventPill key={x.key} d={x} onOpen={onOpen} />)}
-              {todos.slice(0, Math.max(0, (total > 3 ? 2 : 3) - dates.length)).map((t) => <button type="button" key={t.id} className={cx(styles.pill, styles.pillTask)} onClick={() => onTask(t)}>{t.title}</button>)}
-              {total > 3 && <span className={cx('label-m quiet', styles.more)}>{total - 2} more</span>}
+                aria-label={`${said}${total ? `, ${total} ${total === 1 ? 'thing' : 'things'}` : ''}. Add a date`}>{d.getDate()}</button>
+              {total > 3 ? all.slice(0, 2) : all}
+              {total > 3 && <Rest day={said} count={total - 2}>{all}</Rest>}
             </div>
+            </ContextMenu>
           )
         })}
       </div>
@@ -90,17 +142,66 @@ function Month({ start, month, onOpen, onTask }: { start: Date; month: number; o
   )
 }
 
-function EventPill({ d, onOpen }: { d: Dated; onOpen: (e: EventDraft) => void }) {
+/** What did not fit on the day. */
+function Rest({ day, count, children }: { day: string; count: number; children: ReactNode }) {
   return (
-    <button type="button" className={styles.pill} data-kind={d.kind} disabled={!d.event} onClick={() => d.event && onOpen({ event: d.event })}>
-      {titleOf(d)}{d.start && <span className="nums"> {time(d.start)}</span>}
+    <DialogTrigger>
+      <Plain className={cx('label-m quiet', styles.more!)}>{count} more</Plain>
+      <Popover className={styles.rest!} placement="bottom" offset={4}>
+        <Dialog className={styles.restList!} aria-label={day}>{({ close }) => <><h3 className="title-m">{day}</h3><div onClick={close}>{children}</div></>}</Dialog>
+      </Popover>
+    </DialogTrigger>
+  )
+}
+
+/** Deleting from a menu is undone with one press, so it does not ask first. */
+export function useEventMenu(onOpen: (e: EventDraft) => void) {
+  const { restore, remove } = useDates()
+  return (d: Dated) => d.event ? [
+    { id: 'edit', label: 'Edit', icon: <Edit />, run: () => onOpen({ event: d.event }) },
+    { id: 'delete', label: 'Delete', icon: <Delete />, danger: true, run: () => {
+      remove(d.event!.id)
+      snack('Date deleted.', { label: 'Undo', run: () => restore(d.event!) })
+    } },
+  ] : []
+}
+
+function EventPill({ d, onOpen }: { d: Dated; onOpen: (e: EventDraft) => void }) {
+  const menu = useEventMenu(onOpen)
+  return (
+    <ContextMenu label={titleOf(d)} actions={menu(d)}>
+      <button type="button" className={styles.pill} data-kind={d.kind} disabled={!d.event} onClick={() => d.event && onOpen({ event: d.event })}
+        draggable={!!d.event && !d.yearly} onDragStart={(e) => { e.dataTransfer.setData(DRAG_EVENT, d.event!.id); e.dataTransfer.effectAllowed = 'move' }}>
+        {titleOf(d)}{d.start && <span className="nums"> {time(d.start)}</span>}
+      </button>
+    </ContextMenu>
+  )
+}
+
+/** A to-do on the day it is due, with the shape of whoever it belongs to. */
+function TaskPill({ task: t, onOpen }: { task: Task; onOpen: (t: TaskDraft) => void }) {
+  const { me, partner } = useSpace()
+  const mine = t.owner_id === me.id
+  return (
+    <button type="button" className={cx(styles.pill, styles.pillTask)} onClick={() => onOpen(t)}
+      draggable onDragStart={(e) => { e.dataTransfer.setData(DRAG_TASK, t.id); e.dataTransfer.effectAllowed = 'move' }}>
+      {t.owner_id && <span className={cx(styles.owner, mine ? styles.ownerYou : styles.ownerThem)}><Shape shape={((mine ? me : partner)?.shape as ShapeName) ?? 'circle'} size={12} /><span className="visually-hidden">{mine ? 'Yours: ' : `${partner?.display_name}: `}</span></span>}
+      {t.title}
     </button>
   )
 }
 
-const OPEN = 7
-const HOURS = 17 // 7:00 to midnight
+const HOURS = 24
 const HOUR = 48
+
+const endOf = (x: Dated) => (x.end ?? new Date(x.start!.getTime() + 3_600_000)).getTime()
+/** Things at the same time stand side by side instead of on top of each other. */
+function lane(x: Dated, day: Dated[]): { left: string; right: string } | undefined {
+  const together = day.filter((y) => y.start!.getTime() < endOf(x) && endOf(y) > x.start!.getTime())
+  if (together.length < 2) return undefined
+  const at = together.indexOf(x)
+  return { left: `calc(${(at / together.length) * 100}% + 3px)`, right: `calc(${((together.length - at - 1) / together.length) * 100}% + 3px)` }
+}
 
 function Week({ start, onOpen }: { start: Date; onOpen: (e: EventDraft) => void }) {
   const { me, partner } = useSpace()
@@ -112,11 +213,13 @@ function Week({ start, onOpen }: { start: Date; onOpen: (e: EventDraft) => void 
   const all = useMemo(() => between(from, to), [between, from, to])
   const now = new Date()
   const place = (iv: Interval, day: Date) => {
-    const open = new Date(day.getFullYear(), day.getMonth(), day.getDate(), OPEN).getTime()
+    const open = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime()
     const a = Math.max(0, (iv.start.getTime() - open) / 3_600_000)
     const b = Math.min(HOURS, (iv.end.getTime() - open) / 3_600_000)
     return b > a ? { top: a * HOUR, height: Math.max(20, (b - a) * HOUR) } : null
   }
+  const dropOn = useDrop()
+  const menu = useEventMenu(onOpen)
   const hasBusy = busy.mine.length > 0 || busy.theirs.length > 0
   return (
     <div className={styles.week}>
@@ -133,23 +236,31 @@ function Week({ start, onOpen }: { start: Date; onOpen: (e: EventDraft) => void 
           )
         })}
       </div>
-      <div className={styles.hours} ref={(el) => { if (el && !el.dataset.placed) { el.dataset.placed = '1'; el.scrollTop = 10 * HOUR } }}>
-        <div className={styles.hourLabels} aria-hidden>{Array.from({ length: HOURS }, (_, h) => <span key={h} className="label-m quiet nums" style={{ height: HOUR }}>{h > 0 && new Date(2026, 0, 1, OPEN + h).toLocaleTimeString(undefined, { hour: 'numeric' })}</span>)}</div>
+      <div className={styles.hours} ref={(el) => { if (el && !el.dataset.placed) { el.dataset.placed = '1'; el.scrollTop = 11 * HOUR } }}>
+        <div className={styles.hourLabels} aria-hidden>{Array.from({ length: HOURS }, (_, h) => <span key={h} className="label-m quiet nums" style={{ height: HOUR }}>{h > 0 && new Date(2026, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })}</span>)}</div>
         {days.map((d) => {
           const iso = isoDate(d)
+          const timed = all.filter((x) => x.date === iso && x.start)
           return (
-            <div key={iso} className={styles.column} style={{ height: HOURS * HOUR, backgroundSize: `100% ${HOUR}px` }}
+            <div key={iso} className={styles.column} {...dropOn(iso)} style={{ height: HOURS * HOUR, backgroundSize: `100% ${HOUR}px` }}
               onDoubleClick={(e) => {
                 const y = e.clientY - e.currentTarget.getBoundingClientRect().top
                 const half = Math.floor((y / HOUR) * 2) / 2
-                const s = new Date(d.getFullYear(), d.getMonth(), d.getDate(), OPEN + Math.floor(half), (half % 1) * 60)
+                const s = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(half), (half % 1) * 60)
                 onOpen({ start: s, end: new Date(s.getTime() + 2 * 3_600_000) })
               }}>
               {(['mine', 'theirs'] as const).map((side) => busy[side].map((b, i) => { const p = place(b, d); return p && <i key={`${side}${i}`} className={styles.busy} data-side={side} style={p} /> }))}
-              {iso === today() && <i className={styles.nowLine} style={{ top: Math.max(0, (now.getHours() + now.getMinutes() / 60 - OPEN) * HOUR) }} />}
-              {all.filter((x) => x.date === iso && x.start).map((x) => {
+              {iso === today() && <i className={styles.nowLine} style={{ top: Math.max(0, (now.getHours() + now.getMinutes() / 60) * HOUR) }} />}
+              {timed.map((x) => {
                 const p = place({ start: x.start!, end: x.end ?? new Date(x.start!.getTime() + 3_600_000) }, d)
-                return p && <button key={x.key} type="button" className={styles.block} style={p} onClick={() => onOpen({ event: x.event })}><span className="title-s">{x.title}</span><span className="body-s nums">{time(x.start!)}{x.place && `, ${x.place}`}</span></button>
+                return p && (
+                  <ContextMenu key={x.key} label={x.title} actions={menu(x)}>
+                    <button type="button" className={styles.block} style={{ ...p, ...lane(x, timed) }} onClick={() => onOpen({ event: x.event })}
+                      draggable onDragStart={(e) => { e.dataTransfer.setData(DRAG_EVENT, x.event!.id); e.dataTransfer.effectAllowed = 'move' }}>
+                      <span className="title-s">{x.title}</span><span className="body-s nums">{time(x.start!)}{x.place && `, ${x.place}`}</span>
+                    </button>
+                  </ContextMenu>
+                )
               })}
             </div>
           )

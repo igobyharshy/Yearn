@@ -55,8 +55,13 @@
 
 .card { display: grid; gap: 10px; padding: 20px 24px 24px; border-radius: 28px; background: var(--md-sys-color-surface); }
 .checkin { width: 100%; display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr); max-width: 680px; margin-inline: auto; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .checkin { max-width: 800px; }
+  .scales { grid-template-columns: 1fr 1fr; gap: 32px; }
+}
 .checkinHead { display: grid; gap: 8px; }
-.checkinForm { display: grid; gap: 28px; }
+.checkinForm, .scales { display: grid; gap: 28px; }
+.what { min-width: 200px; }
 .scale { display: grid; gap: 12px; }
 .scaleHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
 .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }

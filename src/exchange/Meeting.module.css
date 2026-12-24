@@ -9,4 +9,3 @@
 .you[data-on] path { fill: var(--you-vivid); stroke: transparent; }
 .them[data-on] path { fill: var(--them-vivid); stroke: transparent; }
 .them { mix-blend-mode: multiply; }
-:global([data-theme='dark']) .them { mix-blend-mode: screen; }

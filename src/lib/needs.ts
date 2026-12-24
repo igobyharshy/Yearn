@@ -13,6 +13,14 @@ interface From {
   checkin: { mine: boolean; theirs: boolean } | null
 }
 
+/** One line however many there are, and never what they are about: Today is the screen other people see over your shoulder. */
+function repairNeed([first, ...more]: Repair[]): Need[] {
+  if (!first) return []
+  if (more.length) return [{ id: 'repair', kind: 'repair', title: 'Repair', note: `${more.length + 1} waiting for you`, href: '/repair' }]
+  const note = { settled: 'Time to look back', writing: 'Write your side', listening: 'Read, and say it back', agreeing: 'Agree on one step', closed: '' }[first.status]
+  return [{ id: first.id, kind: 'repair', title: 'Repair', note, href: `/repair/${first.id}` }]
+}
+
 /**
  * Everything waiting for you, most tender first. It only collects: whose turn it is was decided by the database, and a
  * day by whoever set it.
@@ -20,10 +28,7 @@ interface From {
 export function needs({ day, name, repairs, talks, tasks, checkin }: From): Need[] {
   const weekend = [5, 6, 0].includes(fromIsoDate(day).getDay())
   return [
-    ...repairs.filter((r) => r.turn === 'me').map((r): Need => ({
-      id: r.id, kind: 'repair', title: r.title, href: `/repair/${r.id}`,
-      note: r.status === 'settled' ? 'Time to look back' : r.status === 'writing' ? 'Write your side' : r.status === 'listening' ? 'Read, and say it back' : 'Agree on one step',
-    })),
+    ...repairNeed(repairs.filter((r) => r.turn === 'me')),
     ...(checkin && !checkin.mine && (checkin.theirs || weekend)
       ? [{ id: 'checkin', kind: 'checkin', title: 'How was your week?', note: checkin.theirs ? `${name} has checked in` : 'Weekly check-in', href: '/us/check-in' } satisfies Need] : []),
     ...talks.filter(needsYou).map((c): Need => ({
