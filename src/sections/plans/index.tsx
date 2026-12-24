@@ -48,7 +48,9 @@ function Plans({ tab }: { tab: Tab }) {
     if (s?.event) { setEvent(s.event); void navigate('.', { replace: true, state: null }) }
   }, [state, navigate])
   // Calendars are read again in the background when you come here and they are more than a few hours old.
-  useEffect(() => { void readCalendars().catch(() => undefined) }, [])
+  const calendars = useCalendarsConnected().data
+  const connected = !!calendars && calendars.mine + calendars.theirs > 0
+  useEffect(() => { if (connected) void readCalendars().catch(() => undefined) }, [connected])
   useCommands(useMemo<Command[]>(() => [
     { id: 'new-task', label: 'New to-do', keys: 'n', run: () => setTask({}) },
     { id: 'new-date', label: 'New date', keys: 'd', run: () => setEvent({}) },

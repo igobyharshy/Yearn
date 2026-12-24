@@ -5,7 +5,7 @@ A shared space for two people: one question a day, conversations that show whose
 - Live site: https://yearn-couples.vercel.app
 - What it does and why: [PRODUCT.md](PRODUCT.md), [docs/USER-FLOWS.md](docs/USER-FLOWS.md)
 - How it looks and moves: [DESIGN.md](DESIGN.md)
-- Who builds what next: [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md)
+- What is built and what is next: [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md)
 - Running, releasing and the known limits: [docs/OPERATIONS.md](docs/OPERATIONS.md)
 
 ## Run it

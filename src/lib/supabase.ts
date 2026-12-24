@@ -4,6 +4,8 @@ import type { Database } from './database.types'
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_KEY, {
   auth: { storageKey: 'yearn.auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  // Queries and the outbox decide when to try again. Doing it here as well would hide a lost connection for half a minute.
+  db: { retry: false },
 })
 
 export type Tables = Database['public']['Tables']

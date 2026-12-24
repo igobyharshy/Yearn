@@ -69,8 +69,8 @@ export function RepairView({ repair }: { repair: Repair }) {
           <Button look="text" size="s" onPress={() => retry(detail.refused!.id)}>Try again</Button><Button look="text" size="s" onPress={() => discardJob(detail.refused!.id)}>Discard</Button></div>
       )}
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={`${repair.status}${paused}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-          transition={{ y: springs.spatialSlow, opacity: springs.effectsSlow }}>{body}</motion.div>
+        <motion.div key={`${repair.status}${paused}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: springs.effectsFast }}
+          transition={{ y: springs.spatialSlow, opacity: springs.effects }}>{body}</motion.div>
       </AnimatePresence>
       {repair.status !== 'writing' && mine && detail.theirs && repair.status !== 'listening' && <BothSides mine={mine} theirs={detail.theirs} them={them} />}
 

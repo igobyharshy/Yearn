@@ -1,4 +1,4 @@
-import { defaultShouldDehydrateQuery, type Query, QueryClient } from '@tanstack/react-query'
+import { defaultShouldDehydrateQuery, onlineManager, type Query, QueryClient } from '@tanstack/react-query'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import { forgetAllFiles } from './files'
 import { OFFLINE, YearnError } from './supabase'
@@ -9,13 +9,17 @@ import { OFFLINE, YearnError } from './supabase'
  */
 export type Area = 'couple' | 'talk' | 'repair' | 'plans' | 'us'
 
+// It starts out assuming a connection, and an app opened in a tunnel has none.
+onlineManager.setOnline(navigator.onLine)
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
       gcTime: 7 * 24 * 3600_000,
       networkMode: 'offlineFirst',
-      retry: (count, error) => count < 3 && (!(error instanceof YearnError) || error.temporary),
+      // Without a connection there is nothing to wait for: say so at once, and ask again when it is back.
+      retry: (count, error) => navigator.onLine && count < 3 && (!(error instanceof YearnError) || error.temporary),
     },
     mutations: { networkMode: 'always' },
   },

@@ -20,10 +20,11 @@ export function Empty({ title, children, action, shape = 'pebble' }: { title: st
 /** It did not load. Says why, and offers another try. */
 export function Problem({ error, retry }: { error: unknown; retry?: () => void }) {
   const e = toYearnError(error)
+  const offline = e.code === 'offline'
   return (
     <div className={styles.state} role="alert">
-      <h2 className="title-l">{e.code === 'offline' ? 'You are offline' : 'This did not load'}</h2>
-      <p className="body-l quiet measure">{e.message}</p>
+      <h2 className="title-l">{offline ? 'You are offline' : 'This did not load'}</h2>
+      <p className="body-l quiet measure">{offline ? 'This has not been opened on this device before, so it needs a connection.' : e.message}</p>
       {retry && <Button look="tonal" onPress={retry}>Try again</Button>}
     </div>
   )

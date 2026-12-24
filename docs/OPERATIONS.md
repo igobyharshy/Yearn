@@ -20,6 +20,14 @@ The Supabase address and publishable key in `src/lib/config.ts` are public by de
 5. **Desktop builds are not signed**, so Windows and macOS warn on first open.
 6. **People who run the Supabase project can read answers** in the database. They are encrypted on the way and on disk, not end to end. Do not promise more than that.
 
+7. **No notifications yet.** People see what is new when they open Yearn. See "Nudges" in [BUILD-PLAN.md](BUILD-PLAN.md).
+
+## Looking after it
+
+- **Help requests** land in the table `support_requests`. Answer in the dashboard: write `reply`, set `status` to `answered` and fill in `replied_at`. The person sees both in Settings, Help.
+- **Calendars** are read by the Edge Function `calendar-sync` when someone opens Plans and the last reading is over six hours old. A problem shows as a code in `calendar_sources.last_error`, never with anything from the calendar.
+- **Helplines** in Repair go out of date. Check `src/sections/repair/help.ts` against its sources before each release.
+
 ## Changing the database
 
 1. `npx supabase migration new <name>`, write the SQL, `npm run db:reset`.

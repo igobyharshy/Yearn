@@ -89,7 +89,7 @@ export function Panes({ list, main, side, show = 'main' }: { list?: ReactNode; m
     return <>{main}{side && <div className={styles.after}>{side}</div>}</>
   }
   return (
-    <div className={styles.panes}>
+    <div className={styles.panes} data-panes>
       {list && <section className={cx(styles.pane, styles.list)}>{list}</section>}
       <section className={cx(styles.pane, styles.main)}>{main}</section>
       {side && <aside className={cx(styles.pane, styles.side)}>{side}</aside>}

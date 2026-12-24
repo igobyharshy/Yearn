@@ -2,7 +2,7 @@
 
 What Paired has was read from its Android app (version 26.50.1), its help pages and public reviews. It was not used by hand, and some features there may be switched off or paid. The problems come from the project's research report, "Paired: what to fix and what to add".
 
-Status: **base** works now, **section** is planned in [BUILD-PLAN.md](BUILD-PLAN.md).
+Status: **works** is built and tested, **next** is planned in [BUILD-PLAN.md](BUILD-PLAN.md).
 
 ## The core loop
 
@@ -16,39 +16,39 @@ Today's question ──> each answers alone ──> both answers open ──> ta
 
 | Flow | In Paired | In Yearn | Status |
 |---|---|---|---|
-| Start | Account or guest profile | Name, email, password. No guest profile, so history cannot be lost with the app | base |
-| Pair | Code, link or QR | Code, link or QR. The link opens the right screen with the inviter's name, and works before you have an account. The inviter's screen moves on by itself | base |
-| Daily question | One a day | One a day, the same for both, chosen from topics both have on. Swap it, or pass | base |
-| Reveal | After both answer | The same, enforced in the database | base |
-| Discuss | Chat on each answered item | The same, live | base |
-| Edit an answer | In a menu many miss | A visible button. Finished games are locked | base |
-| Conversations | Filters: unread, your turn, partner's turn | One list, one status per row, mark all read. Filters and search | base, then section Talk |
-| Quizzes, games | Yes | Quizzes and games with "both" and "neither" everywhere | section Explore |
-| Journeys, tips | Multi-day courses, short advice | Conversation packs and journeys, original writing | section Explore |
-| Streak | One each, freezes, paid repair | One for the couple, one free rest day a week | base |
-| Weekly check-in | Yes | Two sliders and two questions each, opened together | section Us |
-| Goals | Shared goals | Shared to-dos with an owner, a date and a check-in | section Plans |
-| Timeline, special dates | Yes | Memories, wishes that become memories, dates with countdowns | sections Us and Plans |
-| Widgets | Daily activity, photo stories | Android widget for whose turn it is | section Native apps |
-| Dark mode | Yes | Light, dark, or like the device | base |
+| Start | Account or guest profile | Name, email, password. No guest profile, so history cannot be lost with the app | works |
+| Pair | Code, link or QR | Code, link or QR. The link opens the right screen with the inviter's name, and works before you have an account. The inviter's screen moves on by itself | works |
+| Daily question | One a day | One a day, the same for both, chosen from topics both have on. Swap it, or pass | works |
+| Reveal | After both answer | The same, enforced in the database | works |
+| Discuss | Chat on each answered item | The same, live | works |
+| Edit an answer | In a menu many miss | A visible button. Finished games are locked | works |
+| Conversations | Filters: unread, your turn, partner's turn | One list, one status per row, mark all read. Filters and search | works |
+| Quizzes, games | Yes | Ten quizzes and games with "both" and "neither" everywhere | works |
+| Journeys, tips | Multi-day courses, short advice | Conversation packs and journeys, original writing | works |
+| Streak | One each, freezes, paid repair | One for the couple, one free rest day a week | works |
+| Weekly check-in | Yes | Two sliders and two questions each, opened together | works |
+| Goals | Shared goals | Shared to-dos with an owner, a date and a check-in | works |
+| Timeline, special dates | Yes | Memories, wishes that become memories, dates with countdowns | works |
+| Widgets | Daily activity, photo stories | Android widget for whose turn it is | next |
+| Dark mode | Yes | Light, dark, or like the device | works |
 
 ## Problems, and how each is fixed
 
 | Reported problem (reviewers) | Fix | Status |
 |---|---|---|
-| Cannot tell what is unread or whose turn it is (12) | One status per conversation, worked out by the database function `inbox()`. Badge, list and Today all read it. A pulse makes both devices refetch at once. "Mark all read" clears new, never "your turn" | base |
-| Freezes, crashes, failed loading (9) | Answers are saved on the device first and sent in the background, safe to repeat. The last known content opens offline. Every loading state ends in content or a clear message with a retry | base |
-| Questions do not fit the couple (10) | Topics each person turns on or off, sensitive ones off until both choose them. Questions filtered by stage and by living together or apart. Swap, pass, "both" and "neither" | base, then sections Settings and Explore |
-| Feels shallow (4) | Light, mixed or deep. Many questions carry a follow-up | base, then section Settings |
-| Slow support (4) | Requests with a visible status and reply inside the app | section Settings |
-| Streaks break unfairly (3) | Counts when you pressed send, in your own time zone. The day ends at 3 am. One rest day a week | base |
-| Photos fail (3) | The system's own picker, resized on the device, sent through the same queue | section Talk |
+| Cannot tell what is unread or whose turn it is (12) | One status per conversation, worked out by the database function `inbox()`. Badge, list and Today all read it. A pulse makes both devices refetch at once. "Mark all read" clears new, never "your turn" | works |
+| Freezes, crashes, failed loading (9) | Answers are saved on the device first and sent in the background, safe to repeat. The last known content opens offline. Every loading state ends in content or a clear message with a retry | works |
+| Questions do not fit the couple (10) | Topics each person turns on or off, sensitive ones off until both choose them. Questions filtered by stage and by living together or apart. Swap, pass, "both" and "neither" | works |
+| Feels shallow (4) | Light, mixed or deep. Many questions carry a follow-up | works |
+| Slow support (4) | Requests with a visible status and reply inside the app | works |
+| Streaks break unfairly (3) | Counts when you pressed send, in your own time zone. The day ends at 3 am. One rest day a week | works |
+| Photos fail (3) | The system's own picker, resized on the device, sent through the same queue | works |
 | Few languages (2) | Dates follow the device now. Text is English only. Translation is a later project | not planned yet |
-| An ex-partner's answers showing to a new partner (1) | Content belongs to a couple space that holds two people ever. Unpairing closes it for good. A new partner starts empty. Tested in `supabase/tests/privacy.test.sql` | base |
-| No way to delete old answers | See what is left from a past relationship and delete all of it | database ready, screen in section Settings |
-| Lost history | An account from the start | base |
-| Repeated questions | A couple is never asked the same question twice | base |
-| Streak used to compare partners | One shared streak | base |
+| An ex-partner's answers showing to a new partner (1) | Content belongs to a couple space that holds two people ever. Unpairing closes it for good. A new partner starts empty. Tested in `supabase/tests` | works |
+| No way to delete old answers | See what is left from a past relationship and delete all of it | works |
+| Lost history | An account from the start | works |
+| Repeated questions | A couple is never asked the same question twice | works |
+| Streak used to compare partners | One shared streak | works |
 
 ## Flows Paired does not have
 
