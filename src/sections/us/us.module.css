@@ -50,6 +50,8 @@
 .done .wishWords > :first-child { color: var(--md-sys-color-on-surface-variant); }
 .ideas { display: grid; gap: 8px; }
 .ideas ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.ideas li { max-width: 100%; }
+.ideas button { max-width: 100%; height: auto; min-height: 40px; padding-block: 8px; text-align: start; white-space: normal; }
 
 .card { display: grid; gap: 10px; padding: 20px 24px 24px; border-radius: 28px; background: var(--md-sys-color-surface); }
 .checkin { width: 100%; display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr); max-width: 680px; margin-inline: auto; }

@@ -16,6 +16,10 @@
 .waitingItem > span > :first-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .waitingItem > span > :last-child { color: var(--md-sys-color-on-surface-variant); }
 .waitingItem[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent); }
+.repair { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 20px; border-radius: 24px; text-decoration: none; color: var(--md-sys-color-on-surface); outline-offset: -3px; }
+.repair > span { display: grid; }
+.repair > svg { color: var(--md-sys-color-on-surface-variant); }
+.repair[data-pressed] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
 .start { justify-self: start; margin-inline-start: -12px; }
 .next, .memory, .more { text-decoration: none; transition: border-radius var(--spring-spatial-ms) var(--spring-spatial); }
 .next { display: grid; gap: 2px; padding: 20px 24px; border-radius: 32px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }

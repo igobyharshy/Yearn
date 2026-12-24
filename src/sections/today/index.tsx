@@ -14,6 +14,8 @@ import { fromIsoDate, longDate, today } from '@/lib/dates'
 import { suggest, useExplore } from '@/lib/explore'
 import { type NeedKind, useNeeds } from '@/lib/needs'
 import { daysUntil, inDays, useDates } from '@/lib/plans'
+import { useFrame } from '@/lib/platform'
+import { useRepairCount } from '@/lib/repair'
 import { useCouple } from '@/lib/space'
 import { type InboxItem, useDaily, useStreak, useSwapDaily } from '@/lib/talk'
 import { onThisDay, useMemories } from '@/lib/us'
@@ -160,8 +162,17 @@ function Side() {
       <Next />
       {partner && <Streak />}
       <Remember />
+      {partner && <RepairLink />}
     </div>
   )
+}
+
+/** A phone has no Repair in its bar, and an icon alone is easy to miss on the day you need it. */
+function RepairLink() {
+  const phone = useFrame() === 'phone'
+  const waiting = useRepairCount()
+  if (!phone || waiting) return null
+  return <Link href="/repair" className={styles.repair}><Repair /><span><span className="title-m">Something between you?</span><span className="body-m quiet">Repair is a calm way through it</span></span></Link>
 }
 
 function Streak() {
@@ -169,7 +180,7 @@ function Streak() {
   if (!streak) return null
   return (
     <section className={styles.block}>
-      <h2 className="title-m">{streak.current > 0 ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} together` : 'Your days together'}</h2>
+      <h2 className="title-m">{streak.current > 1 ? `${streak.current} days in a row` : 'This week'}</h2>
       <ol className={styles.week}>
         {streak.week.map((d) => (
           <li key={d.day} data-done={d.done || undefined} data-today={d.day === today() || undefined}>

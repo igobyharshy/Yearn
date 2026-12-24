@@ -56,7 +56,7 @@ function Settings() {
   const View = item?.view
   const list = (
     <div className={styles.menu}>
-      <Who />
+      {!desktop && <Who />}
       <nav aria-label="Settings">
         <ul>
           {items.map(({ id, label, about, icon: Icon, href }) => (

@@ -15,10 +15,14 @@ import styles from './start.module.css'
 const stepsFor = () => (pendingInvite.get() ? ['you', 'topics'] : ['you', 'us', 'topics'])
 const at = (step: string): [number, number] => [stepsFor().indexOf(step) + 1, stepsFor().length]
 
+/** Everyone starts out as a clover in the database. Suggest one that is less likely to be your partner's too. */
+const suggested = (me: { id: string; shape: string }) =>
+  (me.shape === SHAPES[0] ? SHAPES[parseInt(me.id.slice(0, 8), 16) % SHAPES.length]! : me.shape) as (typeof SHAPES)[number]
+
 export function You() {
   const { me } = useSpace()
   const navigate = useNavigate()
-  const [shape, setShape] = useState(me.shape as (typeof SHAPES)[number])
+  const [shape, setShape] = useState(() => suggested(me))
   const save = useMutation({
     mutationFn: async () => must({ ...(await supabase.from('profiles').update({ shape, timezone: timezone() }).eq('id', me.id)), data: true }),
     onSuccess: async () => {

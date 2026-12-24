@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-aria-components'
 import { Route, Routes, useNavigate, useParams } from 'react-router'
 import DoneAll from '~icons/material-symbols/done-all-rounded'
@@ -6,7 +6,7 @@ import { Exchange } from '@/exchange/Exchange'
 import { ago, today } from '@/lib/dates'
 import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
-import { type Conversation, conversations, type Status, useInbox, useMarkRead, useSearchTalk } from '@/lib/talk'
+import { type Conversation, conversations, needsYou, type Status, useInbox, useMarkRead, useSearchTalk } from '@/lib/talk'
 import { type Command, useCommands } from '@/shell/commands'
 import { Page, Panes } from '@/shell/Page'
 import { Button, ButtonLink, Chips, cx, Empty, IconButton, Problem, SearchBox, Skeleton } from '@/ui'
@@ -47,6 +47,9 @@ function Talk() {
   const anyNew = count('new') > 0
   const them = partner?.display_name ?? 'your partner'
 
+  // Coming here from a link, or with J and K, the open conversation may be further down the list.
+  useEffect(() => { list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' }) }, [threadId, inbox.isPending])
+
   // J and K walk through the list without the mouse, as in a mail app.
   const position = useRef({ rows, threadId })
   position.current = { rows, threadId }
@@ -74,7 +77,9 @@ function Talk() {
 
   return (
     <Page title="Talk" back={threadId && frame !== 'desktop' ? '/talk' : undefined}
-      actions={(!threadId || frame === 'desktop') && <IconButton label="Mark all as read" isDisabled={!anyNew} onPress={() => markRead.mutate('all')}><DoneAll /></IconButton>}>
+      actions={anyNew && (frame === 'desktop'
+        ? <Button look="text" size="s" icon={<DoneAll />} onPress={() => markRead.mutate('all')}>Mark all as read</Button>
+        : !threadId && <IconButton label="Mark all as read" onPress={() => markRead.mutate('all')}><DoneAll /></IconButton>)}>
       <Panes show={threadId ? 'main' : 'list'}
         list={
           inbox.isPending ? <div className={styles.browse}><Skeleton height={56} radius={28} /><Skeleton height={320} /></div>
@@ -95,9 +100,22 @@ function Talk() {
         main={open
           ? <div className={styles.main}><Exchange key={open.thread_id} item={open} /></div>
           : threadId && inbox.isPending ? <div className={styles.main}><Skeleton height={320} radius={28} /></div>
-            : <Empty title={threadId ? 'That conversation is not here any more' : 'Pick a conversation'} shape="clover">{!threadId && 'Press J and K to move through them.'}</Empty>}
+            : threadId ? <Empty title="That conversation is not here any more" shape="clover" action={<ButtonLink href="/talk" look="tonal">All conversations</ButtonLink>} />
+              : all.length > 0 && <Landing waiting={all.filter(needsYou)} />}
       />
     </Page>
+  )
+}
+
+/** On a computer, before anything is open. Nothing opens by itself, because opening is what marks it as read. */
+function Landing({ waiting }: { waiting: Conversation[] }) {
+  const first = waiting[0]
+  if (!first) return <Empty title="You are up to date" shape="clover">Pick a conversation to read it again, or press J and K to move through them.</Empty>
+  return (
+    <Empty title={waiting.length === 1 ? 'One conversation is waiting for you' : `${waiting.length} conversations are waiting for you`} shape="clover"
+      action={<ButtonLink href={first.href} size="l">{waiting.length === 1 ? 'Open it' : 'Start with the first'}</ButtonLink>}>
+      “{first.title}”
+    </Empty>
   )
 }
 

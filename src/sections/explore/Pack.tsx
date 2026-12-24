@@ -11,6 +11,7 @@ import { useFrame, useReducedMotion } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import { type InboxItem, useAnswer } from '@/lib/talk'
 import { type Command, useCommands } from '@/shell/commands'
+import { PageName } from '@/shell/Page'
 import { Button, cx, IconButton, Pair, Person, Problem, Skeleton } from '@/ui'
 import styles from './explore.module.css'
 import { PackArt } from './PackArt'
@@ -25,7 +26,7 @@ function Head({ card, children }: { card: PackCard; children?: React.ReactNode }
     <header className={styles.packHead}>
       <span className={styles.packArt}><PackArt pack={card.pack} /></span>
       <div className={styles.packIntro}>
-        <h2 className="display-s">{card.pack.title}</h2>
+        <PageName className="display-s">{card.pack.title}</PageName>
         <p className="body-l quiet measure">{card.pack.description}</p>
         {children}
       </div>

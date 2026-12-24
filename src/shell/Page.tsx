@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { createContext, type ReactNode, use, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import Back from '~icons/material-symbols/arrow-back-rounded'
 import Repair from '~icons/material-symbols/handshake-outline-rounded'
@@ -11,6 +11,21 @@ import { Link } from 'react-aria-components'
 import { useOpenPalette } from './AppShell'
 import { prettyKeys } from './Palette'
 import styles from './Page.module.css'
+
+const NameContext = createContext<(seen: boolean) => void>(() => {})
+
+/** The page's own name in large type. While it is on the screen, the bar above does not say it a second time. */
+export function PageName({ className, children }: { className?: string; children: ReactNode }) {
+  const setSeen = use(NameContext)
+  const name = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    setSeen(true)
+    const seen = new IntersectionObserver(([e]) => setSeen(e!.isIntersecting), { rootMargin: '-64px 0px 0px' })
+    seen.observe(name.current!)
+    return () => { seen.disconnect(); setSeen(false) }
+  }, [setSeen])
+  return <h2 ref={name} className={className}>{children}</h2>
+}
 
 /**
  * One screen of a section. On a phone it is a top app bar over a scrolling page. On a computer it is a toolbar over
@@ -25,6 +40,7 @@ export function Page({ title, back, actions, children }: { title: string; back?:
   const { me, partner } = useSpace()
   const sentinel = useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = useState(false)
+  const [named, setNamed] = useState(false)
 
   useEffect(() => { document.title = title === 'Today' ? 'Yearn' : `${title} · Yearn` }, [title])
   useEffect(() => {
@@ -54,7 +70,7 @@ export function Page({ title, back, actions, children }: { title: string; back?:
       <div ref={sentinel} className={styles.sentinel} />
       <header className={cx(styles.appbar, scrolled && styles.scrolled)}>
         {back && <IconButton label="Back" onPress={() => navigate(back, { viewTransition: true })}><Back /></IconButton>}
-        <h1 className={back ? 'title-l' : 'headline-m'}>{title}</h1>
+        <h1 className={cx(back ? 'title-l' : 'headline-m', named && styles.saidBelow)}>{title}</h1>
         <div className={styles.actions}>
           {actions}
           {!back && frame === 'phone' && (
@@ -65,7 +81,7 @@ export function Page({ title, back, actions, children }: { title: string; back?:
           )}
         </div>
       </header>
-      <main className={styles.scroll}>{children}</main>
+      <main className={styles.scroll}><NameContext value={setNamed}>{children}</NameContext></main>
     </div>
   )
 }

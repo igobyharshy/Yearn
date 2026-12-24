@@ -8,7 +8,7 @@ import { type Repair, useOpenRepair, useRepairs } from '@/lib/repair'
 import { useSpace } from '@/lib/space'
 import { type Command, useCommands } from '@/shell/commands'
 import { Page, Panes } from '@/shell/Page'
-import { Button, ButtonLink, cx, Empty, Field, IconButton, Problem, Skeleton } from '@/ui'
+import { Button, ButtonLink, cx, Empty, Field, Problem, Skeleton } from '@/ui'
 import styles from './repair.module.css'
 import { RepairView } from './RepairView'
 import { SafetyCheck } from './Safety'
@@ -65,11 +65,11 @@ function RepairHome() {
   else if (!partner) main = <Empty title="Repair needs the two of you" shape="cookie" action={<ButtonLink href="/pair" look="tonal">Invite your partner</ButtonLink>}>Once your partner is here, this is a calm way through a disagreement.</Empty>
   else if (starting) main = <Start />
   else if (id) main = current ? <RepairView key={id} repair={current} /> : <Empty title="This one is not here any more" shape="cookie" action={<ButtonLink href="/repair" look="tonal">Back to Repair</ButtonLink>} />
-  else main = <><Intro />{!desktop && list}</>
+  else main = desktop ? <Intro /> : open.length > 0 ? <>{list}<Intro /></> : <><Intro />{list}</>
 
   return (
     <Page title="Repair" back={!desktop ? (id || starting ? '/repair' : '/today') : undefined}
-      actions={desktop && partner && !starting && <IconButton label="Sort something out" hint="N" onPress={() => navigate('/repair/new')}><Add /></IconButton>}>
+      actions={desktop && partner && id && <Button size="s" icon={<Add />} onPress={() => navigate('/repair/new')}>Sort something out</Button>}>
       <Panes list={list} main={<div className={styles.main}>{main}</div>} />
     </Page>
   )

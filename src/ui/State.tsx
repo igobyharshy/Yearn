@@ -8,7 +8,7 @@ import styles from './State.module.css'
 /** Nothing here yet: say what will be here and how to start it. */
 export function Empty({ title, children, action, shape = 'pebble' }: { title: string; children?: ReactNode; action?: ReactNode; shape?: ShapeName }) {
   return (
-    <div className={styles.state}>
+    <div className={styles.state} data-state>
       <Shape shape={shape} size={72} className={styles.shape} />
       <h2 className="title-l">{title}</h2>
       {children && <div className="body-l quiet measure">{children}</div>}
@@ -22,7 +22,7 @@ export function Problem({ error, retry }: { error: unknown; retry?: () => void }
   const e = toYearnError(error)
   const offline = e.code === 'offline'
   return (
-    <div className={styles.state} role="alert">
+    <div className={styles.state} data-state role="alert">
       <h2 className="title-l">{offline ? 'You are offline' : 'This did not load'}</h2>
       <p className="body-l quiet measure">{offline ? 'This has not been opened on this device before, so it needs a connection.' : e.message}</p>
       {retry && <Button look="tonal" onPress={retry}>Try again</Button>}

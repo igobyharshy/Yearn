@@ -8,7 +8,7 @@ import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import type { Topic } from '@/lib/supabase'
 import type { Status } from '@/lib/talk'
-import { Page, Panes } from '@/shell/Page'
+import { Page, PageName, Panes } from '@/shell/Page'
 import { ButtonLink, cx, Empty, Problem, SearchBox, Skeleton } from '@/ui'
 import styles from './explore.module.css'
 import { PackArt } from './PackArt'
@@ -195,7 +195,7 @@ function TopicView({ data, topic }: { data: Data; topic: Topic }) {
   const { partner } = useSpace()
   return (
     <>
-      <header className={styles.topicHead}><h2 className="headline-l">{topic.label}</h2><p className="body-l quiet">{topic.description}</p></header>
+      <header className={styles.topicHead}><PageName className="headline-l">{topic.label}</PageName><p className="body-l quiet">{topic.description}</p></header>
       {turn.length > 0 && <QuestionList title="Your turn" data={data} ids={turn} />}
       {packs.length > 0 && <ul className={styles.packs}>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>}
       <QuestionList title="Not asked yet" data={data} ids={fresh} />

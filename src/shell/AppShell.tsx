@@ -12,7 +12,7 @@ import { useFrame, useOnline } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import { useRepairCount } from '@/lib/repair'
 import { useTalkCount } from '@/lib/talk'
-import { type Section, sections } from '@/sections/nav'
+import { isInside, type Section, sections } from '@/sections/nav'
 import { Button, cx, Dialog, IconButton, Pair, Tip } from '@/ui'
 import styles from './AppShell.module.css'
 import { type Command, useCommands, useShortcuts } from './commands'
@@ -33,7 +33,7 @@ export function AppShell() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [palette, setPalette] = useState(false)
-  const inner = pathname.split('/').filter(Boolean).length > 1
+  const inner = isInside(pathname)
 
   const commands = useMemo<Command[]>(() => [
     { id: 'palette', label: 'Search', keys: 'mod+k', run: () => setPalette((v) => !v) },

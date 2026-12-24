@@ -27,7 +27,7 @@
 
 .rail { display: flex; flex-direction: column; gap: 12px; padding: calc(20px + var(--safe-top)) 0 20px; background: var(--md-sys-color-surface); view-transition-name: bar; }
 .rail .barItem { flex: none; }
-.railMark { display: grid; place-items: center; height: 48px; margin-bottom: 16px; }
+.railMark { text-decoration: none; display: grid; place-items: center; height: 48px; margin-bottom: 16px; }
 
 .sidebar { width: 232px; padding: 12px; display: flex; flex-direction: column; view-transition-name: bar; transition: width var(--spring-spatial-ms) var(--spring-spatial); }
 .closed { width: 80px; }

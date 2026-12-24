@@ -15,6 +15,9 @@
 .pane { background: var(--md-sys-color-surface); border-radius: 24px; overflow: auto; min-width: 0; }
 .list { view-transition-name: list; flex: 0 0 clamp(272px, 21vw, 380px); }
 .main { view-transition-name: page; flex: 1; }
+/* A pane with nothing in it but a message shows it in the middle. */
+.main:has(> [data-state]), .main:has(> * > [data-state]:only-child) { display: grid; }
+.main > :has(> [data-state]:only-child) { width: 100%; align-content: center; }
 .side { view-transition-name: side; flex: 0 0 clamp(264px, 20vw, 340px); background: none; border-radius: 0; }
 
 .touch { min-height: 100%; view-transition-name: page; }
@@ -25,7 +28,9 @@
 }
 .inner .appbar { padding-inline-start: 4px; }
 .scrolled { background: var(--md-sys-color-surface-container); }
-.account { display: grid; place-items: center; min-width: 48px; height: 48px; border-radius: 24px; }
+.appbar > h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity var(--spring-effects-ms) var(--spring-effects), transform var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
+.saidBelow { opacity: 0; transform: translateY(10px); }
+.account { text-decoration: none; display: grid; place-items: center; min-width: 48px; height: 48px; border-radius: 24px; }
 .scroll { padding: 8px var(--page-gutter) 32px; max-width: 760px; margin-inline: auto; }
 .after { margin-top: 32px; }
 .dot { position: relative; }
