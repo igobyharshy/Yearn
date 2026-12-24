@@ -1,0 +1,34 @@
+# Operations
+
+## Where things run
+
+| What | Where |
+|---|---|
+| Website | Vercel project `yearn-couples`, https://yearn-couples.vercel.app. A push to `main` publishes it |
+| Data, sign-in, live updates, files | Supabase project `yearn` (`qtfbhtuoyppmbwfwyrwl`, Mumbai), free plan |
+| Installable apps | GitHub Actions workflow "Apps", started by hand or by a `v*` tag |
+
+The Supabase address and publishable key in `src/lib/config.ts` are public by design. The database decides who can read what. The service key is never in this repository or in the apps.
+
+## Known limits, to settle before a public launch
+
+1. **Email addresses are not checked.** Supabase's built-in mailer only reaches the project's own team, so sign-up goes through the `sign-up` function, which creates a confirmed account straight away. Anyone can sign up with an address that is not theirs.
+2. **No password reset by email**, for the same reason. For a test, someone with dashboard access can set a new password under Authentication, Users.
+   To fix both: add an email provider under Authentication, Emails, SMTP. Then turn on "Confirm email", replace the call to `sign-up` with `supabase.auth.signUp`, add the reset screens and delete the function.
+3. **The free Supabase plan pauses a project after about a week without use** and has no backups to restore from. Open the dashboard to wake it. Move to a paid plan before real couples depend on it.
+4. **Test builds share a signing key** that is kept in the repository, so a new APK installs over the last. Anyone with the repository can sign with it. A Play Store release must use its own key through `YEARN_KEYSTORE`, `YEARN_KEYSTORE_PASSWORD`, `YEARN_KEY_ALIAS` and `YEARN_KEY_PASSWORD`, and its fingerprint must be added to `public/.well-known/assetlinks.json`.
+5. **Desktop builds are not signed**, so Windows and macOS warn on first open.
+6. **People who run the Supabase project can read answers** in the database. They are encrypted on the way and on disk, not end to end. Do not promise more than that.
+
+## Changing the database
+
+1. `npx supabase migration new <name>`, write the SQL, `npm run db:reset`.
+2. Add tests to `supabase/tests` for anything that decides who can read or write. Run `npm run test:db`.
+3. Update the types: `npx supabase gen types typescript --local > src/lib/database.types.ts`.
+4. Apply it to the live project only after the pull request is approved, and before the website that needs it is published. Migration file names must match the versions the live project lists.
+
+Never change a migration that has been applied. Never delete or renumber a prompt: couples' conversations point at its id.
+
+## Testing the live site
+
+`YEARN_URL=https://yearn-couples.vercel.app npm run test:e2e` makes throwaway accounts named `e2e-…@example.com` and deletes them again. A run that fails halfway leaves some behind; they are safe to delete under Authentication, Users.

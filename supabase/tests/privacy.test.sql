@@ -10,7 +10,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('b0000000-0000-0000-0000-000000000000', 'ben@test.dev', '{"name":"Ben"}'),
   ('c0000000-0000-0000-0000-000000000000', 'cy@test.dev', '{"name":"Cy"}'),
   ('d0000000-0000-0000-0000-000000000000', 'dee@test.dev', '{"name":"Dee"}');
-select is((select count(*)::int from profiles where display_name in ('Ana', 'Ben', 'Cy', 'Dee')), 4, 'signing up makes a profile');
+select is((select string_agg(display_name, ' ' order by id) from profiles where id::text like '%-0000-0000-0000-000000000000'), 'Ana Ben Cy Dee', 'signing up makes a profile');
 
 create table public.notes (k text primary key, v text);
 grant all on public.notes to authenticated, anon;

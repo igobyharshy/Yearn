@@ -73,6 +73,10 @@ export const answer = async (page: Page, text: string) => {
 /** Removes the test account, so a run against a real site leaves nothing behind. */
 export async function deleteAccount(page: Page) {
   const { api, headers } = signedIn.get(page)!
-  const done = await page.request.post(`${api}/rest/v1/rpc/delete_my_account`, { headers, data: {} })
-  expect(done.ok()).toBe(true)
+  const status = await page.evaluate(
+    async ({ api, headers }) =>
+      (await fetch(`${api}/rest/v1/rpc/delete_my_account`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: '{}' })).status,
+    { api, headers },
+  )
+  expect(status).toBeLessThan(300)
 }

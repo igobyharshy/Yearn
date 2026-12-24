@@ -39,6 +39,8 @@ export default defineConfig(({ mode }) => ({
   build: {
     target: 'es2023',
     cssTarget: 'chrome120',
+    // Fonts stay in files of their own: the site's security policy does not load fonts from data addresses.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     // Libraries change less often than the app, so they get files of their own that stay cached between releases.
     rolldownOptions: {
       output: {
