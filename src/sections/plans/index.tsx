@@ -1,11 +1,217 @@
-import { Page } from '@/shell/Page'
-import { Empty } from '@/ui'
+import { type FormEvent, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-aria-components'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
+import Add from '~icons/material-symbols/add-rounded'
+import AddDate from '~icons/material-symbols/calendar-add-on-outline-rounded'
+import Repair from '~icons/material-symbols/handshake-outline-rounded'
+import Talk from '~icons/material-symbols/forum-outline-rounded'
+import { AnimatePresence, motion } from 'motion/react'
+import type { ShapeName } from '@/design/shapes'
+import { springs } from '@/design/motion'
+import { fromIsoDate, today } from '@/lib/dates'
+import { clockIn, type Dated, daysUntil, inDays, readCalendars, sameClock, type Task, useCalendarsConnected, useDates, useFreeTimes, useTasks } from '@/lib/plans'
+import { useFrame } from '@/lib/platform'
+import { useSpace } from '@/lib/space'
+import { type Command, useCommands } from '@/shell/commands'
+import { Page, Panes } from '@/shell/Page'
+import { Button, ButtonLink, Chips, cx, Empty, IconButton, Pair, Person, Problem, Skeleton, snack, Tick } from '@/ui'
+import { CalendarView } from './Calendar'
+import { Calendars } from './Calendars'
+import { EventDialog, type EventDraft, TaskDialog, type TaskDraft } from './dialogs'
+import styles from './plans.module.css'
+import { time, titleOf, whenLine } from './words'
 
-/** Placeholder. The section's own thread replaces this file: see docs/BUILD-PLAN.md. */
 export function Component() {
   return (
-    <Page title="Plans">
-      <Empty title="Shared to-dos, dates and free time together" shape="sunny">This part of Yearn is still being built.</Empty>
+    <Routes>
+      <Route index element={<Plans tab="todo" />} />
+      <Route path="dates" element={<Plans tab="dates" />} />
+      <Route path="free" element={<Plans tab="free" />} />
+      <Route path="calendars" element={<Calendars />} />
+      <Route path="*" element={<Navigate to="/plans" replace />} />
+    </Routes>
+  )
+}
+
+type Tab = 'todo' | 'dates' | 'free'
+
+function Plans({ tab }: { tab: Tab }) {
+  const desktop = useFrame() === 'desktop'
+  const navigate = useNavigate()
+  const { state } = useLocation()
+  const [task, setTask] = useState<TaskDraft | null>(null)
+  const [event, setEvent] = useState<EventDraft | null>(null)
+
+  // Another screen can ask for a dialog, such as a date for a wish.
+  useEffect(() => {
+    const s = state as { event?: EventDraft } | null
+    if (s?.event) { setEvent(s.event); void navigate('.', { replace: true, state: null }) }
+  }, [state, navigate])
+  // Calendars are read again in the background when you come here and they are more than a few hours old.
+  useEffect(() => { void readCalendars().catch(() => undefined) }, [])
+  useCommands(useMemo<Command[]>(() => [
+    { id: 'new-task', label: 'New to-do', keys: 'n', run: () => setTask({}) },
+    { id: 'new-date', label: 'New date', keys: 'd', run: () => setEvent({}) },
+  ], []))
+
+  const add = (e: EventDraft) => setEvent(e)
+  const todo = <Todo onEdit={setTask} />
+  const dialogs = <>
+    <TaskDialog open={!!task} draft={task ?? undefined} onClose={() => setTask(null)} />
+    <EventDialog open={!!event} draft={event ?? undefined} onClose={() => setEvent(null)} />
+  </>
+
+  if (desktop) {
+    return (
+      <Page title="Plans" actions={<Button size="s" icon={<AddDate />} onPress={() => setEvent({})}>New date</Button>}>
+        <Panes list={<div className={styles.todoPane}>{todo}</div>} main={<CalendarView onOpen={add} onTask={setTask} />}
+          side={<div className={styles.side}><Ahead onOpen={add} /><Free onOpen={add} /></div>} />
+        {dialogs}
+      </Page>
+    )
+  }
+  return (
+    <Page title="Plans" actions={<IconButton label={tab === 'todo' ? 'New to-do' : 'New date'} look="filled" onPress={() => (tab === 'todo' ? setTask({}) : setEvent({}))}>{tab === 'todo' ? <Add /> : <AddDate />}</IconButton>}>
+      <div className={styles.touch}>
+        <Chips<Tab> label="Plans" value={tab} onChange={(t) => void navigate(t === 'todo' ? '/plans' : `/plans/${t}`, { replace: true })}
+          options={[{ id: 'todo', label: 'To-dos' }, { id: 'dates', label: 'Dates' }, { id: 'free', label: 'Free time' }]} />
+        {tab === 'todo' ? todo : tab === 'dates' ? <Ahead full onOpen={add} /> : <Free full onOpen={add} />}
+      </div>
+      {dialogs}
     </Page>
+  )
+}
+
+function Todo({ onEdit }: { onEdit: (t: TaskDraft) => void }) {
+  const { groups, items, add, isPending, error, refetch } = useTasks()
+  const [text, setText] = useState('')
+  const [showDone, setShowDone] = useState(false)
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!text.trim()) return
+    add({ title: text.trim().slice(0, 200), note: null, owner_id: null, due_on: null, check_in_on: null, done_at: null, done_by: null, thread_id: null, repair_id: null })
+    setText('')
+  }
+  if (isPending) return <Skeleton height={280} />
+  if (error) return <Problem error={error} retry={() => void refetch()} />
+  const section = (title: string, tasks: Task[]) => tasks.length > 0 && (
+    <section className={styles.group} aria-label={title}>
+      <h2 className="title-s">{title}</h2>
+      <ul>{<AnimatePresence initial={false}>{tasks.map((t) => <TaskRow key={t.id} task={t} onEdit={() => onEdit(t)} />)}</AnimatePresence>}</ul>
+    </section>
+  )
+  return (
+    <div className={styles.todo}>
+      <form onSubmit={submit} className={styles.quickAdd}>
+        <input aria-label="Add a to-do" placeholder="Add a to-do" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} enterKeyHint="done" />
+        <IconButton label="Add" type="submit" look={text.trim() ? 'filled' : 'plain'} isDisabled={!text.trim()}><Add /></IconButton>
+      </form>
+      {items.length === 0 && <Empty title="Nothing to do" shape="sunny">Add something small. You can also turn any answer in Talk into a plan.</Empty>}
+      {section('Now', groups.due)}
+      {section('Coming up', groups.soon)}
+      {section('Some day', groups.someday)}
+      {groups.done.length > 0 && <Button look="text" size="s" className={styles.showDone} onPress={() => setShowDone((v) => !v)}>{showDone ? 'Hide done' : `Show ${groups.done.length} done`}</Button>}
+      {showDone && section('Done', groups.done.slice(0, 100))}
+    </div>
+  )
+}
+
+function TaskRow({ task: t, onEdit }: { task: Task; onEdit: () => void }) {
+  const { me, partner } = useSpace()
+  const { setDone } = useTasks()
+  const done = !!t.done_at
+  const owner = t.owner_id === me.id ? 'you' : t.owner_id ? 'them' : 'both'
+  const late = t.due_on && t.due_on < today() && !done
+  const check = !done && t.check_in_on && t.check_in_on <= today()
+  const shape = (owner === 'them' ? partner?.shape : me.shape) as ShapeName | undefined
+  return (
+    <motion.li layout="position" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ default: springs.spatialFast, opacity: springs.effects }} className={cx(styles.task, done && styles.done)}>
+      <Tick label={`${t.title}: ${done ? 'done' : 'not done'}`} on={done} shape={shape} onChange={(v) => { setDone(t, v); if (v) snack('Done.', { label: 'Undo', run: () => setDone(t, false) }) }} />
+      <button type="button" className={styles.taskWords} onClick={onEdit}>
+        <span className="body-l">{t.title}</span>
+        <span className={cx('label-m', late ? styles.late : check ? undefined : 'quiet')}>
+          {[t.due_on && (late ? `Was due ${short(t.due_on)}` : inDays(t.due_on)), check ? 'How did it go?' : t.check_in_on && !done && !t.due_on && `Look back ${inDays(t.check_in_on).toLowerCase()}`, t.unsent && 'Not sent yet'].filter(Boolean).join(' · ')}
+        </span>
+      </button>
+      {t.thread_id && <Link href={`/talk/${t.thread_id}`} className={styles.from} aria-label="Open the conversation it came from"><Talk /></Link>}
+      {t.repair_id && <Link href={`/repair/${t.repair_id}`} className={styles.from} aria-label="Open the repair it came from"><Repair /></Link>}
+      {owner === 'both' ? <Pair me={me} partner={partner} size={24} /> : <Person profile={owner === 'you' ? me : partner} who={owner} size={24} />}
+    </motion.li>
+  )
+}
+
+const short = (iso: string) => fromIsoDate(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+
+function Ahead({ full, onOpen }: { full?: boolean; onOpen: (e: EventDraft) => void }) {
+  const { ahead, error, isPending, refetch } = useDates()
+  const { me, partner, couple } = useSpace()
+  if (isPending) return <Skeleton height={200} radius={24} />
+  if (error) return <Problem error={error} retry={() => void refetch()} />
+  const [next, ...rest] = ahead
+  const away = partner && (couple?.living === 'apart' || !sameClock(me.timezone, partner.timezone))
+  const open = (d: Dated) => d.event && onOpen({ event: d.event })
+  return (
+    <section className={styles.ahead} aria-label="Coming up">
+      {next ? (
+        <button type="button" className={styles.countdown} onClick={() => open(next)} disabled={!next.event}>
+          <span className="title-m">{titleOf(next)}</span>
+          {daysUntil(next.date) > 1
+            ? <span className={styles.big}><span className="nums">{daysUntil(next.date)}</span> days</span>
+            : <span className={styles.big}>{inDays(next.date)}</span>}
+          <span className="body-m">{whenLine(next)}{next.place && `, ${next.place}`}</span>
+        </button>
+      ) : (
+        <Empty title="No dates yet" shape="heart" action={<Button look="tonal" onPress={() => onOpen({})}>Add a date</Button>}>A dinner, a visit, an anniversary. The next one counts down here.</Empty>
+      )}
+      {away && (
+        <dl className={styles.clocks}>
+          <div><dt><Person profile={me} who="you" size={24} />You</dt><dd className="title-l nums">{clockIn(me.timezone)}</dd></div>
+          <div><dt><Person profile={partner} who="them" size={24} />{partner.display_name}</dt><dd className="title-l nums">{clockIn(partner.timezone)}</dd></div>
+        </dl>
+      )}
+      {rest.length > 0 && (
+        <ul className={styles.agenda}>
+          {rest.slice(0, full ? 60 : 6).map((d) => (
+            <li key={d.key}>
+              <button type="button" className={styles.agendaRow} onClick={() => open(d)} disabled={!d.event}>
+                <span className={styles.dayTile}><span className="title-l nums">{fromIsoDate(d.date).getDate()}</span><span className="label-m">{fromIsoDate(d.date).toLocaleDateString(undefined, { month: 'short' })}</span></span>
+                <span><span className="body-l">{titleOf(d)}{d.years && d.kind !== 'anniversary' ? `, ${d.years} years` : ''}</span><span className="body-m quiet">{[d.start ? `${fromIsoDate(d.date).toLocaleDateString(undefined, { weekday: 'long' })}, ${time(d.start)}` : fromIsoDate(d.date).toLocaleDateString(undefined, { weekday: 'long' }), d.place, inDays(d.date)].filter(Boolean).join(' · ')}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function Free({ full, onOpen }: { full?: boolean; onOpen: (e: EventDraft) => void }) {
+  const { me, partner } = useSpace()
+  const free = useFreeTimes()
+  const connected = useCalendarsConnected().data
+  const theirs = partner?.display_name ?? 'your partner'
+  const away = partner && !sameClock(me.timezone, partner.timezone)
+  const basis = !connected ? '' : connected.mine && connected.theirs ? 'From both your calendars and your dates here.'
+    : connected.mine ? `From your calendar and your dates here. ${theirs} has not connected one.`
+      : connected.theirs ? `From ${theirs}'s calendar and your dates here. Connect yours to make it exact.`
+        : 'From your dates here. Connect your calendars and it knows when you are each busy.'
+  return (
+    <section className={styles.free} aria-label="When you are both free">
+      <header><h2 className="title-l">When you are both free</h2><p className="body-m quiet">{basis}</p></header>
+      {free.length === 0 ? <p className="body-l">Nothing in the next two weeks. That says something too: one of you could move something.</p> : (
+        <ul className={styles.slots}>
+          {free.slice(0, full ? 14 : 4).map((f) => (
+            <li key={f.start.getTime()}>
+              <button type="button" className={styles.slot} onClick={() => onOpen({ start: f.start, end: f.end, kind: 'date_night' })}>
+                <span><span className="title-m">{f.start.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}</span>
+                  <span className="body-m quiet">{time(f.start)}–{time(f.end)}{away && `, ${clockIn(partner.timezone, f.start)} for ${theirs}`}</span></span>
+                <AddDate />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ButtonLink href="/plans/calendars" look={connected?.mine ? 'text' : 'tonal'} size="s" className={styles.connect}>{connected?.mine ? 'Your calendars' : 'Connect your calendar'}</ButtonLink>
+    </section>
   )
 }

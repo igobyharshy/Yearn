@@ -3,25 +3,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "graphql_public": {
-          Tables: {
-            [_ in never]: never
-          }
-          Views: {
-            [_ in never]: never
-          }
-          Functions: {
-            "graphql":
-{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
-                           }
-          }
-          Enums: {
-            [_ in never]: never
-          }
-          CompositeTypes: {
-            [_ in never]: never
-          }
-        },"public": {
+  "public": {
           Tables: {
             "answers": {
                   Row: {
@@ -325,14 +307,14 @@ isOneToOne: false
                   ]
                 },"prompts": {
                   Row: {
-                    "active": boolean,"body": string,"daily": boolean,"depth": string,"follow_up": string | null,"id": string,"kind": string,"living": (string)[] | null,"options": NonNullable<Json>,"pack_id": string | null,"pack_position": number | null,"stages": (string)[] | null,"topic": string
+                    "active": boolean,"body": string,"daily": boolean,"depth": string,"follow_up": string | null,"id": string,"intro": string | null,"kind": string,"living": (string)[] | null,"options": NonNullable<Json>,"pack_id": string | null,"pack_position": number | null,"stages": (string)[] | null,"topic": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"body": string,"daily"?: boolean,"depth"?: string,"follow_up"?: string | null,"id": string,"kind": string,"living"?: (string)[] | null,"options"?: NonNullable<Json>,"pack_id"?: string | null,"pack_position"?: number | null,"stages"?: (string)[] | null,"topic": string
+                    "active"?: boolean,"body": string,"daily"?: boolean,"depth"?: string,"follow_up"?: string | null,"id": string,"intro"?: string | null,"kind": string,"living"?: (string)[] | null,"options"?: NonNullable<Json>,"pack_id"?: string | null,"pack_position"?: number | null,"stages"?: (string)[] | null,"topic": string
                   }
                   Update: {
-                    "active"?: boolean,"body"?: string,"daily"?: boolean,"depth"?: string,"follow_up"?: string | null,"id"?: string,"kind"?: string,"living"?: (string)[] | null,"options"?: NonNullable<Json>,"pack_id"?: string | null,"pack_position"?: number | null,"stages"?: (string)[] | null,"topic"?: string
+                    "active"?: boolean,"body"?: string,"daily"?: boolean,"depth"?: string,"follow_up"?: string | null,"id"?: string,"intro"?: string | null,"kind"?: string,"living"?: (string)[] | null,"options"?: NonNullable<Json>,"pack_id"?: string | null,"pack_position"?: number | null,"stages"?: (string)[] | null,"topic"?: string
                   }
                   Relationships: [
                     {
@@ -371,14 +353,14 @@ isOneToOne: false
                   ]
                 },"repair_sides": {
                   Row: {
-                    "feelings": (string)[],"happened": string | null,"need": string | null,"own_part": string | null,"ready_at": string | null,"reflection": string | null,"repair_id": string,"understood_at": string | null,"updated_at": string,"user_id": string
+                    "confirmed_at": string | null,"feelings": (string)[],"happened": string | null,"missing": string | null,"need": string | null,"own_part": string | null,"ready_at": string | null,"reflection": string | null,"repair_id": string,"understood_at": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "feelings"?: (string)[],"happened"?: string | null,"need"?: string | null,"own_part"?: string | null,"ready_at"?: string | null,"reflection"?: string | null,"repair_id": string,"understood_at"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "confirmed_at"?: string | null,"feelings"?: (string)[],"happened"?: string | null,"missing"?: string | null,"need"?: string | null,"own_part"?: string | null,"ready_at"?: string | null,"reflection"?: string | null,"repair_id": string,"understood_at"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "feelings"?: (string)[],"happened"?: string | null,"need"?: string | null,"own_part"?: string | null,"ready_at"?: string | null,"reflection"?: string | null,"repair_id"?: string,"understood_at"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "confirmed_at"?: string | null,"feelings"?: (string)[],"happened"?: string | null,"missing"?: string | null,"need"?: string | null,"own_part"?: string | null,"ready_at"?: string | null,"reflection"?: string | null,"repair_id"?: string,"understood_at"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -411,14 +393,14 @@ isOneToOne: false
                   ]
                 },"repairs": {
                   Row: {
-                    "couple_id": string,"created_at": string,"id": string,"opened_by": string,"pause_until": string | null,"revisit_on": string | null,"settled_at": string | null,"status": string,"title": string,"updated_at": string
+                    "couple_id": string,"created_at": string,"id": string,"opened_by": string,"pause_until": string | null,"paused_by": string | null,"revisit_on": string | null,"settled_at": string | null,"status": string,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "couple_id": string,"created_at"?: string,"id"?: string,"opened_by"?: string,"pause_until"?: string | null,"revisit_on"?: string | null,"settled_at"?: string | null,"status"?: string,"title": string,"updated_at"?: string
+                    "couple_id": string,"created_at"?: string,"id"?: string,"opened_by"?: string,"pause_until"?: string | null,"paused_by"?: string | null,"revisit_on"?: string | null,"settled_at"?: string | null,"status"?: string,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "couple_id"?: string,"created_at"?: string,"id"?: string,"opened_by"?: string,"pause_until"?: string | null,"revisit_on"?: string | null,"settled_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string
+                    "couple_id"?: string,"created_at"?: string,"id"?: string,"opened_by"?: string,"pause_until"?: string | null,"paused_by"?: string | null,"revisit_on"?: string | null,"settled_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -570,6 +552,19 @@ isOneToOne: false
 "allow_signup":
 { Args: { "p_ip_hash": string }; Returns: boolean
                            },
+"calendars_connected":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "mine": number,"read_at": string,"theirs": number
+            }[]
+                           },
+"checkin_status":
+{ Args: { "p_week": string }; Returns: {
+              "mine": boolean,"theirs": boolean
+            }[]
+                           },
+"confirm_reflection":
+{ Args: { "p_missing"?: string,"p_ok": boolean,"p_repair": string }; Returns: undefined
+                           },
 "create_invite":
 { Args: { "p_renew"?: boolean }; Returns: {
               "code": string,
@@ -594,13 +589,19 @@ isOneToOne: false
 "end_couple":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"finish_repair":
+{ Args: { "p_again"?: boolean,"p_repair": string }; Returns: undefined
+                           },
 "inbox":
 { Args: Record<PropertyKey, never>; Returns: {
-              "body": string,"created_at": string,"day": string,"depth": string,"follow_up": string,"i_answered": boolean,"i_passed": boolean,"kind": string,"last_activity_at": string,"message_count": number,"options": Json,"partner_answered": boolean,"partner_passed": boolean,"prompt_id": string,"source": string,"status": string,"thread_id": string,"topic": string,"unread": number
+              "body": string,"created_at": string,"day": string,"depth": string,"follow_up": string,"i_answered": boolean,"i_passed": boolean,"intro": string,"kind": string,"last_activity_at": string,"message_count": number,"options": Json,"pack_id": string,"pack_kind": string,"pack_position": number,"pack_title": string,"partner_answered": boolean,"partner_passed": boolean,"prompt_id": string,"source": string,"status": string,"thread_id": string,"topic": string,"unread": number
             }[]
                            },
 "mark_all_read":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"mark_pack_read":
+{ Args: { "p_pack": string }; Returns: undefined
                            },
 "mark_read":
 { Args: { "p_thread": string }; Returns: undefined
@@ -613,8 +614,16 @@ isOneToOne: false
 "open_daily":
 { Args: { "p_day": string }; Returns: string
                            },
+"open_pack":
+{ Args: { "p_pack": string }; Returns: undefined
+                           },
 "open_thread":
 { Args: { "p_prompt": string }; Returns: string
+                           },
+"our_repairs":
+{ Args: { "p_today": string }; Returns: {
+              "created_at": string,"id": string,"my_ready": boolean,"opened_by": string,"pause_until": string,"paused_by": string,"revisit_on": string,"settled_at": string,"status": string,"their_ready": boolean,"title": string,"turn": string,"updated_at": string
+            }[]
                            },
 "our_streak":
 { Args: { "p_today": string }; Returns: {
@@ -624,9 +633,20 @@ isOneToOne: false
 "our_topics":
 { Args: Record<PropertyKey, never>; Returns: string[]
                            },
+"pause_repair":
+{ Args: { "p_repair": string,"p_until": string }; Returns: undefined
+                           },
 "preview_invite":
 { Args: { "p_code": string }; Returns: {
               "inviter_name": string,"inviter_shape": string,"state": string
+            }[]
+                           },
+"resume_repair":
+{ Args: { "p_repair": string }; Returns: undefined
+                           },
+"search_talk":
+{ Args: { "p_query": string }; Returns: {
+              "snippet": string,"thread_id": string
             }[]
                            },
 "start_couple":
@@ -772,11 +792,7 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "graphql_public": {
-          Enums: {
-            
-          }
-        },"public": {
+  "public": {
           Enums: {
             
           }

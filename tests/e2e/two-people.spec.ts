@@ -31,8 +31,8 @@ test('two people pair, answer, talk and unpair', async ({ browser }) => {
   await ana.locator('a[href^="/talk/"]').first().click()
   await expect(ana.getByText('That cat has a name now.').last()).toBeVisible()
 
-  await ana.goto('/settings')
-  await ana.getByRole('button', { name: 'Unpair' }).click()
+  await ana.goto('/settings/couple')
+  await ana.getByRole('button', { name: 'Unpair from Ben' }).click()
   await ana.getByRole('dialog').or(ana.getByRole('alertdialog')).getByRole('button', { name: 'Unpair' }).click()
   await expect(ana.getByText('Bring your partner in')).toBeVisible()
   await expect(ben.getByText('Bring your partner in'), 'unpairing closes the space on both sides').toBeVisible()

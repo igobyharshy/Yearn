@@ -4,6 +4,7 @@ import Back from '~icons/material-symbols/arrow-back-rounded'
 import Repair from '~icons/material-symbols/handshake-outline-rounded'
 import Search from '~icons/material-symbols/search-rounded'
 import { useFrame } from '@/lib/platform'
+import { useRepairCount } from '@/lib/repair'
 import { useSpace } from '@/lib/space'
 import { cx, IconButton, Pair } from '@/ui'
 import { Link } from 'react-aria-components'
@@ -58,7 +59,7 @@ export function Page({ title, back, actions, children }: { title: string; back?:
           {actions}
           {!back && frame === 'phone' && (
             <>
-              <IconButton label="Repair: sort something out" onPress={() => navigate('/repair', { viewTransition: true })}><Repair /></IconButton>
+              <RepairButton />
               <Link href="/settings" aria-label="Settings and account" className={styles.account}><Pair me={me} partner={partner} size={32} /></Link>
             </>
           )}
@@ -66,6 +67,14 @@ export function Page({ title, back, actions, children }: { title: string; back?:
       </header>
       <main className={styles.scroll}>{children}</main>
     </div>
+  )
+}
+
+function RepairButton() {
+  const navigate = useNavigate()
+  const waiting = useRepairCount()
+  return (
+    <IconButton label={waiting ? 'Repair: it is your turn' : 'Repair: sort something out'} className={waiting ? styles.dot : undefined} onPress={() => navigate('/repair', { viewTransition: true })}><Repair /></IconButton>
   )
 }
 

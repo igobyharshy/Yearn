@@ -1,5 +1,6 @@
-import { QueryClient } from '@tanstack/react-query'
+import { defaultShouldDehydrateQuery, type Query, QueryClient } from '@tanstack/react-query'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
+import { forgetAllFiles } from './files'
 import { OFFLINE, YearnError } from './supabase'
 
 /**
@@ -20,12 +21,16 @@ export const queryClient = new QueryClient({
   },
 })
 
+/** Kept for the next time the app opens. Links to photos are not, because they stop working after an hour, and neither is what you searched for. */
+export const keepBetweenVisits = (query: Query) => defaultShouldDehydrateQuery(query) && query.queryKey[0] !== 'file' && query.queryKey[2] !== 'search'
+
 const CACHE_KEY = 'yearn.cache'
 export const persister = createSyncStoragePersister({ storage: localStorage, key: CACHE_KEY, throttleTime: 1000 })
 
 /** Forget everything on this device about the person who was signed in. */
 export function forgetEverything() {
   queryClient.clear()
+  void forgetAllFiles()
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith('yearn.') && key !== 'yearn.theme' && key !== 'yearn.auth') localStorage.removeItem(key)
   }
@@ -35,7 +40,7 @@ export function forgetEverything() {
 export function keepOnlyCouple(coupleId: string | null) {
   queryClient.removeQueries({
     predicate: ({ queryKey }) =>
-      ['talk', 'repair', 'plans', 'us'].includes(queryKey[0] as string) && queryKey[1] !== coupleId,
+      ['talk', 'repair', 'plans', 'us', 'file'].includes(queryKey[0] as string) && queryKey[1] !== coupleId,
   })
 }
 

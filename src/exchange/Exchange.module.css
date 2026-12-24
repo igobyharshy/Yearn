@@ -3,13 +3,19 @@
 .prompt { max-width: 20ch; text-wrap: balance; }
 .prompt:global(.headline-m) { max-width: 30ch; }
 .composer { display: grid; gap: 16px; }
-.actions { display: flex; justify-content: flex-end; gap: 8px; }
+.actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.attach { display: flex; margin-inline: -8px auto; }
+.attached { display: grid; justify-items: start; gap: 4px; }
+.voiceDraft { width: min(100%, 420px); margin: 0; }
+.photo { width: min(100%, 360px); max-height: 440px; }
+.problem { color: var(--md-sys-color-error); }
+.intro { max-width: 60ch; margin-top: 8px; padding: 16px 20px; border-radius: 20px; background: var(--md-sys-color-surface-container-high); }
 .answers { display: grid; gap: 8px; }
 .bubble { padding: 14px 20px 18px; display: grid; gap: 8px; border-radius: 28px; }
-.you { background: var(--you-container); color: var(--on-you-container); border-end-end-radius: 8px; margin-inline-start: clamp(0px, 8%, 56px); }
-.them { background: var(--them-container); color: var(--on-them-container); border-start-start-radius: 8px; margin-inline-end: clamp(0px, 8%, 56px); }
+.you { --voice-surface: var(--you-container); background: var(--you-container); color: var(--on-you-container); border-end-end-radius: 8px; margin-inline-start: clamp(0px, 8%, 56px); }
+.them { --voice-surface: var(--them-container); background: var(--them-container); color: var(--on-them-container); border-start-start-radius: 8px; margin-inline-end: clamp(0px, 8%, 56px); }
 .who { display: flex; align-items: center; gap: 10px; min-height: 40px; }
-.action { margin-inline-start: auto; margin-inline-end: -8px; }
+.action { display: flex; margin-inline-start: auto; margin-inline-end: -8px; }
 .action button { color: inherit; }
 .words { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 65ch; }
 .refused { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 8px 8px 20px; border-radius: 16px; background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
@@ -20,7 +26,33 @@
 .messages:empty { display: none; }
 .message { max-width: min(80%, 52ch); display: grid; gap: 2px; }
 .message p { padding: 10px 16px; border-radius: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.message > :last-child { padding-inline: 12px; }
+.under { display: flex; align-items: center; min-height: 28px; padding-inline: 12px 0; }
+.mine .under { flex-direction: row-reverse; padding-inline: 0 12px; }
+.under button[class*='icon'] { width: 32px; height: 32px; border-radius: 16px; }
+.under button svg { width: 18px !important; height: 18px !important; }
+@media (hover: none) { .under button[class*='icon'] { width: 44px; height: 44px; } }
+@media (hover: hover) and (pointer: fine) {
+  .under button[class*='icon'] { opacity: 0; transition: opacity var(--spring-effects-ms) var(--spring-effects); }
+  .message:hover .under button, .under button[class*='icon']:is(:focus-visible, [aria-expanded='true']) { opacity: 1; }
+}
+.reactRow { display: flex; min-height: 0; margin-inline-start: -8px; }
+.reactRow:empty { display: none; }
+.you .reactRow { justify-content: flex-end; margin-inline: 0 -4px; }
+.reactRow button[class*='icon'] { color: inherit; }
+.reaction { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 10px; border: 0; border-radius: 16px; font-size: 0.8125rem; font-weight: 540; }
+.reaction svg { width: 18px !important; height: 18px !important; }
+.fromMe { background: var(--you-container); color: var(--on-you-container); cursor: pointer; }
+.fromThem { background: var(--them-container); color: var(--on-them-container); }
+@media (hover: none) { button.reaction { min-height: 44px; border-radius: 22px; } }
+.reactPopover { border-radius: 24px; background: var(--md-sys-color-surface-container); box-shadow: var(--shadow-float); outline: 0; transform-origin: var(--trigger-anchor-point); transition: transform var(--spring-spatial-fast-ms) var(--spring-spatial-fast), opacity var(--spring-effects-ms) var(--spring-effects); }
+.reactPopover[data-entering] { transform: scale(0.85); opacity: 0; }
+.reactPopover[data-exiting] { opacity: 0; transition-duration: 90ms; }
+.reactList { outline: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px; }
+.reactOption { display: grid; justify-items: center; gap: 4px; width: 96px; min-height: 72px; padding: 10px 4px; border: 0; border-radius: 16px; background: none; cursor: pointer; font-size: 0.75rem; line-height: 1rem; font-weight: 520; text-align: center; color: var(--md-sys-color-on-surface); }
+.reactOption[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.reactOption[data-pressed] svg { scale: 0.85; }
+.reactOption svg { transition: scale var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
+.reactOption[aria-pressed='true'] { background: var(--you-container); color: var(--on-you-container); }
 .mine { justify-self: end; justify-items: end; }
 .mine p { background: var(--you-container); color: var(--on-you-container); border-end-end-radius: 6px; }
 .theirs { justify-self: start; }

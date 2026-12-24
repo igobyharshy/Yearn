@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { useQuery } from '@tanstack/react-query'
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
+import { timezone } from './dates'
 import { useLiveConnection } from './live'
 import { clearOutbox, flush, keepOnly } from './outbox'
 import { forgetEverything, keepOnlyCouple, queryClient } from './query'
@@ -83,6 +84,12 @@ export function SpaceProvider({ space, children }: { space: Space; children: Rea
     void flush()
   }, [userId, coupleId])
   useLiveConnection(userId, coupleId)
+  // Your partner sees what time it is for you, so it follows this device when you travel.
+  const saved = space.me.timezone
+  useEffect(() => {
+    const here = timezone()
+    if (here !== saved) void supabase.from('profiles').update({ timezone: here }).eq('id', userId).then(({ error }) => { if (!error) void refreshSpace() })
+  }, [userId, saved])
   const value = useMemo(() => space, [space])
   return <SpaceContext value={value}>{children}</SpaceContext>
 }

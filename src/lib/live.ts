@@ -11,7 +11,6 @@ const everything: Area[] = ['couple', 'talk', 'repair', 'plans', 'us']
  */
 export function useLiveConnection(userId: string, coupleId: string | null) {
   useEffect(() => {
-    let connectedBefore = false
     let channel = supabase
       .channel(`space:${userId}:${coupleId ?? 'alone'}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'couple_members', filter: `user_id=eq.${userId}` }, () => refresh('couple'))
@@ -23,11 +22,12 @@ export function useLiveConnection(userId: string, coupleId: string | null) {
         ({ new: row }) => refresh((row as { area: Area }).area),
       )
     }
-    channel.subscribe((status) => {
-      if (status !== 'SUBSCRIBED') return
-      if (connectedBefore) everything.forEach(refresh)
-      connectedBefore = true
+    // Changes start to arrive from this message on, which is a little later than "subscribed". Whatever happened between
+    // the first load and now, or while the connection was gone, is fetched here, so nothing falls into the gap.
+    channel.on('system', {}, ({ status, extension }: { status?: string; extension?: string }) => {
+      if (extension === 'postgres_changes' && status === 'ok') everything.forEach(refresh)
     })
+    channel.subscribe()
 
     const catchUp = () => document.visibilityState === 'visible' && everything.forEach(refresh)
     document.addEventListener('visibilitychange', catchUp)

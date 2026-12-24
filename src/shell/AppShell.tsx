@@ -2,16 +2,18 @@ import { AnimatePresence, motion } from 'motion/react'
 import { createContext, use, useEffect, useMemo, useState } from 'react'
 import { Link, RouterProvider } from 'react-aria-components'
 import { type NavigateOptions, Outlet, useHref, useLocation, useNavigate } from 'react-router'
+import Alert from '~icons/material-symbols/error-outline-rounded'
 import CloudOff from '~icons/material-symbols/cloud-off-outline-rounded'
 import Collapse from '~icons/material-symbols/menu-open-rounded'
 import Expand from '~icons/material-symbols/menu-rounded'
 import { springs } from '@/design/motion'
-import { useOutbox } from '@/lib/outbox'
+import { discard, type Job, retry, useOutbox } from '@/lib/outbox'
 import { useFrame, useOnline } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
+import { useRepairCount } from '@/lib/repair'
 import { useTalkCount } from '@/lib/talk'
 import { type Section, sections } from '@/sections/nav'
-import { cx, IconButton, Pair, Tip } from '@/ui'
+import { Button, cx, Dialog, IconButton, Pair, Tip } from '@/ui'
 import styles from './AppShell.module.css'
 import { type Command, useCommands, useShortcuts } from './commands'
 import { Palette } from './Palette'
@@ -62,8 +64,9 @@ export function AppShell() {
 const useCurrent = () => `/${useLocation().pathname.split('/')[1]}`
 
 function useBadge(s: Section) {
-  const count = useTalkCount()
-  return s.path === '/talk' ? count : 0
+  const talk = useTalkCount()
+  const repair = useRepairCount()
+  return s.path === '/talk' ? talk : s.path === '/repair' ? repair : 0
 }
 
 function Badge({ n }: { n: number }) {
@@ -145,19 +148,46 @@ function SideItem({ s, closed }: { s: Section; closed: boolean }) {
   return <li className={s.path === '/settings' ? styles.last : undefined}>{closed ? <Tip text={s.label} placement="right">{link}</Tip> : link}</li>
 }
 
-/** One quiet line when something you wrote has not left this device yet. */
+/** One quiet line when something you wrote has not left this device yet, and a clear one when it cannot. */
 function Sync() {
   const online = useOnline()
-  const waiting = useOutbox().filter((j) => !j.error)
+  const jobs = useOutbox()
+  const waiting = jobs.filter((j) => !j.error)
+  const refused = jobs.filter((j) => j.error)
   const stuck = waiting.some((j) => j.attempts > 0)
-  const show = !online || stuck
+  const [open, setOpen] = useState(false)
+  const show = !online || stuck || refused.length > 0
   return (
-    <AnimatePresence initial={false}>
-      {show && (
-        <motion.div role="status" className={styles.sync} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={springs.effectsSlow}>
-          <p><CloudOff />{waiting.length ? 'Saved on this device. It will send itself when you are back online.' : 'You are offline. You can keep writing.'}</p>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <>
+      <AnimatePresence initial={false}>
+        {show && (
+          <motion.div role="status" className={cx(styles.sync, refused.length > 0 && styles.refused)} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={springs.effectsSlow}>
+            {refused.length > 0
+              ? <p><Alert />{refused.length === 1 ? 'One change could not be saved.' : `${refused.length} changes could not be saved.`}<Button look="text" size="s" onPress={() => setOpen(true)}>Look</Button></p>
+              : <p><CloudOff />{waiting.length ? 'Saved on this device. It will send itself when you are back online.' : 'You are offline. You can keep writing.'}</p>}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <Dialog open={open && refused.length > 0} onClose={() => setOpen(false)} title="Not saved yet" actions={<Button look="text" onPress={() => setOpen(false)}>Close</Button>}>
+        <ul className={styles.refusedList}>
+          {refused.map((j) => (
+            <li key={j.id}>
+              <span><span className="title-s">{jobName(j)}</span><span className="body-m quiet">{j.error}</span></span>
+              <Button look="tonal" size="s" onPress={() => retry(j.id)}>Try again</Button>
+              <Button look="text" size="s" onPress={() => discard(j.id)}>Discard</Button>
+            </li>
+          ))}
+        </ul>
+      </Dialog>
+    </>
   )
+}
+
+/** What a change was, in the person's own words where it has any. */
+function jobName({ kind, payload }: Job): string {
+  const p = payload as { values?: Record<string, unknown>; table?: string; op?: string; body?: string | null; title?: string }
+  const words = (p.values?.title as string | undefined) ?? p.body ?? p.title
+  if (words) return words.length > 80 ? `${words.slice(0, 78)}…` : words
+  if (kind === 'row') return p.op === 'remove' ? 'Something you deleted' : { tasks: 'A to-do', events: 'A date', memories: 'A memory', bucket_items: 'A wish' }[p.table!] ?? 'A change'
+  return { answer: 'An answer', message: 'A message', reaction: 'A reaction', checkin: 'Your check-in', 'repair-side': 'Your side in Repair' }[kind] ?? 'A change'
 }

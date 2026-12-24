@@ -50,3 +50,8 @@
 .sync p { display: flex; align-items: center; gap: 10px; padding: 10px var(--page-gutter); font-size: 0.875rem; line-height: 1.25rem; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .desktop .sync p { margin: 12px 12px 0 0; border-radius: 16px; }
 .sync svg { width: 20px !important; height: 20px !important; }
+.sync.refused p { padding-block: 2px; background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.sync.refused button { color: inherit; }
+.refusedList { display: grid; gap: 12px; }
+.refusedList li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.refusedList li > span { flex: 1 1 100%; display: grid; overflow-wrap: anywhere; }

@@ -1,20 +1,33 @@
 import { AnimatePresence, motion } from 'motion/react'
+import type { ComponentType, SVGProps } from 'react'
 import { useState } from 'react'
 import { Link } from 'react-aria-components'
+import Checkin from '~icons/material-symbols/favorite-outline-rounded'
+import Go from '~icons/material-symbols/arrow-forward-rounded'
+import Repair from '~icons/material-symbols/handshake-outline-rounded'
 import Swap from '~icons/material-symbols/swap-horiz-rounded'
+import Talk from '~icons/material-symbols/forum-outline-rounded'
+import Task from '~icons/material-symbols/check-circle-outline-rounded'
 import { enter } from '@/design/motion'
 import { Exchange } from '@/exchange/Exchange'
 import { fromIsoDate, longDate, today } from '@/lib/dates'
+import { suggest, useExplore } from '@/lib/explore'
+import { type NeedKind, useNeeds } from '@/lib/needs'
+import { daysUntil, inDays, useDates } from '@/lib/plans'
 import { useCouple } from '@/lib/space'
-import { type InboxItem, useDaily, useInbox, useStreak, useSwapDaily } from '@/lib/talk'
+import { type InboxItem, useDaily, useStreak, useSwapDaily } from '@/lib/talk'
+import { onThisDay, useMemories } from '@/lib/us'
+import { packLine } from '@/sections/explore'
+import { titleOf, whenLine } from '@/sections/plans/words'
 import { Page, Panes } from '@/shell/Page'
-import { Button, ButtonLink, Dialog, Empty, Problem, Skeleton, snack } from '@/ui'
+import { Button, ButtonLink, Dialog, Empty, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './today.module.css'
 
 export function Component() {
   const daily = useDaily()
+  const status = daily.item?.status
   return (
-    <Page title="Today" actions={daily.item?.status === 'open' && <SwapButton item={daily.item} />}>
+    <Page title="Today" actions={status === 'open' && <SwapButton item={daily.item!} />}>
       <Panes
         main={
           <div className={styles.main}>
@@ -25,15 +38,32 @@ export function Component() {
               </AnimatePresence>
             ) : daily.error ? <Problem error={daily.error} retry={() => void daily.refetch()} />
               : daily.finished ? (
-                <Empty title="You have answered every question in your topics" shape="sunny" action={<ButtonLink href="/settings" look="tonal">Choose topics</ButtonLink>}>
+                <Empty title="You have answered every question in your topics" shape="sunny" action={<ButtonLink href="/settings/topics" look="tonal">Choose topics</ButtonLink>}>
                   Turn on another topic, or go back to a conversation you enjoyed.
                 </Empty>
               ) : <Skeleton height={360} radius={28} />}
+            {(daily.finished || (status && !['open', 'your_turn'].includes(status))) && <More />}
           </div>
         }
         side={<Side />}
       />
     </Page>
+  )
+}
+
+/** Today's question is done. One thing to go on with, for those who want to, and no pile of them. */
+function More() {
+  const { partner } = useCouple()
+  const { data } = useExplore()
+  const next = data && suggest(data.packs)
+  if (!next) return null
+  return (
+    <Link href={`/explore/${next.pack.id}`} className={styles.more}>
+      <span><span className="body-m">{next.status === 'your_turn' ? 'Waiting for you in Explore' : 'If you feel like one more'}</span>
+        <span className="title-l">{next.pack.title}</span>
+        <span className="body-m">{packLine(next, partner?.display_name ?? 'your partner')}</span></span>
+      <Go />
+    </Link>
   )
 }
 
@@ -65,10 +95,58 @@ function SwapButton({ item }: { item: InboxItem }) {
   )
 }
 
+const ICONS: Record<NeedKind, ComponentType<SVGProps<SVGSVGElement>>> = { repair: Repair, talk: Talk, checkin: Checkin, task: Task }
+
+function Needs() {
+  const needs = useNeeds()
+  const [all, setAll] = useState(false)
+  if (!needs.length) return null
+  return (
+    <section className={styles.block}>
+      <h2 className="title-m">Waiting for you</h2>
+      <ul className={styles.waiting}>
+        {(all ? needs : needs.slice(0, 4)).map((n) => {
+          const Icon = ICONS[n.kind]
+          return (
+            <li key={`${n.kind}-${n.id}`}>
+              <Link href={n.href} className={styles.waitingItem}><Icon /><span><span className="body-l">{n.title}</span><span className="label-m">{n.note}</span></span></Link>
+            </li>
+          )
+        })}
+      </ul>
+      {needs.length > 4 && <Button look="text" size="s" className={styles.start} onPress={() => setAll((v) => !v)}>{all ? 'Show less' : `Show ${needs.length - 4} more`}</Button>}
+    </section>
+  )
+}
+
+/** The next thing you are looking forward to, once it is close enough to look forward to. */
+function Next() {
+  const next = useDates().ahead[0]
+  if (!next || daysUntil(next.date) > 60) return null
+  return (
+    <Link href="/plans/dates" className={styles.next}>
+      <span className={styles.count}>{inDays(next.date)}</span>
+      <span className="title-m">{titleOf(next)}</span>
+      <span className="body-m">{whenLine(next)}</span>
+    </Link>
+  )
+}
+
+function Remember() {
+  const memory = onThisDay(useMemories().items, today())
+  if (!memory) return null
+  const years = Number(today().slice(0, 4)) - Number(memory.happened_on.slice(0, 4))
+  return (
+    <Link href={`/us/memory/${memory.id}`} className={styles.memory}>
+      {memory.media_path && <Photo path={memory.media_path} alt="" plain className={styles.memoryPhoto} />}
+      <span className="body-m">{years === 1 ? 'A year ago today' : `${years} years ago today`}</span>
+      <span className="title-m">{memory.title}</span>
+    </Link>
+  )
+}
+
 function Side() {
   const { partner } = useCouple()
-  const streak = useStreak().data
-  const waiting = useInbox().items.filter((i) => i.status === 'your_turn' || i.status === 'new').filter((i) => i.day !== today()).slice(0, 4)
   return (
     <div className={styles.side}>
       {!partner && (
@@ -78,35 +156,29 @@ function Side() {
           <ButtonLink href="/pair" look="them">Invite your partner</ButtonLink>
         </section>
       )}
-      {partner && streak && (
-        <section className={styles.block}>
-          <h2 className="title-m">{streak.current > 0 ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} together` : 'Your days together'}</h2>
-          <ol className={styles.week}>
-            {streak.week.map((d) => (
-              <li key={d.day} data-done={d.done || undefined} data-today={d.day === today() || undefined}>
-                <span aria-hidden>{fromIsoDate(d.day).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
-                <span className="visually-hidden">{fromIsoDate(d.day).toLocaleDateString(undefined, { weekday: 'long' })}: {d.done ? 'you both showed up' : 'not yet'}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="body-m quiet">{streak.rest_available ? 'One missed day this week will not break it.' : 'You used your rest day this week.'}</p>
-        </section>
-      )}
-      {waiting.length > 0 && (
-        <section className={styles.block}>
-          <h2 className="title-m">Waiting for you</h2>
-          <ul className={styles.waiting}>
-            {waiting.map((i) => (
-              <li key={i.thread_id}>
-                <Link href={`/talk/${i.thread_id}`} className={styles.waitingItem}>
-                  <span className="body-l">{i.body}</span>
-                  <span className="label-m">{i.status === 'your_turn' ? 'Your turn' : i.unread === 1 ? '1 new' : `${i.unread} new`}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Needs />
+      <Next />
+      {partner && <Streak />}
+      <Remember />
     </div>
+  )
+}
+
+function Streak() {
+  const streak = useStreak().data
+  if (!streak) return null
+  return (
+    <section className={styles.block}>
+      <h2 className="title-m">{streak.current > 0 ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} together` : 'Your days together'}</h2>
+      <ol className={styles.week}>
+        {streak.week.map((d) => (
+          <li key={d.day} data-done={d.done || undefined} data-today={d.day === today() || undefined}>
+            <span aria-hidden>{fromIsoDate(d.day).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
+            <span className="visually-hidden">{fromIsoDate(d.day).toLocaleDateString(undefined, { weekday: 'long' })}: {d.done ? 'you both showed up' : 'not yet'}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="body-m quiet">{streak.rest_available ? 'One missed day this week will not break it.' : 'You used your rest day this week.'}</p>
+    </section>
   )
 }

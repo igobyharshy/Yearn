@@ -1,16 +1,26 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import Photograph from '~icons/material-symbols/add-photo-alternate-outline-rounded'
+import Delete from '~icons/material-symbols/delete-outline-rounded'
 import Edit from '~icons/material-symbols/edit-outline-rounded'
+import Plan from '~icons/material-symbols/event-available-outline-rounded'
+import Memory from '~icons/material-symbols/photo-library-outline-rounded'
+import Mic from '~icons/material-symbols/mic-outline-rounded'
 import Send from '~icons/material-symbols/send-rounded'
 import { enter, springs } from '@/design/motion'
-import { ago } from '@/lib/dates'
+import { ago, isoDate } from '@/lib/dates'
+import { forgetFile, keepFile, shrinkPhoto } from '@/lib/files'
 import { discard, retry } from '@/lib/outbox'
-import { useSpace } from '@/lib/space'
+import { useListActions } from '@/lib/rows'
+import { useCouple, useSpace } from '@/lib/space'
 import type { Answer } from '@/lib/supabase'
-import { type InboxItem, type Option, useAnswer, useExchange, useMarkRead, useSendMessage } from '@/lib/talk'
-import { Button, Choice, cx, Field, IconButton, Person, Skeleton } from '@/ui'
+import { type InboxItem, type Option, useAnswer, useDeleteMine, useExchange, useMarkRead, useSendMessage } from '@/lib/talk'
+import { TaskDialog, type TaskDraft } from '@/sections/plans/dialogs'
+import { Button, Choice, cx, Dialog, Field, IconButton, Menu, Person, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './Exchange.module.css'
 import { Meeting } from './Meeting'
+import { Reactions } from './Respond'
+import { canRecord, LONGEST, Recorder, VoicePlayer } from './Voice'
 
 /** "Me" and "you" are stored from the writer's side, so a partner's pick has to be turned around. */
 export function choiceLabel(item: Pick<InboxItem, 'kind' | 'options'>, choice: string | null, names: { author: string; other: string }): string {
@@ -28,10 +38,14 @@ export function optionsFor(item: Pick<InboxItem, 'kind' | 'options'>, me: string
 /** One prompt from question to answers to talking about it. Used for today's question and for any conversation. */
 export function Exchange({ item }: { item: InboxItem }) {
   const { me, partner } = useSpace()
-  const { mine, theirs, messages, unsent, error, isPending } = useExchange(item.thread_id)
+  const { mine, theirs, messages, reactions, unsent, error, isPending, problem, refetch } = useExchange(item.thread_id)
   const { mutate: markRead } = useMarkRead()
   const save = useAnswer()
+  const remove = useDeleteMine()
   const [editing, setEditing] = useState(false)
+  const [planning, setPlanning] = useState<TaskDraft | null>(null)
+  const [deleting, setDeleting] = useState<Deleting | null>(null)
+  const memories = useListActions('memories')
   const theirName = partner?.display_name ?? 'Your partner'
   const answered = !!mine && !mine.passed
   const both = answered && !!theirs && !theirs.passed
@@ -46,12 +60,22 @@ export function Exchange({ item }: { item: InboxItem }) {
     return () => document.removeEventListener('visibilitychange', mark)
   }, [both, unread, item.thread_id, markRead])
 
+  if (problem && item.i_answered && !mine) return <Problem error={problem} retry={refetch} />
   if (isPending && item.i_answered) return <Skeleton height={320} radius={28} />
+
+  const plan = (text: string | null) => ({ id: 'plan', label: 'Make it a plan', icon: <Plan />, run: () => setPlanning({ title: firstLine(text), thread_id: item.thread_id }) })
+  const remember = (text: string | null) => ({
+    id: 'remember', label: 'Keep as a memory', icon: <Memory />, run: () => {
+      memories.add({ title: item.body.slice(0, 200), body: text, happened_on: isoDate(new Date()), media_path: null, thread_id: item.thread_id, bucket_item_id: null })
+      snack('Kept in your memories.')
+    },
+  })
 
   return (
     <article className={styles.exchange}>
       <header className={styles.head}>
         <Meeting me={me} partner={partner} mine={answered} theirs={item.partner_answered} />
+        {item.intro && <p className={cx('body-l', styles.intro)}>{item.intro}</p>}
         <h2 className={cx(item.body.length > 90 ? 'headline-m' : 'display-s', styles.prompt)}>{item.body}</h2>
         <p className="body-l quiet" role="status">{turnLine(item, answered, theirName, !!partner)}</p>
       </header>
@@ -60,15 +84,20 @@ export function Exchange({ item }: { item: InboxItem }) {
         {!mine || editing ? (
           <motion.div key="write" {...enter}>
             <Composer item={item} saved={mine} partnerName={theirName}
-              onSend={(draft) => { save({ threadId: item.thread_id, ...draft }, mine?.id); setEditing(false) }}
+              onSend={(draft) => { save({ threadId: item.thread_id, dropFile: mine?.media_path && mine.media_path !== draft.mediaPath ? mine.media_path : undefined, ...draft }, mine?.id); setEditing(false) }}
               onCancel={editing ? () => setEditing(false) : undefined} />
           </motion.div>
         ) : (
           <motion.div key="answers" className={styles.answers} {...enter}>
             <Bubble who="you" name={me.display_name} profile={me} answer={mine} item={item} other={theirName}
-              action={(item.kind === 'open' || !both) && !unsent && (
-                <IconButton label={mine.passed ? 'Answer after all' : 'Edit your answer'} onPress={() => setEditing(true)}><Edit /></IconButton>
-              )} />
+              reaction={both && <Reactions threadId={item.thread_id} targetId={mine.id} mineToReact={false} reactions={reactions} name={theirName} />}
+              action={!unsent && <>
+                {(item.kind === 'open' || !both) && <IconButton label={mine.passed ? 'Answer after all' : 'Edit your answer'} onPress={() => setEditing(true)}><Edit /></IconButton>}
+                <Menu label="More for your answer" actions={[
+                  !mine.passed && plan(mine.body), both && remember(mine.body),
+                  { id: 'delete', label: mine.passed ? 'Undo passing' : 'Delete your answer', icon: <Delete />, danger: !mine.passed, run: () => (mine.passed ? remove.mutate({ table: 'answers', id: mine.id }) : setDeleting({ table: 'answers', id: mine.id, mediaPath: mine.media_path })) },
+                ]} />
+              </>} />
             {error && (
               <div className={styles.refused} role="alert">
                 <p>{error}</p>
@@ -79,7 +108,9 @@ export function Exchange({ item }: { item: InboxItem }) {
             {both && (
               <motion.div initial={{ opacity: 0, y: 40, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ default: { ...springs.spatial, delay: 0.18 }, opacity: { ...springs.effects, delay: 0.18 } }}>
-                <Bubble who="them" name={theirName} profile={partner} answer={theirs!} item={item} other={me.display_name} />
+                <Bubble who="them" name={theirName} profile={partner} answer={theirs!} item={item} other={me.display_name}
+                  reaction={<Reactions threadId={item.thread_id} targetId={theirs!.id} mineToReact reactions={reactions} name={theirName} />}
+                  action={<Menu label={`More for ${theirName}'s answer`} actions={[plan(theirs!.body), remember(theirs!.body)]} />} />
               </motion.div>
             )}
           </motion.div>
@@ -98,7 +129,12 @@ export function Exchange({ item }: { item: InboxItem }) {
                     animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ default: springs.spatialFast, opacity: springs.effects }}>
                     <span className="visually-hidden">{isMine ? 'You' : theirName}: </span>
                     <p>{m.body}</p>
-                    <span className="body-s quiet">{m.unsent === 'refused' ? 'Not sent' : m.unsent ? 'Sending' : ago(m.created_at)}</span>
+                    <div className={styles.under}>
+                      <span className="body-s quiet">{m.unsent === 'refused' ? 'Not sent' : m.unsent ? 'Sending' : ago(m.created_at)}</span>
+                      {m.unsent === 'refused' && <><Button look="text" size="s" onPress={() => retry(m.id)}>Try again</Button><Button look="text" size="s" onPress={() => discard(m.id)}>Discard</Button></>}
+                      {!m.unsent && <Reactions threadId={item.thread_id} targetId={m.id} mineToReact={!isMine} reactions={reactions} name={theirName} />}
+                      {!m.unsent && <Menu label="More for this message" actions={[plan(m.body), isMine && { id: 'delete', label: 'Delete message', icon: <Delete />, danger: true, run: () => setDeleting({ table: 'messages', id: m.id }) }]} />}
+                    </div>
                   </motion.li>
                 )
               })}
@@ -107,8 +143,21 @@ export function Exchange({ item }: { item: InboxItem }) {
           <MessageBox threadId={item.thread_id} name={theirName} />
         </section>
       )}
+      <TaskDialog open={!!planning} draft={planning ?? undefined} onClose={() => setPlanning(null)} />
+      <Dialog open={!!deleting} onClose={() => setDeleting(null)} title={deleting?.table === 'messages' ? 'Delete this message?' : 'Delete your answer?'}
+        actions={<><Button look="text" onPress={() => setDeleting(null)}>Keep it</Button>
+          <Button look="danger" busy={remove.isPending} onPress={() => remove.mutate(deleting!, { onSuccess: () => setDeleting(null), onError: (e) => snack(e.message) })}>Delete</Button></>}>
+        <p>{deleting?.table === 'messages' ? 'It goes for both of you.' : both ? `It goes for both of you, and ${theirName}'s answer closes again until you write a new one.` : 'It goes for good. You can answer again any time.'}</p>
+      </Dialog>
     </article>
   )
+}
+
+type Deleting = { table: 'answers' | 'messages'; id: string; mediaPath?: string | null }
+
+const firstLine = (text: string | null) => {
+  const line = (text ?? '').trim().split('\n')[0]!
+  return line.length > 90 ? `${line.slice(0, 88).trimEnd()}…` : line
 }
 
 function turnLine(item: InboxItem, answered: boolean, name: string, paired: boolean): string {
@@ -120,29 +169,52 @@ function turnLine(item: InboxItem, answered: boolean, name: string, paired: bool
   return 'Neither of you has answered yet.'
 }
 
+interface Draft { body?: string | null; choice?: string | null; passed?: boolean; mediaPath?: string | null; mediaKind?: 'photo' | 'voice' | null }
+
 function Composer({ item, saved, partnerName, onSend, onCancel }: {
-  item: InboxItem; saved: Answer | null; partnerName: string; onCancel?: () => void
-  onSend: (draft: { body?: string | null; choice?: string | null; passed?: boolean }) => void
+  item: InboxItem; saved: Answer | null; partnerName: string; onCancel?: () => void; onSend: (draft: Draft) => void
 }) {
-  const { me } = useSpace()
+  const { me, couple } = useCouple()
   const draftKey = `yearn.draft.${item.thread_id}`
   const [body, setBody] = useState(() => localStorage.getItem(draftKey) ?? saved?.body ?? '')
   const [choice, setChoice] = useState<string | null>(saved?.choice ?? null)
+  const [media, setMedia] = useState<{ path: string; kind: 'photo' | 'voice' } | null>(saved?.media_path ? { path: saved.media_path, kind: saved.media_kind as 'photo' | 'voice' } : null)
+  const [recording, setRecording] = useState(false)
+  const [preparing, setPreparing] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const picker = useRef<HTMLInputElement>(null)
   const isOpen = item.kind === 'open'
-  const ready = isOpen ? body.trim().length > 0 : choice !== null
+  const ready = !recording && !preparing && (isOpen ? body.trim().length > 0 || !!media : choice !== null)
 
   const write = (v: string) => {
     setBody(v)
     if (v) localStorage.setItem(draftKey, v)
     else localStorage.removeItem(draftKey)
   }
-  const send = (draft: Parameters<typeof onSend>[0]) => {
+  const send = (draft: Draft) => {
     localStorage.removeItem(draftKey)
     onSend(draft)
   }
   const submit = (e?: FormEvent) => {
     e?.preventDefault()
-    if (ready) send(isOpen ? { body: body.trim() } : { choice, body: body.trim() || null })
+    if (ready) send(isOpen ? { body: body.trim() || null, mediaPath: media?.path ?? null, mediaKind: media?.kind ?? null } : { choice, body: body.trim() || null })
+  }
+  const drop = () => {
+    if (media && media.path !== saved?.media_path) void forgetFile(media.path)
+    setMedia(null)
+  }
+  const attach = async (make: () => Promise<Blob>, kind: 'photo' | 'voice') => {
+    setProblem(null)
+    setPreparing(true)
+    try {
+      const path = await keepFile(await make(), couple.id, me.id)
+      drop()
+      setMedia({ path, kind })
+    } catch (e) {
+      setProblem((e as Error).message)
+    } finally {
+      setPreparing(false)
+    }
   }
 
   return (
@@ -153,18 +225,33 @@ function Composer({ item, saved, partnerName, onSend, onCancel }: {
       )}
       <Field label={isOpen ? 'Your answer' : 'Say why, if you like'} multiline rows={isOpen ? 4 : 2} value={body} onChange={write} maxLength={4000}
         help={isOpen ? `${partnerName} sees this only after answering too.` : undefined} />
+      {media && (
+        <div className={styles.attached}>
+          {media.kind === 'photo' ? <Photo path={media.path} alt="your photo" className={styles.photo} /> : <div className={cx(styles.bubble, styles.you, styles.voiceDraft)}><VoicePlayer path={media.path} name="you" /></div>}
+          <Button look="text" size="s" onPress={drop}>{media.kind === 'photo' ? 'Remove photo' : 'Remove recording'}</Button>
+        </div>
+      )}
+      {recording && <Recorder onCancel={() => setRecording(false)} onDone={(blob) => { setRecording(false); void attach(async () => blob, 'voice') }} onError={(e) => { setRecording(false); setProblem(e.message) }} />}
+      {problem && <p className={styles.problem} role="alert">{problem}</p>}
       <div className={styles.actions}>
+        {isOpen && !recording && !media && (
+          <div className={styles.attach}>
+            <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void attach(() => shrinkPhoto(f), 'photo') }} />
+            <IconButton label="Add a photo" isPending={preparing} onPress={() => picker.current?.click()}><Photograph /></IconButton>
+            {canRecord() && <IconButton label={`Say it instead, up to ${LONGEST} seconds`} onPress={() => { setProblem(null); setRecording(true) }}><Mic /></IconButton>}
+          </div>
+        )}
         {onCancel
-          ? <Button look="text" onPress={() => { localStorage.removeItem(draftKey); onCancel() }}>Cancel</Button>
-          : <Button look="text" onPress={() => send({ passed: true })}>Pass on this one</Button>}
+          ? <Button look="text" onPress={() => { localStorage.removeItem(draftKey); if (media && media.path !== saved?.media_path) void forgetFile(media.path); onCancel() }}>Cancel</Button>
+          : <Button look="text" onPress={() => send({ passed: true })}>Pass</Button>}
         <Button type="submit" isDisabled={!ready}>{saved ? 'Save' : 'Send answer'}</Button>
       </div>
     </form>
   )
 }
 
-function Bubble({ who, name, profile, answer, item, other, action }: {
-  who: 'you' | 'them'; name: string; profile: Parameters<typeof Person>[0]['profile']; answer: Answer; item: InboxItem; other: string; action?: React.ReactNode
+function Bubble({ who, name, profile, answer, item, other, action, reaction }: {
+  who: 'you' | 'them'; name: string; profile: Parameters<typeof Person>[0]['profile']; answer: Answer; item: InboxItem; other: string; action?: React.ReactNode; reaction?: React.ReactNode
 }) {
   return (
     <section className={cx(styles.bubble, styles[who])} aria-label={who === 'you' ? 'Your answer' : `${name}'s answer`}>
@@ -178,8 +265,12 @@ function Bubble({ who, name, profile, answer, item, other, action }: {
         <>
           {answer.choice && <p className="title-l">{choiceLabel(item, answer.choice, { author: name, other })}</p>}
           {answer.body && <p className={cx('body-l', styles.words)}>{answer.body}</p>}
+          {answer.media_path && (answer.media_kind === 'voice'
+            ? <VoicePlayer path={answer.media_path} name={who === 'you' ? 'you' : name} />
+            : <Photo path={answer.media_path} alt={who === 'you' ? 'your photo' : `${name}'s photo`} className={styles.photo} />)}
         </>
       )}
+      {reaction && <div className={styles.reactRow}>{reaction}</div>}
     </section>
   )
 }

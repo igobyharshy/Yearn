@@ -1,11 +1,135 @@
-import { Page } from '@/shell/Page'
-import { Empty } from '@/ui'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-aria-components'
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
+import Add from '~icons/material-symbols/add-rounded'
+import { ago } from '@/lib/dates'
+import { useFrame } from '@/lib/platform'
+import { type Repair, useOpenRepair, useRepairs } from '@/lib/repair'
+import { useSpace } from '@/lib/space'
+import { type Command, useCommands } from '@/shell/commands'
+import { Page, Panes } from '@/shell/Page'
+import { Button, ButtonLink, cx, Empty, Field, IconButton, Problem, Skeleton } from '@/ui'
+import styles from './repair.module.css'
+import { RepairView } from './RepairView'
+import { SafetyCheck } from './Safety'
 
-/** Placeholder. The section's own thread replaces this file: see docs/BUILD-PLAN.md. */
 export function Component() {
   return (
-    <Page title="Repair">
-      <Empty title="A calm way through a disagreement" shape="cookie">This part of Yearn is still being built.</Empty>
+    <Routes>
+      <Route index element={<RepairHome />} />
+      <Route path="new" element={<RepairHome />} />
+      <Route path=":id" element={<RepairHome />} />
+      <Route path="*" element={<Navigate to="/repair" replace />} />
+    </Routes>
+  )
+}
+
+export function repairLine(r: Repair, them: string): string {
+  if (r.pause_until && new Date(r.pause_until) > new Date()) return `Paused until ${clock(r.pause_until)}`
+  if (r.status === 'closed') return `Finished ${ago(r.updated_at)}`
+  if (r.status === 'settled') return r.turn === 'me' ? 'Time to look back' : 'You agreed on a step'
+  if (r.turn === 'them') return `With ${them}`
+  if (r.status === 'writing') return r.their_ready ? `${them} has written. Your side is next` : 'Write your side'
+  if (r.status === 'listening') return 'Read, and say it back'
+  return 'Agree on one step'
+}
+export const clock = (iso: string) => {
+  const d = new Date(iso)
+  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString(undefined, { weekday: 'long' })}, ${time}`
+}
+
+function RepairHome() {
+  const { id } = useParams()
+  const starting = useLocation().pathname === '/repair/new'
+  const { partner } = useSpace()
+  const { items, error, isPending, refetch } = useRepairs()
+  const desktop = useFrame() === 'desktop'
+  const navigate = useNavigate()
+  useCommands(useMemo<Command[]>(() => [{ id: 'new-repair', label: 'Sort something out', about: 'Start a repair', keys: 'n', run: () => void navigate('/repair/new') }], [navigate]))
+  const them = partner?.display_name ?? 'your partner'
+  const open = items.filter((r) => r.status !== 'closed')
+  const past = items.filter((r) => r.status === 'closed')
+  const current = items.find((r) => r.id === id)
+
+  const list = (
+    <div className={styles.list}>
+      {open.length > 0 && <List title="Open" items={open} them={them} current={id} />}
+      {past.length > 0 && <List title="Finished" items={past} them={them} current={id} />}
+      {desktop && !items.length && !isPending && <p className="body-m quiet">What you work through together is kept here. Only the two of you can see it.</p>}
+    </div>
+  )
+  let main
+  if (isPending) main = <Skeleton height={320} radius={28} />
+  else if (error) main = <Problem error={error} retry={() => void refetch()} />
+  else if (!partner) main = <Empty title="Repair needs the two of you" shape="cookie" action={<ButtonLink href="/pair" look="tonal">Invite your partner</ButtonLink>}>Once your partner is here, this is a calm way through a disagreement.</Empty>
+  else if (starting) main = <Start />
+  else if (id) main = current ? <RepairView key={id} repair={current} /> : <Empty title="This one is not here any more" shape="cookie" action={<ButtonLink href="/repair" look="tonal">Back to Repair</ButtonLink>} />
+  else main = <><Intro />{!desktop && list}</>
+
+  return (
+    <Page title="Repair" back={!desktop ? (id || starting ? '/repair' : '/today') : undefined}
+      actions={desktop && partner && !starting && <IconButton label="Sort something out" hint="N" onPress={() => navigate('/repair/new')}><Add /></IconButton>}>
+      <Panes list={list} main={<div className={styles.main}>{main}</div>} />
     </Page>
+  )
+}
+
+function List({ title, items, them, current }: { title: string; items: Repair[]; them: string; current?: string }) {
+  return (
+    <section className={styles.group}>
+      <h2 className="title-s">{title}</h2>
+      <ul>
+        {items.map((r) => (
+          <li key={r.id}>
+            <Link href={`/repair/${r.id}`} className={styles.row} aria-current={r.id === current ? 'true' : undefined}>
+              <span className="body-l">{r.title}</span>
+              <span className={cx('label-m', r.turn === 'me' ? styles.turn : 'quiet')}>{repairLine(r, them)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+const WAY = [
+  ['Write', 'Each of you writes your side. Neither can read the other yet.'],
+  ['Listen', 'Both sides open together. You each say back what you understood.'],
+  ['Agree', 'You choose one next step that you both want.'],
+  ['Look back', 'A week later you see how it went.'],
+] as const
+
+function Intro() {
+  const { partner } = useSpace()
+  return (
+    <div className={styles.intro}>
+      <h2 className="display-s">Something between you?</h2>
+      <p className="body-l quiet measure">Repair is a slower way to have the conversation. It gives you each room to finish a thought, and it keeps you to one small step at the end.</p>
+      <ButtonLink href="/repair/new" size="l" className={styles.go}>Sort something out</ButtonLink>
+      <ol className={styles.way}>
+        {WAY.map(([title, text], i) => <li key={title}><span className="title-l nums" aria-hidden>{i + 1}</span><div><h3 className="title-m">{title}</h3><p className="body-m quiet">{text}</p></div></li>)}
+      </ol>
+      <p className="body-m quiet measure">You can pause at any point, and so can {partner?.display_name ?? 'your partner'}. This is a structured conversation. It is not therapy, and it cannot take the place of someone trained to help.</p>
+    </div>
+  )
+}
+
+/** Safety first, then one line about what it is. Nothing is saved until that line is sent. */
+function Start() {
+  const [safe, setSafe] = useState(false)
+  const [title, setTitle] = useState('')
+  const { partner } = useSpace()
+  const openRepair = useOpenRepair()
+  const navigate = useNavigate()
+  if (!safe) return <SafetyCheck onSafe={() => setSafe(true)} />
+  const them = partner?.display_name ?? 'Your partner'
+  return (
+    <form className={styles.step} onSubmit={(e) => { e.preventDefault(); if (title.trim()) void navigate(`/repair/${openRepair(title)}`, { replace: true, viewTransition: true }) }}>
+      <h2 className="headline-l">What is it about?</h2>
+      <p className="body-l quiet measure">A few words that you would both recognise. {them} sees this line as soon as you continue, so name the subject and leave the rest for your side.</p>
+      <Field label="It is about" value={title} onChange={setTitle} maxLength={120} autoFocus placeholder="The weekend with my parents" />
+      <div className={styles.actions}><Button type="submit" size="l" isDisabled={!title.trim()}>Continue</Button></div>
+    </form>
   )
 }

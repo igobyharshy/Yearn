@@ -7,7 +7,7 @@ import { RouterProvider } from 'react-router/dom'
 import { router } from './App'
 import './design/base.css'
 import { isNative } from './lib/platform'
-import { persister, queryClient } from './lib/query'
+import { keepBetweenVisits, persister, queryClient } from './lib/query'
 import { startTheme } from './lib/theme'
 
 startTheme()
@@ -21,7 +21,7 @@ if (isNative) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 7 * 24 * 3600_000, buster: '1' }}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 7 * 24 * 3600_000, buster: '2', dehydrateOptions: { shouldDehydrateQuery: keepBetweenVisits } }}>
       <MotionConfig reducedMotion="user"><RouterProvider router={router} /></MotionConfig>
     </PersistQueryClientProvider>
   </StrictMode>,

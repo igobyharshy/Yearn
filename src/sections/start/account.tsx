@@ -105,7 +105,7 @@ export function SignIn() {
         <Button type="submit" size="l" wide busy={enter.isPending} isDisabled={!email || !password}>Sign in</Button>
       </form>
       {helping
-        ? <p className="body-m quiet">Password emails are not switched on during testing. Ask whoever invited you to the test, and they can set a new one for you.</p>
+        ? <p className="body-m quiet">We cannot send password emails yet. Ask the person who set you up with Yearn, and they can give you a new password.</p>
         : <Button look="text" size="s" className={styles.left} onPress={() => setHelping(true)}>I forgot my password</Button>}
       <p className="body-m quiet">New here? <Link href="/sign-up">Create an account</Link></p>
     </Frame>
