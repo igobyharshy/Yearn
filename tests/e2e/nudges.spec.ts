@@ -56,9 +56,13 @@ test('notifications are offered while you wait, follow your choices, and end whe
   await expect(a.getByLabel('At', { exact: true })).toHaveValue('20:15')
   await expect(a.getByRole('switch', { name: 'Keep quiet at night' })).not.toBeChecked()
 
-  await a.goto('/settings')
+  // Opening the app signs this device up again. On a slow line that is still under way when you sign out.
+  await a.route('**/rpc/register_device', async (route) => { await new Promise((ok) => setTimeout(ok, 1500)); await route.continue() })
+  const signedUp = a.waitForResponse('**/rpc/register_device')
+  await Promise.all([a.waitForRequest('**/rpc/register_device'), a.goto('/settings')])
   await a.getByRole('button', { name: 'Sign out' }).click()
   await expect(a.getByRole('link', { name: 'Create your account' })).toBeVisible()
+  await signedUp
   await expect(ana.call('rpc/test_nudge', {}), 'this device is forgotten').rejects.toThrow(/Turn notifications on first/)
   expect(await a.evaluate(() => sessionStorage.getItem('stub.subscription')), 'and the browser let go of its address').toBeNull()
   expect(errors).toEqual([])
@@ -68,7 +72,7 @@ test('notifications are offered while you wait, follow your choices, and end whe
 test('saying no is respected', async ({ browser }) => {
   const [ana, ben] = await Promise.all([single(browser, 'Ana', frames.phone), single(browser, 'Ben', frames.phone)])
   const [a, b] = [ana.page, ben.page]
-  await Promise.all([pushy(a, 'denied'), pushy(b)])
+  await Promise.all([pushy(a, 'denied'), pushy(b), ana.call('rpc/start_couple', {}), ben.call('rpc/start_couple', {})])
   await Promise.all([a.goto('/pair'), b.goto('/pair')])
   // Ana tells the browser no, Ben says not now. Neither is asked again.
   await a.getByRole('region', { name: 'Notifications' }).getByRole('button', { name: 'Turn on' }).click()
