@@ -1,0 +1,35 @@
+import type { ReactNode } from 'react'
+import type { ShapeName } from '@/design/shapes'
+import { toYearnError } from '@/lib/supabase'
+import { Button } from './Button'
+import { Shape } from './Shape'
+import styles from './State.module.css'
+
+/** Nothing here yet: say what will be here and how to start it. */
+export function Empty({ title, children, action, shape = 'pebble' }: { title: string; children?: ReactNode; action?: ReactNode; shape?: ShapeName }) {
+  return (
+    <div className={styles.state}>
+      <Shape shape={shape} size={72} className={styles.shape} />
+      <h2 className="title-l">{title}</h2>
+      {children && <div className="body-l quiet measure">{children}</div>}
+      {action}
+    </div>
+  )
+}
+
+/** It did not load. Says why, and offers another try. */
+export function Problem({ error, retry }: { error: unknown; retry?: () => void }) {
+  const e = toYearnError(error)
+  return (
+    <div className={styles.state} role="alert">
+      <h2 className="title-l">{e.code === 'offline' ? 'You are offline' : 'This did not load'}</h2>
+      <p className="body-l quiet measure">{e.message}</p>
+      {retry && <Button look="tonal" onPress={retry}>Try again</Button>}
+    </div>
+  )
+}
+
+/** Holds the shape of what is coming, so nothing jumps when it arrives. */
+export function Skeleton({ height = 96, width, radius = 16 }: { height?: number | string; width?: number | string; radius?: number }) {
+  return <div className={styles.skeleton} style={{ height, width, borderRadius: radius }} aria-hidden />
+}

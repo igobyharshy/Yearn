@@ -1,0 +1,784 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "answers": {
+                  Row: {
+                    "answered_at": string,"author_id": string,"body": string | null,"choice": string | null,"edited_at": string | null,"id": string,"media_kind": string | null,"media_path": string | null,"on_time": boolean,"passed": boolean,"saved_at": string,"thread_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at": string,"author_id": string,"body"?: string | null,"choice"?: string | null,"edited_at"?: string | null,"id": string,"media_kind"?: string | null,"media_path"?: string | null,"on_time"?: boolean,"passed"?: boolean,"saved_at"?: string,"thread_id": string
+                  }
+                  Update: {
+                    "answered_at"?: string,"author_id"?: string,"body"?: string | null,"choice"?: string | null,"edited_at"?: string | null,"id"?: string,"media_kind"?: string | null,"media_path"?: string | null,"on_time"?: boolean,"passed"?: boolean,"saved_at"?: string,"thread_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "answers_thread_id_fkey"
+      columns: ["thread_id"]
+isOneToOne: false
+      referencedRelation: "threads"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bucket_items": {
+                  Row: {
+                    "couple_id": string,"created_at": string,"created_by": string,"done_at": string | null,"id": string,"note": string | null,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "couple_id": string,"created_at"?: string,"created_by"?: string,"done_at"?: string | null,"id"?: string,"note"?: string | null,"title": string
+                  }
+                  Update: {
+                    "couple_id"?: string,"created_at"?: string,"created_by"?: string,"done_at"?: string | null,"id"?: string,"note"?: string | null,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bucket_items_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"busy_blocks": {
+                  Row: {
+                    "ends_at": string,"id": number,"source_id": string | null,"starts_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ends_at": string,"id"?: never,"source_id"?: string | null,"starts_at": string,"user_id": string
+                  }
+                  Update: {
+                    "ends_at"?: string,"id"?: never,"source_id"?: string | null,"starts_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "busy_blocks_source_id_fkey"
+      columns: ["source_id"]
+isOneToOne: false
+      referencedRelation: "calendar_sources"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"calendar_sources": {
+                  Row: {
+                    "created_at": string,"id": string,"label": string,"last_error": string | null,"last_synced_at": string | null,"url": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"label": string,"last_error"?: string | null,"last_synced_at"?: string | null,"url": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"label"?: string,"last_error"?: string | null,"last_synced_at"?: string | null,"url"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"checkins": {
+                  Row: {
+                    "closeness": number,"couple_id": string,"created_at": string,"energy": number,"user_id": string,"want_more": string | null,"week": string,"went_well": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closeness": number,"couple_id": string,"created_at"?: string,"energy": number,"user_id"?: string,"want_more"?: string | null,"week": string,"went_well"?: string | null
+                  }
+                  Update: {
+                    "closeness"?: number,"couple_id"?: string,"created_at"?: string,"energy"?: number,"user_id"?: string,"want_more"?: string | null,"week"?: string,"went_well"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "checkins_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"couple_members": {
+                  Row: {
+                    "couple_id": string,"joined_at": string,"left_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "couple_id": string,"joined_at"?: string,"left_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "couple_id"?: string,"joined_at"?: string,"left_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "couple_members_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"couple_pulse": {
+                  Row: {
+                    "area": string,"at": string,"couple_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area": string,"at"?: string,"couple_id": string
+                  }
+                  Update: {
+                    "area"?: string,"at"?: string,"couple_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "couple_pulse_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"couples": {
+                  Row: {
+                    "created_at": string,"depth": string,"ended_at": string | null,"id": string,"living": string | null,"stage": string | null,"together_since": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"depth"?: string,"ended_at"?: string | null,"id"?: string,"living"?: string | null,"stage"?: string | null,"together_since"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"depth"?: string,"ended_at"?: string | null,"id"?: string,"living"?: string | null,"stage"?: string | null,"together_since"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"events": {
+                  Row: {
+                    "couple_id": string,"created_at": string,"created_by": string,"ends_at": string | null,"id": string,"kind": string,"note": string | null,"on_date": string | null,"place": string | null,"starts_at": string | null,"title": string,"yearly": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "couple_id": string,"created_at"?: string,"created_by"?: string,"ends_at"?: string | null,"id"?: string,"kind"?: string,"note"?: string | null,"on_date"?: string | null,"place"?: string | null,"starts_at"?: string | null,"title": string,"yearly"?: boolean
+                  }
+                  Update: {
+                    "couple_id"?: string,"created_at"?: string,"created_by"?: string,"ends_at"?: string | null,"id"?: string,"kind"?: string,"note"?: string | null,"on_date"?: string | null,"place"?: string | null,"starts_at"?: string | null,"title"?: string,"yearly"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invites": {
+                  Row: {
+                    "code": string,"couple_id": string,"created_at": string,"created_by": string,"expires_at": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"couple_id": string,"created_at"?: string,"created_by": string,"expires_at"?: string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "code"?: string,"couple_id"?: string,"created_at"?: string,"created_by"?: string,"expires_at"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invites_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"memories": {
+                  Row: {
+                    "body": string | null,"bucket_item_id": string | null,"couple_id": string,"created_at": string,"created_by": string,"happened_on": string,"id": string,"media_path": string | null,"thread_id": string | null,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string | null,"bucket_item_id"?: string | null,"couple_id": string,"created_at"?: string,"created_by"?: string,"happened_on"?: string,"id"?: string,"media_path"?: string | null,"thread_id"?: string | null,"title": string
+                  }
+                  Update: {
+                    "body"?: string | null,"bucket_item_id"?: string | null,"couple_id"?: string,"created_at"?: string,"created_by"?: string,"happened_on"?: string,"id"?: string,"media_path"?: string | null,"thread_id"?: string | null,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "memories_bucket_item_id_fkey"
+      columns: ["bucket_item_id"]
+isOneToOne: false
+      referencedRelation: "bucket_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "memories_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "memories_thread_id_fkey"
+      columns: ["thread_id"]
+isOneToOne: false
+      referencedRelation: "threads"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"messages": {
+                  Row: {
+                    "author_id": string,"body": string,"created_at": string,"id": string,"thread_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string,"body": string,"created_at"?: string,"id": string,"thread_id": string
+                  }
+                  Update: {
+                    "author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"thread_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_thread_id_fkey"
+      columns: ["thread_id"]
+isOneToOne: false
+      referencedRelation: "threads"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"packs": {
+                  Row: {
+                    "active": boolean,"description": string,"id": string,"kind": string,"position": number,"title": string,"topic": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"description": string,"id": string,"kind": string,"position"?: number,"title": string,"topic": string
+                  }
+                  Update: {
+                    "active"?: boolean,"description"?: string,"id"?: string,"kind"?: string,"position"?: number,"title"?: string,"topic"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "packs_topic_fkey"
+      columns: ["topic"]
+isOneToOne: false
+      referencedRelation: "topics"
+      referencedColumns: ["slug"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "birthday": string | null,"created_at": string,"display_name": string,"id": string,"onboarded_at": string | null,"shape": string,"timezone": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "birthday"?: string | null,"created_at"?: string,"display_name": string,"id": string,"onboarded_at"?: string | null,"shape"?: string,"timezone"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "birthday"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"onboarded_at"?: string | null,"shape"?: string,"timezone"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"prompt_feedback": {
+                  Row: {
+                    "couple_id": string | null,"created_at": string,"id": string,"prompt_id": string,"reason": string,"skipped": boolean,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "couple_id"?: string | null,"created_at"?: string,"id"?: string,"prompt_id": string,"reason": string,"skipped"?: boolean,"user_id": string
+                  }
+                  Update: {
+                    "couple_id"?: string | null,"created_at"?: string,"id"?: string,"prompt_id"?: string,"reason"?: string,"skipped"?: boolean,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prompt_feedback_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prompt_feedback_prompt_id_fkey"
+      columns: ["prompt_id"]
+isOneToOne: false
+      referencedRelation: "prompts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"prompts": {
+                  Row: {
+                    "active": boolean,"body": string,"daily": boolean,"depth": string,"follow_up": string | null,"id": string,"kind": string,"living": (string)[] | null,"options": NonNullable<Json>,"pack_id": string | null,"pack_position": number | null,"stages": (string)[] | null,"topic": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"body": string,"daily"?: boolean,"depth"?: string,"follow_up"?: string | null,"id": string,"kind": string,"living"?: (string)[] | null,"options"?: NonNullable<Json>,"pack_id"?: string | null,"pack_position"?: number | null,"stages"?: (string)[] | null,"topic": string
+                  }
+                  Update: {
+                    "active"?: boolean,"body"?: string,"daily"?: boolean,"depth"?: string,"follow_up"?: string | null,"id"?: string,"kind"?: string,"living"?: (string)[] | null,"options"?: NonNullable<Json>,"pack_id"?: string | null,"pack_position"?: number | null,"stages"?: (string)[] | null,"topic"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prompts_pack_id_fkey"
+      columns: ["pack_id"]
+isOneToOne: false
+      referencedRelation: "packs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prompts_topic_fkey"
+      columns: ["topic"]
+isOneToOne: false
+      referencedRelation: "topics"
+      referencedColumns: ["slug"]
+    }
+                  ]
+                },"reactions": {
+                  Row: {
+                    "created_at": string,"kind": string,"target_id": string,"thread_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"kind": string,"target_id": string,"thread_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"kind"?: string,"target_id"?: string,"thread_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reactions_thread_id_fkey"
+      columns: ["thread_id"]
+isOneToOne: false
+      referencedRelation: "threads"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"repair_sides": {
+                  Row: {
+                    "feelings": (string)[],"happened": string | null,"need": string | null,"own_part": string | null,"ready_at": string | null,"reflection": string | null,"repair_id": string,"understood_at": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "feelings"?: (string)[],"happened"?: string | null,"need"?: string | null,"own_part"?: string | null,"ready_at"?: string | null,"reflection"?: string | null,"repair_id": string,"understood_at"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "feelings"?: (string)[],"happened"?: string | null,"need"?: string | null,"own_part"?: string | null,"ready_at"?: string | null,"reflection"?: string | null,"repair_id"?: string,"understood_at"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "repair_sides_repair_id_fkey"
+      columns: ["repair_id"]
+isOneToOne: false
+      referencedRelation: "repairs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"repair_steps": {
+                  Row: {
+                    "accepted_at": string | null,"body": string,"created_at": string,"id": string,"proposed_by": string,"repair_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"body": string,"created_at"?: string,"id"?: string,"proposed_by"?: string,"repair_id": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"body"?: string,"created_at"?: string,"id"?: string,"proposed_by"?: string,"repair_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "repair_steps_repair_id_fkey"
+      columns: ["repair_id"]
+isOneToOne: false
+      referencedRelation: "repairs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"repairs": {
+                  Row: {
+                    "couple_id": string,"created_at": string,"id": string,"opened_by": string,"pause_until": string | null,"revisit_on": string | null,"settled_at": string | null,"status": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "couple_id": string,"created_at"?: string,"id"?: string,"opened_by"?: string,"pause_until"?: string | null,"revisit_on"?: string | null,"settled_at"?: string | null,"status"?: string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "couple_id"?: string,"created_at"?: string,"id"?: string,"opened_by"?: string,"pause_until"?: string | null,"revisit_on"?: string | null,"settled_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "repairs_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"support_requests": {
+                  Row: {
+                    "body": string,"created_at": string,"id": string,"replied_at": string | null,"reply": string | null,"status": string,"subject": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"id"?: string,"replied_at"?: string | null,"reply"?: string | null,"status"?: string,"subject": string,"user_id"?: string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"replied_at"?: string | null,"reply"?: string | null,"status"?: string,"subject"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"tasks": {
+                  Row: {
+                    "check_in_on": string | null,"couple_id": string,"created_at": string,"created_by": string,"done_at": string | null,"done_by": string | null,"due_on": string | null,"id": string,"note": string | null,"owner_id": string | null,"repair_id": string | null,"thread_id": string | null,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "check_in_on"?: string | null,"couple_id": string,"created_at"?: string,"created_by"?: string,"done_at"?: string | null,"done_by"?: string | null,"due_on"?: string | null,"id"?: string,"note"?: string | null,"owner_id"?: string | null,"repair_id"?: string | null,"thread_id"?: string | null,"title": string
+                  }
+                  Update: {
+                    "check_in_on"?: string | null,"couple_id"?: string,"created_at"?: string,"created_by"?: string,"done_at"?: string | null,"done_by"?: string | null,"due_on"?: string | null,"id"?: string,"note"?: string | null,"owner_id"?: string | null,"repair_id"?: string | null,"thread_id"?: string | null,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tasks_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_repair_id_fkey"
+      columns: ["repair_id"]
+isOneToOne: false
+      referencedRelation: "repairs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_thread_id_fkey"
+      columns: ["thread_id"]
+isOneToOne: false
+      referencedRelation: "threads"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"thread_reads": {
+                  Row: {
+                    "last_read_at": string,"thread_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "last_read_at"?: string,"thread_id": string,"user_id": string
+                  }
+                  Update: {
+                    "last_read_at"?: string,"thread_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "thread_reads_thread_id_fkey"
+      columns: ["thread_id"]
+isOneToOne: false
+      referencedRelation: "threads"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"threads": {
+                  Row: {
+                    "couple_id": string,"created_at": string,"created_by": string | null,"day": string | null,"id": string,"prompt_id": string,"source": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "couple_id": string,"created_at"?: string,"created_by"?: string | null,"day"?: string | null,"id"?: string,"prompt_id": string,"source": string
+                  }
+                  Update: {
+                    "couple_id"?: string,"created_at"?: string,"created_by"?: string | null,"day"?: string | null,"id"?: string,"prompt_id"?: string,"source"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "threads_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "threads_prompt_id_fkey"
+      columns: ["prompt_id"]
+isOneToOne: false
+      referencedRelation: "prompts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"topic_preferences": {
+                  Row: {
+                    "enabled": boolean,"topic": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "enabled": boolean,"topic": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "enabled"?: boolean,"topic"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "topic_preferences_topic_fkey"
+      columns: ["topic"]
+isOneToOne: false
+      referencedRelation: "topics"
+      referencedColumns: ["slug"]
+    }
+                  ]
+                },"topics": {
+                  Row: {
+                    "description": string,"label": string,"position": number,"sensitive": boolean,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "description": string,"label": string,"position"?: number,"sensitive"?: boolean,"slug": string
+                  }
+                  Update: {
+                    "description"?: string,"label"?: string,"position"?: number,"sensitive"?: boolean,"slug"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "accept_invite":
+{ Args: { "p_code": string }; Returns: string
+                           },
+"accept_step":
+{ Args: { "p_due"?: string,"p_step": string }; Returns: string
+                           },
+"allow_signup":
+{ Args: { "p_ip_hash": string }; Returns: boolean
+                           },
+"create_invite":
+{ Args: { "p_renew"?: boolean }; Returns: {
+              "code": string,
+"couple_id": string,
+"created_at": string,
+"created_by": string,
+"expires_at": string,
+"used_at": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "invites"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"delete_my_past":
+{ Args: { "p_couple": string }; Returns: undefined
+                           },
+"end_couple":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"inbox":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "body": string,"created_at": string,"day": string,"depth": string,"follow_up": string,"i_answered": boolean,"i_passed": boolean,"kind": string,"last_activity_at": string,"message_count": number,"options": Json,"partner_answered": boolean,"partner_passed": boolean,"prompt_id": string,"source": string,"status": string,"thread_id": string,"topic": string,"unread": number
+            }[]
+                           },
+"mark_all_read":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"mark_read":
+{ Args: { "p_thread": string }; Returns: undefined
+                           },
+"my_past":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "answers": number,"couple_id": string,"ended_at": string,"messages": number,"other": number,"started_at": string
+            }[]
+                           },
+"open_daily":
+{ Args: { "p_day": string }; Returns: string
+                           },
+"open_thread":
+{ Args: { "p_prompt": string }; Returns: string
+                           },
+"our_streak":
+{ Args: { "p_today": string }; Returns: {
+              "current": number,"rest_available": boolean,"today_done": boolean,"week": Json
+            }[]
+                           },
+"our_topics":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"preview_invite":
+{ Args: { "p_code": string }; Returns: {
+              "inviter_name": string,"inviter_shape": string,"state": string
+            }[]
+                           },
+"start_couple":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"submit_answer":
+{ Args: { "p_answered_at"?: string,"p_body"?: string,"p_choice"?: string,"p_id": string,"p_media_kind"?: string,"p_media_path"?: string,"p_passed"?: boolean,"p_thread": string,"p_timezone"?: string }; Returns: {
+              "answered_at": string,
+"author_id": string,
+"body": string | null,
+"choice": string | null,
+"edited_at": string | null,
+"id": string,
+"media_kind": string | null,
+"media_path": string | null,
+"on_time": boolean,
+"passed": boolean,
+"saved_at": string,
+"thread_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "answers"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"swap_daily":
+{ Args: { "p_reason"?: string,"p_thread": string }; Returns: string
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            
+          }
+        }
+} as const

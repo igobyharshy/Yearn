@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.yearn.couples",
+      "sha256_cert_fingerprints": ["58:F1:CE:C6:EE:B8:2B:10:2B:96:38:2C:83:5C:A1:D9:A6:1A:92:B7:B6:3E:61:4A:C5:6C:C0:A9:3F:B1:E2:13"]
+    }
+  }
+]

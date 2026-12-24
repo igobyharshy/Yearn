@@ -1,0 +1,13 @@
+.list { display: grid; gap: 2px; margin-inline: -12px; }
+.row { display: grid; gap: 4px; padding: 12px; border-radius: 16px; text-decoration: none; color: var(--md-sys-color-on-surface); outline-offset: -3px; }
+.row > :last-child { color: var(--md-sys-color-on-surface-variant); }
+.row[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent); }
+.row[aria-current] { background: var(--md-sys-color-secondary-container); }
+.turn > :last-child { color: var(--them); }
+.fresh > :first-child { font-weight: 600; }
+.fresh > :last-child { color: var(--you); }
+.main { max-width: 720px; margin-inline: auto; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .list { margin: 0; padding: 12px; }
+  .main { padding: 40px 48px 64px; }
+}

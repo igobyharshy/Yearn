@@ -1,0 +1,30 @@
+.desktop { display: grid; grid-template-rows: auto 1fr; height: 100%; min-width: 0; view-transition-name: page; }
+.toolbar { display: grid; grid-template-columns: auto auto minmax(200px, 420px) 1fr; align-items: center; gap: 8px; height: 64px; padding: 0 16px 0 8px; }
+.toolbar > h1 { grid-column: 2; padding-inline: 8px 24px; white-space: nowrap; }
+.search {
+  grid-column: 3; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border: 0; border-radius: 20px; cursor: pointer; font-size: 0.875rem;
+  background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); transition: background-color var(--spring-effects-ms) var(--spring-effects);
+}
+.search:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, var(--md-sys-color-surface-container-highest)); }
+.search svg { width: 20px !important; height: 20px !important; }
+.search kbd { margin-inline-start: auto; font: inherit; font-size: 0.75rem; opacity: 0.8; }
+.toolbar .actions { grid-column: 4; }
+.actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-inline-start: auto; }
+.stage { min-height: 0; padding: 0 12px 12px 0; }
+.panes { display: flex; gap: 12px; height: 100%; }
+.pane { background: var(--md-sys-color-surface); border-radius: 24px; overflow: auto; min-width: 0; }
+.list { flex: 0 0 clamp(280px, 26vw, 380px); }
+.main { flex: 1; }
+.side { flex: 0 0 clamp(260px, 24vw, 340px); background: none; border-radius: 0; }
+
+.touch { min-height: 100%; view-transition-name: page; }
+.sentinel { height: 1px; margin-bottom: -1px; }
+.appbar {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; min-height: 64px;
+  padding: var(--safe-top) var(--page-gutter) 0; background: var(--md-sys-color-surface); transition: background-color var(--spring-effects-slow-ms) var(--spring-effects-slow);
+}
+.inner .appbar { padding-inline-start: 4px; }
+.scrolled { background: var(--md-sys-color-surface-container); }
+.account { display: grid; place-items: center; min-width: 48px; height: 48px; border-radius: 24px; }
+.scroll { padding: 8px var(--page-gutter) 32px; max-width: 760px; margin-inline: auto; }
+.after { margin-top: 32px; }

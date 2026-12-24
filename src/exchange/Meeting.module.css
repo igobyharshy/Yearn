@@ -1,0 +1,12 @@
+.meeting { position: relative; isolation: isolate; }
+.meeting svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.meeting path {
+  fill: transparent; stroke-width: 2.5; stroke-dasharray: 5 5;
+  transition: fill var(--spring-effects-slow-ms) var(--spring-effects-slow), stroke var(--spring-effects-slow-ms) var(--spring-effects-slow);
+}
+.you path { stroke: var(--you-vivid); }
+.them path { stroke: var(--them-vivid); }
+.you[data-on] path { fill: var(--you-vivid); stroke: transparent; }
+.them[data-on] path { fill: var(--them-vivid); stroke: transparent; }
+.them { mix-blend-mode: multiply; }
+:global([data-theme='dark']) .them { mix-blend-mode: screen; }

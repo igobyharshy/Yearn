@@ -1,0 +1,56 @@
+import { fileURLToPath } from 'node:url'
+import react from '@vitejs/plugin-react'
+import icons from 'unplugin-icons/vite'
+import { VitePWA } from 'vite-plugin-pwa'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig(({ mode }) => ({
+  // The desktop app opens the built files from disk through its own `app://` address, so absolute paths work everywhere.
+  base: '/',
+  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  plugins: [
+    react(),
+    icons({ compiler: 'jsx', jsx: 'react', scale: 1, defaultStyle: 'width:1.5rem;height:1.5rem' }),
+    VitePWA({
+      registerType: 'autoUpdate',
+      // Native apps ship their own files. Only the browser app needs a service worker.
+      disable: mode === 'native',
+      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'theme.js'],
+      manifest: {
+        name: 'Yearn',
+        short_name: 'Yearn',
+        description: 'A shared space for the two of you.',
+        id: '/',
+        start_url: '/',
+        display: 'standalone',
+        display_override: ['window-controls-overlay', 'standalone'],
+        background_color: '#fbf8fe',
+        theme_color: '#fbf8fe',
+        categories: ['lifestyle', 'social'],
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallback: '/index.html' },
+    }),
+  ],
+  build: {
+    target: 'es2023',
+    cssTarget: 'chrome120',
+    // Libraries change less often than the app, so they get files of their own that stay cached between releases.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules\/(react|react-dom|react-router|scheduler)\// },
+            { name: 'data', test: /node_modules\/(@supabase|@tanstack)\// },
+            { name: 'ui', test: /node_modules\/(react-aria|react-aria-components|react-stately|@react-aria|@react-stately|@internationalized|motion|motion-dom|motion-utils|framer-motion)\// },
+          ],
+        },
+      },
+    },
+  },
+  test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },
+}))
