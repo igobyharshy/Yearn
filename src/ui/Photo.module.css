@@ -1,0 +1,12 @@
+.frame { display: block; position: relative; padding: 0; border: 0; overflow: hidden; border-radius: 20px; background: color-mix(in srgb, currentColor 10%, transparent); min-height: 120px; }
+.press { cursor: zoom-in; }
+.image { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--spring-effects-slow-ms) var(--spring-effects-slow); }
+.image[data-loaded] { opacity: 1; }
+.failed { display: grid; place-content: center; justify-items: center; padding: 16px; }
+.scrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: color-mix(in srgb, var(--md-sys-color-scrim) 88%, transparent); transition: opacity var(--spring-effects-slow-ms) var(--spring-effects-slow); }
+.scrim[data-entering], .scrim[data-exiting] { opacity: 0; }
+.modal { outline: 0; transition: transform var(--spring-spatial-ms) var(--spring-spatial); }
+.scrim[data-entering] .modal { transform: scale(0.92); }
+.viewer { outline: 0; }
+.viewer img { display: block; max-width: 96vw; max-height: 92dvh; border-radius: 12px; }
+.close { position: fixed; top: calc(16px + var(--safe-top)); right: 16px; }

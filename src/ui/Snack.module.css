@@ -1,0 +1,7 @@
+.host { position: fixed; z-index: 60; inset: auto 16px calc(var(--snack-bottom, 24px) + var(--safe-bottom)); display: grid; justify-items: center; pointer-events: none; }
+.snack {
+  pointer-events: auto; display: flex; align-items: center; gap: 12px; min-height: 48px; max-width: 560px; padding: 8px 16px;
+  background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); border-radius: var(--corner-md);
+  box-shadow: var(--shadow-float); font-size: 0.875rem; line-height: 1.25rem;
+}
+.snack .action { color: var(--md-sys-color-inverse-primary); margin-inline-end: -8px; }

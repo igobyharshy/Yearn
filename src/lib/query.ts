@@ -1,0 +1,56 @@
+import { defaultShouldDehydrateQuery, onlineManager, type Query, QueryClient } from '@tanstack/react-query'
+import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
+import { forgetAllFiles } from './files'
+import { OFFLINE, YearnError } from './supabase'
+
+/**
+ * Query keys start with an area, then the couple: `['talk', coupleId, 'inbox']`. The live connection refreshes a whole
+ * area when anything in it changes, and unpairing drops every key that belongs to the old couple.
+ */
+export type Area = 'couple' | 'talk' | 'repair' | 'plans' | 'us'
+
+// It starts out assuming a connection, and an app opened in a tunnel has none.
+onlineManager.setOnline(navigator.onLine)
+
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      gcTime: 7 * 24 * 3600_000,
+      networkMode: 'offlineFirst',
+      // Without a connection there is nothing to wait for: say so at once, and ask again when it is back.
+      retry: (count, error) => navigator.onLine && count < 3 && (!(error instanceof YearnError) || error.temporary),
+    },
+    mutations: { networkMode: 'always' },
+  },
+})
+
+/** Kept for the next time the app opens. Links to photos are not, because they stop working after an hour, and neither is what you searched for. */
+export const keepBetweenVisits = (query: Query) => defaultShouldDehydrateQuery(query) && query.queryKey[0] !== 'file' && query.queryKey[2] !== 'search'
+
+const CACHE_KEY = 'yearn.cache'
+export const persister = createSyncStoragePersister({ storage: localStorage, key: CACHE_KEY, throttleTime: 1000 })
+
+/** Forget everything on this device about the person who was signed in. */
+export function forgetEverything() {
+  queryClient.clear()
+  void forgetAllFiles()
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith('yearn.') && key !== 'yearn.theme' && key !== 'yearn.auth') localStorage.removeItem(key)
+  }
+}
+
+/** Drop cached content from any couple but this one, so nothing from before unpairing can flash up. */
+export function keepOnlyCouple(coupleId: string | null) {
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) =>
+      ['talk', 'repair', 'plans', 'us', 'file'].includes(queryKey[0] as string) && queryKey[1] !== coupleId,
+  })
+}
+
+/**
+ * What went wrong with a query that has nothing to show. Without a connection a first load waits quietly rather than
+ * failing, so a screen that only checked `error` would show a loading shape for as long as the tunnel lasts.
+ */
+export const problemOf = (query: { data: unknown; error: Error | null; fetchStatus: string }): Error | null =>
+  query.data !== undefined ? null : query.error ?? (query.fetchStatus === 'paused' ? new YearnError(OFFLINE, 'offline', true) : null)

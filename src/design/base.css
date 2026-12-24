@@ -1,0 +1,116 @@
+@import '@fontsource-variable/google-sans-flex/rond.css';
+@import './tokens.css';
+
+:root {
+  --font: 'Google Sans Flex Variable', system-ui, sans-serif;
+
+  --corner-xs: 4px;
+  --corner-sm: 8px;
+  --corner-md: 12px;
+  --corner-lg: 16px;
+  --corner-lg-plus: 20px;
+  --corner-xl: 28px;
+  --corner-xl-plus: 32px;
+  --corner-xxl: 48px;
+  --corner-full: 999px;
+
+  /* Material shadows, for things that float over content and nothing else. */
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 12px 2px rgb(0 0 0 / 0.1);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.18), 0 10px 28px 4px rgb(0 0 0 / 0.14);
+
+  --you: var(--md-sys-color-primary);
+  --you-container: var(--md-sys-color-primary-container);
+  --on-you-container: var(--md-sys-color-on-primary-container);
+  --them: var(--md-sys-color-tertiary);
+  --them-container: var(--md-sys-color-tertiary-container);
+  --on-them-container: var(--md-sys-color-on-tertiary-container);
+
+  --page-gutter: 16px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 600px) { :root { --page-gutter: 24px; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html, body, #root { height: 100%; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font);
+  font-variation-settings: 'ROND' 60;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  caret-color: var(--md-sys-color-primary);
+}
+button, input, textarea, select { font: inherit; color: inherit; font-variation-settings: inherit; }
+a { color: var(--md-sys-color-primary); text-underline-offset: 0.18em; }
+ul, ol { padding: 0; list-style: none; }
+svg { display: block; flex: none; }
+h1, h2, h3 { font-size: inherit; font-weight: inherit; text-wrap: balance; }
+p { text-wrap: pretty; }
+::selection { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
+* { scrollbar-color: var(--md-sys-color-outline-variant) transparent; }
+
+/* Type scale. Emphasised styles use weight and roundness, not a second family. */
+.display-l, .display-m, .display-s, .headline-l, .headline-m, .headline-s {
+  font-weight: 560; font-variation-settings: 'ROND' 100; letter-spacing: -0.015em;
+}
+.display-l { font-size: 3.5625rem; line-height: 4rem; letter-spacing: -0.025em; }
+.display-m { font-size: 2.8125rem; line-height: 3.25rem; letter-spacing: -0.02em; }
+.display-s { font-size: 2.25rem; line-height: 2.75rem; }
+.headline-l { font-size: 2rem; line-height: 2.5rem; }
+.headline-m { font-size: 1.75rem; line-height: 2.25rem; }
+.headline-s { font-size: 1.5rem; line-height: 2rem; }
+.title-l { font-size: 1.375rem; line-height: 1.75rem; font-weight: 520; }
+.title-m { font-size: 1rem; line-height: 1.5rem; font-weight: 560; }
+.title-s { font-size: 0.875rem; line-height: 1.25rem; font-weight: 560; }
+.body-l { font-size: 1rem; line-height: 1.5rem; }
+.body-m { font-size: 0.875rem; line-height: 1.25rem; }
+.body-s { font-size: 0.75rem; line-height: 1rem; }
+.label-l { font-size: 0.875rem; line-height: 1.25rem; font-weight: 560; }
+.label-m { font-size: 0.75rem; line-height: 1rem; font-weight: 560; }
+.quiet { color: var(--md-sys-color-on-surface-variant); }
+.measure { max-width: 62ch; }
+.nums { font-variant-numeric: tabular-nums; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/*
+ * Moving between screens: the old page fades out, the new one rises in. The frame never moves. On a computer the page is
+ * the main pane, and the panes around it cross-fade, so opening the next conversation leaves the list perfectly still.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(root) { animation: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  ::view-transition-old(root) { display: none; }
+  ::view-transition-group(page), ::view-transition-group(list), ::view-transition-group(side), ::view-transition-group(toolbar) { animation-duration: 0s; }
+  ::view-transition-group(page) { background: var(--md-sys-color-surface); }
+  html:has([data-panes]) { &::view-transition-group(page) { border-radius: 24px; } }
+  ::view-transition-old(*) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; }
+  ::view-transition-old(list), ::view-transition-new(list), ::view-transition-old(side), ::view-transition-new(side),
+  ::view-transition-old(toolbar), ::view-transition-new(toolbar) { animation-duration: 160ms; animation-timing-function: linear; }
+  ::view-transition-old(page) { animation: page-out var(--spring-effects-fast-ms) var(--spring-effects-fast) both; }
+  ::view-transition-new(page) {
+    animation: page-in-fade var(--spring-effects-slow-ms) var(--spring-effects-slow) 40ms both,
+      page-in-move var(--spring-spatial-ms) var(--spring-spatial) 40ms both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in-fade { from { opacity: 0; } }
+@keyframes page-in-move { from { transform: translateY(24px); } }
+.splash { min-height: 100%; display: grid; place-content: center; justify-items: center; color: var(--md-sys-color-primary); }
+.splash > [role='alert'] { color: var(--md-sys-color-on-surface); }

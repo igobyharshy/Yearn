@@ -1,0 +1,20 @@
+.scrim {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; height: var(--visual-viewport-height);
+  background: color-mix(in srgb, var(--md-sys-color-scrim) 36%, transparent);
+  transition: opacity var(--spring-effects-slow-ms) var(--spring-effects-slow);
+}
+.scrim[data-entering], .scrim[data-exiting] { opacity: 0; }
+.bottom { place-items: end center; padding: 0; }
+.panel { background: var(--md-sys-color-surface-container-high); outline: 0; max-height: 100%; overflow: auto; transition: transform var(--spring-spatial-ms) var(--spring-spatial); }
+.dialog { width: min(440px, 100%); border-radius: var(--corner-xl); }
+.wide { width: min(640px, 100%); }
+.dialog[data-entering] { transform: translateY(24px) scale(0.94); }
+.dialog[data-exiting] { transform: scale(0.98); transition-duration: 120ms; }
+.sheet { width: 100%; max-width: 640px; border-radius: var(--corner-xl) var(--corner-xl) 0 0; padding-bottom: var(--safe-bottom); max-height: 92%; }
+.sheet[data-entering], .sheet[data-exiting] { transform: translateY(100%); }
+.sheet[data-exiting] { transition: transform var(--spring-effects-slow-ms) var(--spring-effects-slow); }
+.body { outline: 0; padding: 24px; display: grid; gap: 16px; }
+.handle { width: 32px; height: 4px; border-radius: 2px; background: var(--md-sys-color-outline-variant); justify-self: center; margin-top: -8px; }
+.icon { color: var(--md-sys-color-secondary); }
+.content { color: var(--md-sys-color-on-surface-variant); display: grid; gap: 16px; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }

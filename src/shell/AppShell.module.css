@@ -1,0 +1,57 @@
+.shell { height: 100%; }
+.content { min-width: 0; min-height: 0; }
+
+.phone { display: grid; grid-template-rows: 1fr auto; }
+.phone .content, .tablet .content { overflow: auto; overscroll-behavior: contain; }
+.tablet { display: grid; grid-template-columns: 96px 1fr; }
+.desktop { display: grid; grid-template-columns: auto 1fr; background: var(--md-sys-color-surface-container); }
+.desktop .content { display: flex; flex-direction: column; overflow: hidden; }
+.desktop .content > :last-child { flex: 1; min-height: 0; }
+
+.bar { display: flex; padding: 6px 8px calc(6px + var(--safe-bottom)); background: var(--md-sys-color-surface-container); view-transition-name: bar; }
+.barItem {
+  flex: 1; display: grid; justify-items: center; gap: 4px; padding: 4px 0; text-decoration: none; outline-offset: -4px; border-radius: 16px;
+  font-size: 0.75rem; line-height: 1rem; font-weight: 540; color: var(--md-sys-color-on-surface-variant);
+}
+.barItem[aria-current] { color: var(--md-sys-color-secondary); font-weight: 640; }
+.pill { position: relative; display: grid; place-items: center; width: 60px; height: 32px; isolation: isolate; border-radius: 16px; transition: scale var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
+.barItem[data-pressed] .pill { scale: 0.92; }
+.barItem[data-hovered] .pill { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.barItem[aria-current] .pill { color: var(--md-sys-color-on-secondary-container); }
+.pillOn { position: absolute; inset: 0; z-index: -1; background: var(--md-sys-color-secondary-container); border-radius: 999px; }
+
+.badge {
+  position: absolute; left: 50%; top: 0; margin-left: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center;
+  background: var(--md-sys-color-tertiary); color: var(--md-sys-color-on-tertiary); font-size: 0.6875rem; font-weight: 640; line-height: 1; font-variant-numeric: tabular-nums;
+}
+
+.rail { display: flex; flex-direction: column; gap: 12px; padding: calc(20px + var(--safe-top)) 0 20px; background: var(--md-sys-color-surface); view-transition-name: bar; }
+.rail .barItem { flex: none; }
+.railMark { display: grid; place-items: center; height: 48px; margin-bottom: 16px; }
+
+.sidebar { width: 232px; padding: 12px; display: flex; flex-direction: column; view-transition-name: bar; transition: width var(--spring-spatial-ms) var(--spring-spatial); }
+.closed { width: 80px; }
+.sideTop { height: 40px; padding-inline-start: 8px; }
+.names { display: flex; align-items: center; gap: 12px; padding: 20px 12px 24px; min-height: 80px; overflow: hidden; }
+.names > :last-child { overflow-wrap: anywhere; }
+.closed .names { justify-content: center; padding-inline: 0; }
+.items { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.last { margin-top: auto; }
+.sideItem {
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 16px; border-radius: 24px; text-decoration: none;
+  font-size: 0.9375rem; font-weight: 520; color: var(--md-sys-color-on-surface-variant); transition: background-color var(--spring-effects-ms) var(--spring-effects);
+}
+.sideItem[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent); }
+.sideItem[aria-current] { color: var(--md-sys-color-on-secondary-container); font-weight: 620; background: none; }
+.sideItem .badge { position: static; margin-left: auto; }
+.closed .sideItem .badge { position: absolute; margin: 0; left: 32px; top: 4px; }
+
+.sync { overflow: hidden; flex: none !important; }
+.sync p { display: flex; align-items: center; gap: 10px; padding: 10px var(--page-gutter); font-size: 0.875rem; line-height: 1.25rem; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.desktop .sync p { margin: 12px 12px 0 0; border-radius: 16px; }
+.sync svg { width: 20px !important; height: 20px !important; }
+.sync.refused p { padding-block: 2px; background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.sync.refused button { color: inherit; }
+.refusedList { display: grid; gap: 12px; }
+.refusedList li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.refusedList li > span { flex: 1 1 100%; display: grid; overflow-wrap: anywhere; }

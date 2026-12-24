@@ -1,0 +1,239 @@
+import { useState } from 'react'
+import { Link } from 'react-aria-components'
+import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router'
+import Forward from '~icons/material-symbols/arrow-forward-rounded'
+import { Exchange } from '@/exchange/Exchange'
+import { type PackCard, suggest, useExplore } from '@/lib/explore'
+import { useFrame } from '@/lib/platform'
+import { useSpace } from '@/lib/space'
+import type { Topic } from '@/lib/supabase'
+import type { Status } from '@/lib/talk'
+import { Page, Panes } from '@/shell/Page'
+import { ButtonLink, cx, Empty, Problem, SearchBox, Skeleton } from '@/ui'
+import styles from './explore.module.css'
+import { PackArt } from './PackArt'
+import { PackView } from './Pack'
+import { PromptRow, usePromptOpener } from './PromptRow'
+
+export type Data = NonNullable<ReturnType<typeof useExplore>['data']>
+
+export function Component() {
+  return (
+    <Routes>
+      <Route index element={<Explore />} />
+      <Route path="topic/:slug" element={<Explore />} />
+      <Route path="question/:threadId" element={<Explore />} />
+      <Route path=":packId" element={<Explore />} />
+      <Route path="*" element={<Navigate to="/explore" replace />} />
+    </Routes>
+  )
+}
+
+function Explore() {
+  const { slug, packId, threadId } = useParams()
+  const { data, error, isPending, refetch } = useExplore()
+  const [search, setSearch] = useState('')
+  const desktop = useFrame() === 'desktop'
+  const navigate = useNavigate()
+  const inside = slug ?? packId ?? threadId
+  const topic = data?.topics.find((t) => t.slug === slug)
+  const pack = data?.packs.find((p) => p.pack.id === packId)
+  const title = desktop ? 'Explore' : topic?.label ?? pack?.pack.title ?? (threadId ? 'Question' : 'Explore')
+
+  // Typing a search while a topic is open looks through everything, as the box says.
+  const find = (v: string) => {
+    setSearch(v)
+    if (v && inside) void navigate('/explore', { replace: true })
+  }
+
+  let main
+  if (isPending) main = <div className={styles.page}><Skeleton height={240} radius={28} /><Skeleton height={88} /><Skeleton height={88} /></div>
+  else if (error || !data) main = <Problem error={error} retry={refetch} />
+  else if (search.trim() && !inside) main = <Results data={data} text={search.trim()} />
+  else if (threadId) main = <Question data={data} threadId={threadId} />
+  else if (packId) main = pack ? <PackView key={packId} card={pack} /> : <Gone />
+  else if (slug) main = topic ? <TopicView data={data} topic={topic} /> : <Gone />
+  else main = <Home data={data} phone={!desktop} />
+
+  return (
+    <Page title={title} back={inside && !desktop ? '/explore' : undefined}>
+      <Panes
+        list={
+          <div className={styles.browse}>
+            <SearchBox label="Search questions and games" value={search} onChange={find} />
+            {data && (
+              <nav aria-label="Topics" className={styles.topics}>
+                <Link href="/explore" className={styles.topicLink} aria-current={!inside && !search ? 'page' : undefined} onPress={() => setSearch('')}><span>Packs and games</span></Link>
+                <h2 className="title-s">Questions by topic</h2>
+                {data.topics.map((t) => (
+                  <Link key={t.slug} href={`/explore/topic/${t.slug}`} className={styles.topicLink} aria-current={t.slug === slug ? 'page' : undefined} onPress={() => setSearch('')}>
+                    <span>{t.label}</span><span className="body-m quiet nums">{left(data, t.slug)}</span>
+                  </Link>
+                ))}
+                <p className="body-m quiet">A topic is here when you both have it on. <Link href="/settings/topics">Choose topics</Link></p>
+              </nav>
+            )}
+          </div>
+        }
+        main={
+          <div className={styles.page}>
+            {!desktop && !inside && <SearchBox label="Search questions and games" value={search} onChange={find} />}
+            {main}
+          </div>
+        }
+      />
+    </Page>
+  )
+}
+
+/** Questions in a topic you have not both dealt with yet. */
+const left = (data: Data, slug: string) =>
+  data.questions.filter((q) => q.topic === slug && !['caught_up', 'new', 'passed'].includes(data.byPrompt.get(q.id)?.status ?? 'open')).length
+
+const Gone = () => <Empty title="This one is not here" shape="gem" action={<ButtonLink href="/explore" look="tonal">Back to Explore</ButtonLink>}>It may be in a topic that is not on for both of you.</Empty>
+
+export function packLine(card: PackCard, partner: string): string {
+  const { pack, prompts, done, status } = card
+  const n = prompts.length
+  if (status === 'your_turn') return done ? `Your turn: ${n - done} left` : 'Your turn'
+  if (status === 'waiting') return `It opens when ${partner} is done`
+  if (status === 'new') return 'New for you'
+  if (status === 'caught_up') return pack.kind === 'conversation' ? 'You have talked it all through' : pack.kind === 'journey' ? 'You finished it together' : 'See where you match'
+  if (done || card.theirs) return pack.kind === 'journey' ? `Day ${Math.min(card.both + 1, n)} of ${n}` : `${done} of ${n} done`
+  return pack.kind === 'journey' ? `${n} days` : pack.kind === 'conversation' ? `${n} questions` : `${n} quick ones`
+}
+
+function Home({ data, phone }: { data: Data; phone: boolean }) {
+  const { partner } = useSpace()
+  const name = partner?.display_name ?? 'your partner'
+  const next = suggest(data.packs)
+  const of = (...kinds: string[]) => data.packs.filter((p) => kinds.includes(p.pack.kind))
+  return (
+    <>
+      {next && (
+        <Link href={`/explore/${next.pack.id}`} className={styles.next}>
+          <div className={styles.nextWords}>
+            <h2 className="headline-l">{next.pack.title}</h2>
+            <p className="body-l">{next.pack.description}</p>
+            <p className={cx('title-m', styles.nextGo)}>{next.done || next.theirs ? packLine(next, name) : 'Start this one'}<Forward /></p>
+          </div>
+          <PackArt pack={next.pack} />
+        </Link>
+      )}
+      <PackList title="Games" note="Quick picks. Both and neither are always fair answers." cards={of('game')} name={name} />
+      <PackList title="Quizzes" note="Find out what the other one needs, then see it side by side." cards={of('quiz')} name={name} />
+      <section className={styles.section}>
+        <header><h2 className="title-l">Journeys</h2><p className="body-m quiet">A short idea and one question at a time. The next step opens when you have both answered.</p></header>
+        <ul className={styles.journeys}>
+          {of('journey').map((c) => (
+            <li key={c.pack.id}>
+              <Link href={`/explore/${c.pack.id}`} className={styles.journey}>
+                <span className="title-m">{c.pack.title}</span>
+                <span className="body-m quiet">{c.pack.description}</span>
+                <Steps card={c} />
+                <span className="label-l quiet">{packLine(c, name)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <PackList title="Conversations" note="Six questions on one thing, for an evening with some time in it." cards={of('conversation')} name={name} />
+      {phone && (
+        <section className={styles.section}>
+          <header><h2 className="title-l">Questions by topic</h2><p className="body-m quiet">A topic is here when you both have it on.</p></header>
+          <nav aria-label="Topics" className={styles.topicChips}>
+            {data.topics.map((t) => <Link key={t.slug} href={`/explore/topic/${t.slug}`} className={styles.topicChip}>{t.label}</Link>)}
+          </nav>
+        </section>
+      )}
+    </>
+  )
+}
+
+function PackList({ title, note, cards, name }: { title: string; note: string; cards: PackCard[]; name: string }) {
+  if (!cards.length) return null
+  return (
+    <section className={styles.section}>
+      <header><h2 className="title-l">{title}</h2><p className="body-m quiet">{note}</p></header>
+      <ul className={styles.packs}>{cards.map((c) => <PackRow key={c.pack.id} card={c} name={name} />)}</ul>
+    </section>
+  )
+}
+
+const LOUD: Status[] = ['your_turn', 'new']
+function PackRow({ card, name }: { card: PackCard; name: string }) {
+  return (
+    <li>
+      <Link href={`/explore/${card.pack.id}`} className={styles.pack}>
+        <span className={styles.thumb}><PackArt pack={card.pack} /></span>
+        <span className={styles.packWords}>
+          <span className="title-m">{card.pack.title}</span>
+          <span className="body-m quiet">{card.pack.description}</span>
+          <span className={cx('label-l', !LOUD.includes(card.status) && 'quiet', card.status === 'your_turn' && styles.turn, card.status === 'new' && styles.fresh)}>{packLine(card, name)}</span>
+        </span>
+      </Link>
+    </li>
+  )
+}
+
+/** Where the two of you are on a journey. */
+export function Steps({ card }: { card: PackCard }) {
+  return (
+    <span className={styles.steps} aria-hidden>
+      {card.prompts.map((p, i) => <i key={p.id} data-done={i < card.both || undefined} data-now={i === card.both || undefined} />)}
+    </span>
+  )
+}
+
+function TopicView({ data, topic }: { data: Data; topic: Topic }) {
+  const all = data.questions.filter((q) => q.topic === topic.slug)
+  const state = (id: string) => data.byPrompt.get(id)?.status ?? 'open'
+  const turn = all.filter((q) => state(q.id) === 'your_turn')
+  const fresh = all.filter((q) => state(q.id) === 'open')
+  const past = all.filter((q) => !['your_turn', 'open'].includes(state(q.id)))
+  const packs = data.packs.filter((p) => p.pack.topic === topic.slug)
+  const { partner } = useSpace()
+  return (
+    <>
+      <header className={styles.topicHead}><h2 className="headline-l">{topic.label}</h2><p className="body-l quiet">{topic.description}</p></header>
+      {turn.length > 0 && <QuestionList title="Your turn" data={data} ids={turn} />}
+      {packs.length > 0 && <ul className={styles.packs}>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>}
+      <QuestionList title="Not asked yet" data={data} ids={fresh} />
+      {past.length > 0 && <QuestionList title="You have started these" data={data} ids={past} />}
+    </>
+  )
+}
+
+function QuestionList({ title, data, ids }: { title: string; data: Data; ids: Data['questions'] }) {
+  const { open, opening } = usePromptOpener()
+  if (!ids.length) return null
+  return (
+    <section className={styles.section}>
+      <h2 className="title-l">{title}</h2>
+      <ul className={styles.questions}>
+        {ids.map((q) => <PromptRow key={q.id} prompt={q} item={data.byPrompt.get(q.id)} busy={opening === q.id} onOpen={() => open(q)} />)}
+      </ul>
+    </section>
+  )
+}
+
+function Results({ data, text }: { data: Data; text: string }) {
+  const { partner } = useSpace()
+  const words = text.toLocaleLowerCase().split(/\s+/)
+  const hit = (s: string) => words.every((w) => s.toLocaleLowerCase().includes(w))
+  const packs = data.packs.filter((c) => hit(`${c.pack.title} ${c.pack.description}`))
+  const questions = data.questions.filter((q) => hit(q.body)).slice(0, 60)
+  if (!packs.length && !questions.length) return <Empty title={`Nothing about “${text}”`} shape="gem">Try one plain word, such as “holiday” or “sleep”.</Empty>
+  return (
+    <>
+      <p className="visually-hidden" role="status">{packs.length + questions.length} found</p>
+      {packs.length > 0 && <ul className={styles.packs}>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>}
+      <QuestionList title="Questions" data={data} ids={questions} />
+    </>
+  )
+}
+
+function Question({ data, threadId }: { data: Data; threadId: string }) {
+  const item = [...data.byPrompt.values()].find((i) => i.thread_id === threadId)
+  return item ? <Exchange key={threadId} item={item} /> : <Skeleton height={320} radius={28} />
+}

@@ -1,0 +1,134 @@
+import { useMemo, useRef, useState } from 'react'
+import { Link } from 'react-aria-components'
+import { Route, Routes, useNavigate, useParams } from 'react-router'
+import DoneAll from '~icons/material-symbols/done-all-rounded'
+import { Exchange } from '@/exchange/Exchange'
+import { ago, today } from '@/lib/dates'
+import { useFrame } from '@/lib/platform'
+import { useSpace } from '@/lib/space'
+import { type Conversation, conversations, type Status, useInbox, useMarkRead, useSearchTalk } from '@/lib/talk'
+import { type Command, useCommands } from '@/shell/commands'
+import { Page, Panes } from '@/shell/Page'
+import { Button, ButtonLink, Chips, cx, Empty, IconButton, Problem, SearchBox, Skeleton } from '@/ui'
+import styles from './talk.module.css'
+
+export function Component() {
+  return (
+    <Routes>
+      <Route index element={<Talk />} />
+      <Route path=":threadId" element={<Talk />} />
+    </Routes>
+  )
+}
+
+type Filter = 'all' | 'your_turn' | 'new' | 'waiting' | 'passed'
+const PAGE = 40
+
+function Talk() {
+  const { threadId } = useParams()
+  const { partner } = useSpace()
+  const inbox = useInbox()
+  const markRead = useMarkRead()
+  const navigate = useNavigate()
+  const frame = useFrame()
+  const [filter, setFilter] = useState<Filter>('all')
+  const [search, setSearch] = useState('')
+  const [shown, setShown] = useState(PAGE)
+  const found = useSearchTalk(search)
+  const list = useRef<HTMLUListElement>(null)
+
+  // Something nobody has answered is not a conversation yet, unless it is today's or you have begun it.
+  const all = useMemo(() => conversations(inbox.items).filter((c) => c.status !== 'open' || c.done > 0 || c.items.some((i) => i.day === today())), [inbox.items])
+  const count = (s: Status) => all.filter((c) => c.status === s).length
+  const words = search.trim().toLocaleLowerCase()
+  const rows = all.filter((c) => (filter === 'all' || c.status === filter)
+    && (!words || c.title.toLocaleLowerCase().includes(words) || c.items.some((i) => i.body.toLocaleLowerCase().includes(words) || found.data?.has(i.thread_id))))
+  const open = inbox.items.find((i) => i.thread_id === threadId)
+  const anyNew = count('new') > 0
+  const them = partner?.display_name ?? 'your partner'
+
+  // J and K walk through the list without the mouse, as in a mail app.
+  const position = useRef({ rows, threadId })
+  position.current = { rows, threadId }
+  useCommands(useMemo<Command[]>(() => {
+    const step = (by: number) => () => {
+      const { rows, threadId } = position.current
+      const at = rows.findIndex((r) => r.items.some((i) => i.thread_id === threadId))
+      const next = rows[at < 0 ? 0 : at + by]
+      if (next) void navigate(next.href)
+    }
+    return [
+      { id: 'talk-next', label: 'Next conversation', keys: 'j', run: step(1) },
+      { id: 'talk-previous', label: 'Previous conversation', keys: 'k', run: step(-1) },
+      { id: 'talk-search', label: 'Search conversations', keys: '/', run: () => document.querySelector<HTMLInputElement>('#talk-search')?.focus() },
+    ]
+  }, [navigate]))
+
+  const filters: { id: Filter; label: string; count?: number }[] = [
+    { id: 'all', label: 'All' },
+    { id: 'your_turn', label: 'Your turn', count: count('your_turn') },
+    { id: 'new', label: 'New', count: count('new') },
+    { id: 'waiting', label: `${partner?.display_name ?? 'Their'}${partner ? "'s" : ''} turn`, count: count('waiting') },
+    { id: 'passed', label: 'Passed' },
+  ]
+
+  return (
+    <Page title="Talk" back={threadId && frame !== 'desktop' ? '/talk' : undefined}
+      actions={(!threadId || frame === 'desktop') && <IconButton label="Mark all as read" isDisabled={!anyNew} onPress={() => markRead.mutate('all')}><DoneAll /></IconButton>}>
+      <Panes show={threadId ? 'main' : 'list'}
+        list={
+          inbox.isPending ? <div className={styles.browse}><Skeleton height={56} radius={28} /><Skeleton height={320} /></div>
+            : inbox.error && !all.length ? <Problem error={inbox.error} retry={() => void inbox.refetch()} />
+              : all.length === 0 ? <Empty title="No conversations yet" shape="cookie" action={<ButtonLink href="/today" look="tonal">Today's question</ButtonLink>}>Answer today's question and it will show up here.</Empty> : (
+                <div className={styles.browse}>
+                  <SearchBox id="talk-search" label="Search what you said" value={search} onChange={(v) => { setSearch(v); setShown(PAGE) }} />
+                  <Chips label="Show" options={filters} value={filter} onChange={(f) => { setFilter(f); setShown(PAGE) }} className={styles.filters} />
+                  {rows.length === 0 ? <p className={cx('body-l quiet', styles.none)}>{none(filter, words, them)}</p> : (
+                    <ul className={styles.list} ref={list}>
+                      {rows.slice(0, shown).map((c) => <Row key={c.id} c={c} them={them} current={c.items.some((i) => i.thread_id === threadId)} snippet={words ? c.items.map((i) => found.data?.get(i.thread_id)).find(Boolean) : undefined} />)}
+                    </ul>
+                  )}
+                  {rows.length > shown && <Button look="text" onPress={() => setShown((n) => n + PAGE)}>Show older</Button>}
+                </div>
+              )
+        }
+        main={open
+          ? <div className={styles.main}><Exchange key={open.thread_id} item={open} /></div>
+          : threadId && inbox.isPending ? <div className={styles.main}><Skeleton height={320} radius={28} /></div>
+            : <Empty title={threadId ? 'That conversation is not here any more' : 'Pick a conversation'} shape="clover">{!threadId && 'Press J and K to move through them.'}</Empty>}
+      />
+    </Page>
+  )
+}
+
+const none = (filter: Filter, words: string, them: string) =>
+  words ? 'Nothing you have both said matches that.'
+    : { all: '', your_turn: 'Nothing is waiting for you.', new: 'You have seen everything.', waiting: `Nothing is waiting for ${them}.`, passed: 'Neither of you has passed on anything.' }[filter]
+
+function line(c: Conversation, them: string): string {
+  const game = c.items.length > 1
+  switch (c.status) {
+    case 'your_turn': return game && c.done ? `Your turn, ${c.items.length - c.done} left` : 'Your turn'
+    case 'new': return c.unread > 1 ? `${c.unread} new` : 'New'
+    case 'waiting': return `Waiting for ${them}`
+    case 'passed': return 'Passed'
+    case 'open': return c.done ? `${c.done} of ${c.items.length} done` : 'Not answered yet'
+    default: return ''
+  }
+}
+
+function Row({ c, them, current, snippet }: { c: Conversation; them: string; current: boolean; snippet?: string }) {
+  const words = line(c, them)
+  return (
+    <li>
+      <Link href={c.href} className={cx(styles.row, c.status === 'your_turn' && styles.turn, c.status === 'new' && styles.fresh)} aria-current={current ? 'true' : undefined}>
+        <span className={styles.dot} aria-hidden />
+        <span className={styles.words}>
+          <span className="body-l">{c.title}</span>
+          {snippet && <span className={cx('body-m quiet', styles.snippet)}>{snippet}</span>}
+          <span className="label-m">{words}{words && ' · '}{ago(c.at)}</span>
+        </span>
+      </Link>
+    </li>
+  )
+}
