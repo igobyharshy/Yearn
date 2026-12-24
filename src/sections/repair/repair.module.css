@@ -4,7 +4,7 @@
 .group ul { margin-inline: -12px; }
 .row { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 18px; text-decoration: none; color: var(--md-sys-color-on-surface); outline-offset: -3px; }
 .row[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent); }
-.row[aria-current] { background: var(--md-sys-color-secondary-container); }
+.row[aria-current] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .main .leave { top: 16px; } }
 .words { display: grid; gap: 4px; }
 .dot { width: 10px; height: 10px; margin-top: 7px; border-radius: 5px; }
@@ -42,7 +42,7 @@
 
 .repair { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
 .head { display: grid; gap: 8px; }
-.headTop { display: flex; align-items: center; min-height: 48px; }
+.headTop { display: flex; flex-wrap: wrap; align-items: center; min-height: 48px; }
 .headTop > :nth-child(2) { margin-inline-start: auto; }
 .stages { display: flex; gap: 4px; margin-top: 8px; }
 .stages i { flex: 1; height: 4px; border-radius: 2px; background: var(--md-sys-color-surface-container-highest); transition: background-color var(--spring-effects-slow-ms) var(--spring-effects-slow); }

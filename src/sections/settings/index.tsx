@@ -116,5 +116,6 @@ function LookSettings() {
 }
 
 export function Group({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
-  return <section className={styles.group}><div><h3 className="title-l">{title}</h3>{note && <p className="body-m quiet measure">{note}</p>}</div>{children}</section>
+  const Heading = useFrame() === 'desktop' ? 'h3' : 'h2' // on a computer the name of the page stands above it
+  return <section className={styles.group}><div><Heading className="title-l">{title}</Heading>{note && <p className="body-m quiet measure">{note}</p>}</div>{children}</section>
 }

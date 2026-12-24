@@ -92,6 +92,9 @@ p { text-wrap: pretty; }
 .label-m { font-size: 0.75rem; line-height: 1rem; font-weight: 560; }
 .quiet { color: var(--md-sys-color-on-surface-variant); }
 .measure { max-width: 62ch; }
+/* What is selected has a fill, and a fill brings its own ink. The quiet words on it are that ink, a little softer. */
+a[aria-current], label[data-selected] { --md-sys-color-on-surface-variant: color-mix(in srgb, currentColor 84%, transparent); }
+[data-contrast='more'] :is(a[aria-current], label[data-selected]) { --md-sys-color-on-surface-variant: currentColor; --you: currentColor; --them: currentColor; }
 .nums { font-variant-numeric: tabular-nums; }
 
 .visually-hidden {

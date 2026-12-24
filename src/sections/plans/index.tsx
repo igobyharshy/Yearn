@@ -171,7 +171,7 @@ function Ahead({ full, onOpen }: { full?: boolean; onOpen: (e: EventDraft) => vo
   const away = partner && !sameClock(me.timezone, partner.timezone)
   const open = (d: Dated) => d.event && onOpen({ event: d.event })
   return (
-    <section className={styles.ahead} aria-label="Coming up">
+    <section className={styles.ahead} aria-label="Dates coming up">
       {next ? (
         <button type="button" className={styles.countdown} onClick={() => open(next)} disabled={!next.event}>
           <span className="title-m">{titleOf(next)}</span>

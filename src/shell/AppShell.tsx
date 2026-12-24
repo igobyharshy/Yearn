@@ -112,7 +112,7 @@ function BarItem({ s, group }: { s: Section; group: string }) {
         {on && <motion.span layoutId={`${group}-pill`} className={styles.pillOn} transition={springs.spatial} />}
         <Icon /><Badge n={badge} />
       </span>
-      <span>{s.label}</span>
+      <span className={styles.barLabel}>{s.label}</span>
     </Link>
   )
 }

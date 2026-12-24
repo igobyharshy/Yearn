@@ -9,7 +9,7 @@
 }
 .search:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, var(--md-sys-color-surface-container-highest)); }
 .search svg { width: 20px !important; height: 20px !important; }
-.search kbd { margin-inline-start: 8px; font: inherit; font-size: 0.75rem; opacity: 0.8; }
+.search kbd { margin-inline-start: 8px; font: inherit; font-size: 0.75rem; opacity: 0.9; }
 .actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-inline-start: auto; }
 .stage { min-height: 0; padding: 0 12px 12px 0; container: stage / inline-size; }
 .panes { display: flex; gap: 12px; height: 100%; }
@@ -32,7 +32,7 @@
   .list ~ .side { grid-area: 2 / 1; }
 }
 
-.touch { min-height: 100%; view-transition-name: page; }
+.touch { min-height: 100%; view-transition-name: page; container: appbar / inline-size; }
 .sentinel { height: 1px; margin-bottom: -1px; }
 .appbar {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; min-height: 64px;
@@ -51,6 +51,7 @@
 .repair::after { content: ''; position: absolute; inset: -4px 0; } /* 48px to press, 40px to look at */
 .repair[data-waiting] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .repair[data-pressed] { border-radius: 10px; }
+@container appbar (max-width: 21rem) { .repair > :global(.title-s) { display: none; } .repair { padding-inline: 10px; } }
 .repair svg { width: 20px !important; height: 20px !important; }
 .repairCount { min-width: 20px; height: 20px; margin-inline-end: -4px; padding: 0 6px; border-radius: 10px; display: grid; place-items: center; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-size: 0.75rem; line-height: 1; font-weight: 640; font-variant-numeric: tabular-nums; }
 

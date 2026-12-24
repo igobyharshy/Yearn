@@ -40,7 +40,7 @@ export function Frame({ title, intro, back, art, compact, children, step, wide }
   useEffect(() => { document.title = `${title} · Yearn` }, [title])
   return (
     <div className={cx(styles.frame, !art && styles.plain, compact && styles.compact)}>
-      {art && <div className={styles.artPane}><p className={styles.wordmark}>Yearn</p>{art}</div>}
+      {art && <header className={styles.artPane}><p className={styles.wordmark}>Yearn</p>{art}</header>}
       <main className={styles.formPane}>
         <div className={styles.topRow}>
           {back && <IconButton label="Back" onPress={() => navigate(back, { viewTransition: true })}><Back /></IconButton>}
