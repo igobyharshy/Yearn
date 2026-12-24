@@ -29,6 +29,7 @@ Today's question ──> each answers alone ──> both answers open ──> ta
 | Weekly check-in | Yes | Two sliders and two questions each, opened together | works |
 | Goals | Shared goals | Shared to-dos with an owner, a date and a check-in | works |
 | Timeline, special dates | Yes | Memories, wishes that become memories, dates with countdowns | works |
+| Notifications | Reminders, partner's activity | Your partner answered, wrote, planned something or checked in, one reminder a day, quiet hours. Never what was written | works |
 | Widgets | Daily activity, photo stories | Android widget for whose turn it is | next |
 | Dark mode | Yes | Light, dark, or like the device | works |
 

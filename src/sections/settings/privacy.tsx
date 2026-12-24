@@ -23,6 +23,7 @@ export function PrivacySettings() {
           <div><dt>Answers</dt><dd>Only you and {name}, and only once you have both answered. Until then not even {name} can.</dd></div>
           <div><dt>Repair</dt><dd>Your side opens when you are both ready. The private questions at the start never leave this device.</dd></div>
           <div><dt>Calendars</dt><dd>{name[0]!.toUpperCase() + name.slice(1)} sees when you are busy, never with what.</dd></div>
+          <div><dt>Notifications</dt><dd>They say that something is waiting, never what either of you wrote. We keep when you last opened Yearn, so that you are not told what you have already seen. {name[0]!.toUpperCase() + name.slice(1)} cannot see that.</dd></div>
           <div><dt>Everyone else</dt><dd>Nobody else in Yearn, and there are no adverts or trackers. It is encrypted on its way and where it is stored, but not end to end, so the people who run the server could reach it.</dd></div>
         </dl>
       </Group>

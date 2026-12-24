@@ -8,7 +8,9 @@
 
   "functions": {
     // Called before anyone has an account, so there is no user token to check.
-    "sign-up": { "verify_jwt": false }
+    "sign-up": { "verify_jwt": false },
+    // Called by the database, which proves itself with a key of its own.
+    "nudge": { "verify_jwt": false }
   },
 
   "api": {

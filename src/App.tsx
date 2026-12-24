@@ -2,9 +2,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { createBrowserRouter, Navigate, Outlet, useLocation, useRouteError } from 'react-router'
 import { SessionProvider, SpaceProvider, useSession, useSpace, useSpaceQuery } from './lib/space'
+import { signOut } from './lib/nudges'
 import { problemOf } from './lib/query'
 import { useOnline } from './lib/platform'
-import { OFFLINE, supabase, YearnError } from './lib/supabase'
+import { OFFLINE, YearnError } from './lib/supabase'
 import { SignIn, SignUp, Welcome } from './sections/start/account'
 import { pendingInvite } from './sections/start/invite'
 import { Join, PairUp, Together } from './sections/start/pairing'
@@ -41,7 +42,7 @@ function Gate() {
     return (
       <div className="splash">
         <Problem error={problem} retry={() => void space.refetch()} />
-        <Button look="text" onPress={() => void supabase.auth.signOut()}>Sign out</Button>
+        <Button look="text" onPress={() => void signOut()}>Sign out</Button>
       </div>
     )
   }

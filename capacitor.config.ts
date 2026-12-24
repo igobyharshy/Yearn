@@ -7,6 +7,8 @@ const config: CapacitorConfig = {
   backgroundColor: '#fbf8fe',
   plugins: {
     Keyboard: { resizeOnFullScreen: true },
+    // Shown while the app is open too. The server only sends then when nobody is looking, or as the test.
+    PushNotifications: { presentationOptions: ['badge', 'sound', 'alert'] },
   },
 }
 

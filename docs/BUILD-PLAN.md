@@ -1,6 +1,6 @@
 # Build plan
 
-Sections 1 to 7 are built: Talk, Explore, Repair, Plans, Us, Settings and Today. Left to do are native apps (8), nudges (9), and then the review rounds.
+Sections 1 to 7 and 9 are built: Talk, Explore, Repair, Plans, Us, Settings, Today and Nudges. Left to do are the extras for the native apps (8).
 
 ## How a section works
 
@@ -25,7 +25,7 @@ A section is done when it works in all three frames, light and dark, by keyboard
 | 6 | Settings and privacy | `sections/settings`, `src/lib/account.ts`, `src/lib/export.ts` | built |
 | 7 | Today | `sections/today`, `src/lib/needs.ts` | built |
 | 8 | Native apps | `android/`, `desktop/`, `apps.yml` | the apps build and install; the extras below are next |
-| 9 | Nudges | `src/lib/nudges.ts`, function `nudge` | next, needs a push service |
+| 9 | Nudges | `src/lib/nudges.ts`, `public/push.js`, function `nudge` | built for the browser and Android |
 
 ### Rules inside the built sections
 
@@ -44,7 +44,14 @@ Android: a widget for whose turn it is (no answer text on it), share sheet, pred
 The APK is built and its signature checked, but it has not been run on a phone.
 
 ### 9. Nudges
-Web push and Android push: your partner answered, your turn, a to-do due, a repair opened. No content in any notification, quiet hours in the person's own time zone, at most one reminder a day, each kind can be turned off. The switches go in Settings. Needs a push service for Android (Firebase, free, a new account that the project owner has to approve).
+Built for the browser and for Android. What each one says is in "Notifications" in [PRODUCT.md](../PRODUCT.md). The desktop app has none yet.
+
+- **The database decides everything**: who is told, what, in which words and when. Triggers put a row in `private.nudges`, `send_nudges()` runs every 20 seconds, and the function `nudge` only seals and posts what `take_nudges` hands it. A new kind of nudge is a trigger, words in `nudge_words`, a switch in `nudge_settings`, and a test in `supabase/tests/nudges.test.sql`.
+- **Words are written at the moment of sending**, as the person who will read them, from `inbox()` and `our_repairs()`. Something they have already seen, or that is no longer their turn, is never sent.
+- **Never a word either person wrote**, not in the nudge, the log or an address. Repair says only that something is waiting. Passing is never announced.
+- **Once per thing until they come back.** `i_am_here()` tells the server that someone is in the app. Several things at once become one nudge.
+- `public/push.js` is the part of the service worker that shows them. There is no service worker in `npm run dev`, so `tests/e2e/nudges.spec.ts` puts a stand-in in its place.
+- An Android build only asks for an address when `android/app/google-services.json` exists. Without it Settings says that this version cannot show notifications.
 
 ## After the sections
 

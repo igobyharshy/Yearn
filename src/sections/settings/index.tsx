@@ -5,19 +5,21 @@ import { Navigate, Route, Routes, useParams } from 'react-router'
 import CalendarIcon from '~icons/material-symbols/calendar-month-outline-rounded'
 import Keyboard from '~icons/material-symbols/keyboard-outline-rounded'
 import Look from '~icons/material-symbols/contrast-rounded'
+import Bell from '~icons/material-symbols/notifications-outline-rounded'
 import Lock from '~icons/material-symbols/lock-outline-rounded'
 import Next from '~icons/material-symbols/chevron-right-rounded'
 import Help from '~icons/material-symbols/help-outline-rounded'
 import Topics from '~icons/material-symbols/interests-outline-rounded'
 import You from '~icons/material-symbols/account-circle-outline'
 import Us from '~icons/material-symbols/group-outline-rounded'
+import { signOut } from '@/lib/nudges'
 import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
-import { supabase } from '@/lib/supabase'
 import { useOutbox } from '@/lib/outbox'
 import { setTheme, type Theme, useTheme } from '@/lib/theme'
 import { Page, Panes } from '@/shell/Page'
 import { Button, Choice, Dialog, Pair } from '@/ui'
+import { NudgeSettings } from './Nudges'
 import { CoupleSettings, YouSettings } from './people'
 import { HelpSettings, PrivacySettings } from './privacy'
 import styles from './settings.module.css'
@@ -30,6 +32,7 @@ const ITEMS: Item[] = [
   { id: 'you', label: 'You', about: 'Your name, shape, birthday and password', icon: You, view: YouSettings },
   { id: 'couple', label: 'The two of you', about: 'Your anniversary, how you live, unpairing', icon: Us, view: CoupleSettings },
   { id: 'topics', label: 'Topics', about: 'What you want to talk about', icon: Topics, view: TopicSettings },
+  { id: 'notifications', label: 'Notifications', about: 'What to tell you, when, and quiet hours', icon: Bell, view: NudgeSettings },
   { id: 'look', label: 'Look', about: 'Light or dark', icon: Look, view: LookSettings },
   { id: 'calendars', label: 'Calendars', about: 'Find evenings you are both free', icon: CalendarIcon, href: '/plans/calendars' },
   { id: 'shortcuts', label: 'Keyboard', about: 'Shortcuts for every section', icon: Keyboard, view: ShortcutSettings, desktopOnly: true },
@@ -92,12 +95,13 @@ function Who() {
 function SignOut() {
   const [asking, setAsking] = useState(false)
   const unsent = useOutbox().length
-  const leave = () => void supabase.auth.signOut({ scope: 'local' })
+  const [leaving, setLeaving] = useState(false)
+  const leave = () => { setLeaving(true); void signOut().finally(() => setLeaving(false)) }
   return (
     <>
-      <Button look="outlined" className={styles.signOut} onPress={() => (unsent ? setAsking(true) : leave())}>Sign out</Button>
+      <Button look="outlined" className={styles.signOut} busy={leaving} onPress={() => (unsent ? setAsking(true) : leave())}>Sign out</Button>
       <Dialog open={asking} onClose={() => setAsking(false)} title="Sign out now?"
-        actions={<><Button look="text" onPress={() => setAsking(false)}>Stay</Button><Button look="danger" onPress={leave}>Sign out anyway</Button></>}>
+        actions={<><Button look="text" onPress={() => setAsking(false)}>Stay</Button><Button look="danger" busy={leaving} onPress={leave}>Sign out anyway</Button></>}>
         <p>{unsent === 1 ? 'One thing you wrote has' : `${unsent} things you wrote have`} not been sent yet. Signing out clears this device, so {unsent === 1 ? 'it' : 'they'} would be lost.</p>
       </Dialog>
     </>

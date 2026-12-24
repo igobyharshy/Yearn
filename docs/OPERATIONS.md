@@ -19,8 +19,7 @@ The Supabase address and publishable key in `src/lib/config.ts` are public by de
 4. **Test builds share a signing key** that is kept in the repository, so a new APK installs over the last. Anyone with the repository can sign with it. A Play Store release must use its own key through `YEARN_KEYSTORE`, `YEARN_KEYSTORE_PASSWORD`, `YEARN_KEY_ALIAS` and `YEARN_KEY_PASSWORD`, and its fingerprint must be added to `public/.well-known/assetlinks.json`.
 5. **Desktop builds are not signed**, so Windows and macOS warn on first open.
 6. **People who run the Supabase project can read answers** in the database. They are encrypted on the way and on disk, not end to end. Do not promise more than that.
-
-7. **No notifications yet.** People see what is new when they open Yearn. See "Nudges" in [BUILD-PLAN.md](BUILD-PLAN.md).
+7. **Notifications on Android need a Firebase project**, which belongs to the project owner: see "Notifications" below. In the browser they work without it. The desktop app has none.
 
 ## Looking after it
 
@@ -28,11 +27,24 @@ The Supabase address and publishable key in `src/lib/config.ts` are public by de
 - **Calendars** are read by the Edge Function `calendar-sync` when someone opens Plans and the last reading is over six hours old. A problem shows as a code in `calendar_sources.last_error`, never with anything from the calendar.
 - **Helplines** in Repair go out of date. Check `src/sections/repair/help.ts` against its sources before each release.
 
+## Notifications
+
+The database asks the Edge Function `nudge` to send what is due. It knows where the function is from one row, set once by hand in each project (the local one is set by `supabase/seed.sql`):
+
+```sql
+update private.nudge_service set url = 'https://qtfbhtuoyppmbwfwyrwl.supabase.co/functions/v1/nudge';
+```
+
+- **To stop all notifications**, set `url` to null. Nothing is lost that people cannot see in the app.
+- **The keys for browsers** are made by the function the first time it runs, and stay in `private.nudge_service`. Do not change them: every browser would have to turn notifications on again, which happens by itself the next time each person opens Yearn.
+- **Android** needs two things from the Firebase console, for the Android app `app.yearn.couples`. `google-services.json` goes in `android/app/` and is not a secret. The private key of a service account goes in the Edge Function secret `FCM_SERVICE_ACCOUNT`, as the whole text of the JSON file, and nowhere else.
+- **Is it working?** `select status_code, content from net._http_response order by id desc limit 5` shows how many were sent, gone and failed. It never shows to whom or what.
+
 ## Changing the database
 
 1. `npx supabase migration new <name>`, write the SQL, `npm run db:reset`.
 2. Add tests to `supabase/tests` for anything that decides who can read or write. Run `npm run test:db`.
-3. Update the types: `npx supabase gen types typescript --local > src/lib/database.types.ts`.
+3. Update the types: `npx supabase gen types typescript --local --schema public > src/lib/database.types.ts`.
 4. Apply it to the live project only after the pull request is approved, and before the website that needs it is published. Migration file names must match the versions the live project lists.
 
 A window that was open before a release goes on calling the database the old way until it is reloaded. Give a new parameter a default, and only ever add columns to what a function returns.

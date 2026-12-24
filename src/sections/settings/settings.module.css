@@ -42,3 +42,8 @@
 .requests li { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .requests p { white-space: pre-wrap; }
 .reply { display: grid; gap: 4px; margin-top: 8px; padding: 16px 20px; border-radius: 24px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.device { display: grid; gap: 20px; justify-items: start; padding: 24px; border-radius: 32px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.device .inline > button { margin-top: 0; }
+.device .inline > :first-child { flex: none; }
+.times { display: flex; flex-wrap: wrap; gap: 12px; }
+.time { width: 148px; }
