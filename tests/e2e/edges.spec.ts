@@ -8,6 +8,17 @@ const invite = async (p: Person) => first(await p.call<{ code: string }>('rpc/cr
 /** Everything the app keeps on this device, as text. */
 const onDevice = (page: Page) => page.evaluate(() => JSON.stringify({ ...localStorage }))
 const utc = <T,>(frame: T) => ({ ...frame, timezoneId: 'UTC' })
+/** Lets a test move this page's clock with `later`, as if the person came back to the app after a while. */
+const movable = (page: Page) => page.addInitScript(() => {
+  const Real = Date
+  let later = 0
+  globalThis.Date = class extends Real {
+    constructor(...v: []) { super(...(v.length ? v : [Real.now() + later] as unknown as [])) }
+    static now() { return Real.now() + later }
+  } as DateConstructor
+  addEventListener('later', (e) => { later += (e as CustomEvent<number>).detail; for (const t of [document, window]) t.dispatchEvent(new Event('visibilitychange')) })
+})
+const later = (page: Page, minutes: number) => page.evaluate((ms) => void dispatchEvent(new CustomEvent('later', { detail: ms })), minutes * 60_000)
 
 test('what you wrote alone comes with you only if you say so', async ({ browser }) => {
   const [ana, ben, cy] = await Promise.all([single(browser, 'Ana', utc(frames.desktop)), single(browser, 'Ben', utc(frames.phone)), single(browser, 'Cy', utc(frames.phone))])
@@ -161,18 +172,7 @@ test('the next question comes at 3 am, but not in the middle of a sentence', asy
   const timezoneId = `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}`
   const [ana, ben] = await couple(browser, { ...frames.desktop, timezoneId }, { ...frames.phone, timezoneId })
   const [a, b] = [ana.page, ben.page]
-  for (const p of [a, b]) {
-    await p.addInitScript(() => {
-      const Real = Date
-      let later = 0
-      globalThis.Date = class extends Real {
-        constructor(...v: []) { super(...(v.length ? v : [Real.now() + later] as unknown as [])) }
-        static now() { return Real.now() + later }
-      } as DateConstructor
-      addEventListener('later', (e) => { later += (e as CustomEvent<number>).detail; document.dispatchEvent(new Event('visibilitychange')) })
-    })
-  }
-  const later = (p: Page, minutes: number) => p.evaluate((ms) => void dispatchEvent(new CustomEvent('later', { detail: ms })), minutes * 60_000)
+  await Promise.all([a, b].map(movable))
   await Promise.all([a.goto('/'), b.goto('/')])
   const question = (p: Page) => p.getByRole('heading', { level: 2 }).first()
   const box = a.getByRole('textbox', { name: 'Your answer' })
@@ -187,5 +187,33 @@ test('the next question comes at 3 am, but not in the middle of a sentence', asy
   await expect(box).toHaveValue('Still writing')
   await a.getByRole('button', { name: 'Send answer' }).click()
   await expect(question(a), 'and then it is the same one for both').toHaveText(await question(b).innerText(), { timeout: 20_000 })
+  await leave(ana, ben)
+})
+
+test('coming back to the invite as your partner joins shows no error on the way', async ({ browser }) => {
+  const [ana, ben] = await Promise.all([single(browser, 'Ana', utc(frames.phone)), single(browser, 'Ben', utc(frames.phone))])
+  const a = ana.page
+  await movable(a)
+  // Remembers every change of the screen, however short.
+  await a.addInitScript(() => {
+    const seen: string[] = []
+    Object.assign(window, { seen })
+    setInterval(() => {
+      const text = document.querySelector('main')?.innerText ?? ''
+      const now = /Try again/.test(text) ? 'error' : /[A-Z0-9]{4} [A-Z0-9]{4}/.test(text) ? 'code' : /Ana and Ben/.test(text) ? 'paired' : 'loading'
+      if (seen.at(-1) !== now) seen.push(now)
+    }, 16)
+  })
+  await a.goto('/pair')
+  const code = a.getByText(/^[A-Z0-9]{4} [A-Z0-9]{4}$/).first()
+  await expect(code).toBeVisible()
+  await a.waitForTimeout(1000)
+  const joined = (await code.innerText()).replace(' ', '')
+  // On a slow connection the invite is asked for again before the app knows that somebody joined.
+  await a.route(/rest\/v1\/(couples|profiles)/, async (r) => { await new Promise((ok) => setTimeout(ok, 1200)); await r.continue() })
+  await ben.call('rpc/accept_invite', { p_code: joined })
+  await later(a, 2)
+  await expect(a.getByText('Ana and Ben')).toBeVisible()
+  expect(await a.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(['loading', 'code', 'paired'])
   await leave(ana, ben)
 })
