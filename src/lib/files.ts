@@ -159,8 +159,22 @@ export function useFile(path: string | null | undefined) {
 }
 
 /**
- * Makes a photo small enough to send on a slow connection. Drawing it again also drops everything hidden in the file,
- * such as where it was taken.
+ * How a photo is saved. WebP takes about half the room of a JPEG that looks the same. Safari cannot write WebP, and hands
+ * back a PNG many times the size without saying so, which is why the type is checked and JPEG comes second.
+ */
+const SAVED_AS = [['image/webp', 0.75], ['image/jpeg', 0.8]] as const
+
+async function compress(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  for (const [type, quality] of SAVED_AS) {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality))
+    if (blob?.type === type) return blob
+  }
+  return null
+}
+
+/**
+ * Makes a photo as small as it can be and still look good filling a screen. Every photo goes through here before it is
+ * kept. Drawing it again also drops everything hidden in the file, such as where it was taken.
  */
 export async function shrinkPhoto(file: File, longest = 1800): Promise<Blob> {
   let image: ImageBitmap
@@ -174,11 +188,12 @@ export async function shrinkPhoto(file: File, longest = 1800): Promise<Blob> {
   canvas.width = Math.max(1, Math.round(image.width * scale))
   canvas.height = Math.max(1, Math.round(image.height * scale))
   const context = canvas.getContext('2d')!
+  context.imageSmoothingQuality = 'high' // the default leaves jagged edges, which look worse and take more room
   context.fillStyle = '#fff' // a see-through picture gets paper behind it, not black
   context.fillRect(0, 0, canvas.width, canvas.height)
   context.drawImage(image, 0, 0, canvas.width, canvas.height)
   image.close()
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.84))
+  const blob = await compress(canvas)
   if (!blob) throw new YearnError('This photo could not be prepared. Try another one.', 'bad_photo')
   return blob
 }
