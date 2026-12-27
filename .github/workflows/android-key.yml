@@ -21,7 +21,8 @@ jobs:
           git add android/signing
           git commit -m 'Add the locked signing key for Android'
           git push
-      - env: { GH_TOKEN: '${{ secrets.UPDATES_TOKEN }}' }
+      - if: always()
+        env: { GH_TOKEN: '${{ secrets.UPDATES_TOKEN }}' }
         run: |
           if [ -z "$GH_TOKEN" ]; then echo "::notice::The token is not saved yet."; exit 0; fi
           echo "::notice::Updates repository: $(gh api repos/igobyharshy/yearn-updates --jq '"\(.visibility), can write: \(.permissions.push)"' 2>&1)"
