@@ -24,6 +24,9 @@ async function until(what, look, seconds = 60) {
     await sleep(500)
   }
   shot('stuck')
+  console.log('In front:', inFront())
+  try { shell('uiautomator dump /sdcard/ui.xml'); console.log('On the screen:', [...shell('cat /sdcard/ui.xml').matchAll(/text="([^"]+)"/g)].map((m) => m[1]).slice(0, 40)) } catch { /* nothing to read */ }
+  console.log(shell('logcat -d -t 3000').split('\n').filter((l) => /AndroidRuntime|PackageInstaller|PackageManager|Capacitor|yearn/i.test(l)).slice(-40).join('\n'))
   throw new Error(`Waited ${seconds} s for: ${what}. Last: ${JSON.stringify(last)}`)
 }
 
