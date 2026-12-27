@@ -32,13 +32,13 @@ export function Calendars() {
     <Page title="Your calendars" back="/plans">
       <div className={styles.calendars}>
         <div className={styles.calendarsMain}>
-          <p className="body-l measure">Yearn reads when you are busy, and nothing else. It never saves what anything is called, where it is or who is there. {them} sees the busy times, not the link.</p>
+          <p className="tile body-l" data-tone="deep">Yearn reads when you are busy, and nothing else. It never saves what anything is called, where it is or who is there. {them} sees the busy times, not the link.</p>
           {error ? <Problem error={error} retry={() => void refetch()} /> : !data ? <Skeleton height={80} /> : data.length > 0 && (
             <ul className={styles.sources}>
               {data.map((c) => {
                 const problem = calendarProblem(c.last_error)
                 return (
-                  <li key={c.id}>
+                  <li key={c.id} className="tile">
                     <div><p className="title-m">{c.label}</p><p className={cx('body-m', problem ? styles.late : 'quiet')}>{problem ?? (c.last_synced_at ? `Read ${ago(c.last_synced_at)}` : 'Not read yet')}</p></div>
                     <IconButton label="Read again now" isPending={read.isPending} onPress={() => read.mutate()}><Sync /></IconButton>
                     <IconButton label={`Remove ${c.label}`} onPress={() => remove.mutate(c.id)}><Delete /></IconButton>
@@ -47,14 +47,14 @@ export function Calendars() {
               })}
             </ul>
           )}
-          <form className={styles.form} onSubmit={(e) => { e.preventDefault(); submit() }}>
+          <form className={cx('tile', styles.form)} onSubmit={(e) => { e.preventDefault(); submit() }}>
             <h2 className="title-l">Connect a calendar</h2>
             <Field label="Private calendar link" value={link} onChange={(v) => { setLink(v); setWrong(null) }} error={wrong} inputMode="url" autoComplete="off" help="It works like a password. Only you can see it here." />
             <Field label="Name it" value={label} onChange={setLabel} maxLength={60} placeholder="Work" />
             <Button type="submit" className={styles.connect} busy={add.isPending} isDisabled={!link.trim()}>Connect</Button>
           </form>
         </div>
-        <section className={styles.guides}>
+        <section className={cx('tile', styles.guides)}>
           <h2 className="title-l">Where to find the link</h2>
           {GUIDES.map((g) => (
             <Fold key={g.name} label={g.name}><ol>{g.steps.map((s) => <li key={s} className="body-m">{s}</li>)}</ol></Fold>

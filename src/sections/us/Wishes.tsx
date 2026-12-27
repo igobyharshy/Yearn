@@ -37,7 +37,7 @@ export function Wishes({ onDone }: { onDone: (w: Wish) => void }) {
         <input aria-label="Add a wish" placeholder="Add a wish" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} enterKeyHint="done" />
         <IconButton label="Add" type="submit" look={text.trim() ? 'filled' : 'plain'} isDisabled={!text.trim()}><Add /></IconButton>
       </form>
-      {open.length > 0 && <ul><AnimatePresence initial={false}>{open.map(row)}</AnimatePresence></ul>}
+      {open.length > 0 && <ul className="sheet"><AnimatePresence initial={false}>{open.map(row)}</AnimatePresence></ul>}
       {open.length < 3 && ideas.length > 0 && (
         <div className={styles.ideas}>
           <h3 className="title-s">{items.length ? 'Another idea' : 'To start you off'}</h3>
@@ -45,7 +45,7 @@ export function Wishes({ onDone }: { onDone: (w: Wish) => void }) {
         </div>
       )}
       {done.length > 0 && <Button look="text" size="s" className={styles.start} onPress={() => setShowDone((v) => !v)}>{showDone ? 'Hide what you did' : `Show ${done.length} you did`}</Button>}
-      {showDone && <ul>{done.map(row)}</ul>}
+      {showDone && <ul className="sheet">{done.map(row)}</ul>}
       <WishDialog wish={editing} onClose={() => setEditing(null)} />
     </div>
   )

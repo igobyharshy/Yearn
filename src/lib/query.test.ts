@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
-import { keepOnlyCouple, queryClient } from './query'
+import { forgetEverything, keepOnlyCouple, queryClient } from './query'
 
 beforeEach(() => localStorage.clear())
 
@@ -20,4 +20,10 @@ it('drops what it knows about another couple', () => {
   keepOnlyCouple('ana-and-cy')
   expect(queryClient.getQueryData(['talk', 'ana-and-ben', 'inbox'])).toBeUndefined()
   expect(queryClient.getQueryData(['talk', 'ana-and-cy', 'inbox'])).toEqual(['ours'])
+})
+
+it('keeps how the device looks when someone signs out, and nothing they wrote', () => {
+  for (const key of ['yearn.theme', 'yearn.style', 'yearn.accent', 'yearn.draft.help']) localStorage.setItem(key, 'x')
+  forgetEverything()
+  expect(Object.keys(localStorage).sort()).toEqual(['yearn.accent', 'yearn.style', 'yearn.theme'])
 })

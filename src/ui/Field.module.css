@@ -1,8 +1,8 @@
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: 100%; min-width: 0; }
-.box { position: relative; display: flex; align-items: center; min-height: 56px; padding-inline-end: 4px; }
+.box { position: relative; display: flex; align-items: center; min-height: var(--h-field); padding-inline-end: 4px; }
 .input {
   flex: 1; min-width: 0; align-self: stretch; border: 0; outline: 0; background: none; padding: 16px; font-size: 1rem; line-height: 1.5rem;
-  border-radius: var(--corner-md); color: var(--md-sys-color-on-surface); resize: none;
+  border-radius: var(--r-field); color: var(--md-sys-color-on-surface); resize: none;
 }
 .input:focus-visible { outline: 0; } /* the outline of the whole field shows it */
 .input::placeholder { color: transparent; transition: color var(--spring-effects-ms) var(--spring-effects); }
@@ -15,7 +15,7 @@
 }
 .outline {
   min-width: 0;
-  position: absolute; inset: -8px 0 0; border: 1px solid var(--md-sys-color-outline); border-radius: var(--corner-md); padding: 0 12px;
+  position: absolute; inset: -8px 0 0; border: 1px solid var(--md-sys-color-outline); border-radius: var(--r-field); padding: 0 12px;
   pointer-events: none; transition: border-color var(--spring-effects-ms) var(--spring-effects);
 }
 .outline legend { max-width: 0.01px; height: 16px; padding: 0; visibility: hidden; font-size: 0.75rem; white-space: nowrap; overflow: hidden; transition: max-width 120ms; }
@@ -27,5 +27,27 @@
 .field:focus-within .outline legend, .input:not(:placeholder-shown) ~ .outline legend { max-width: 100%; }
 .field[data-invalid] .outline { border-color: var(--md-sys-color-error); }
 .field[data-invalid] .label { color: var(--md-sys-color-error); }
-.help, .error { padding-inline: 16px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--md-sys-color-on-surface-variant); }
+/* Playful fields are filled, with no outline to draw. The label moves up inside. */
+@media not all and (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  :global([data-style='playful']) .box { min-height: 60px; }
+  :global([data-style='playful']) .input { padding: 26px 16px 8px; }
+  :global([data-style='playful']) .label { top: 18px; }
+  :global([data-style='playful']) .outline legend { display: none; }
+  :global([data-style='playful']) .outline { inset: 0; }
+  :global([data-style='playful']) :is(.field:focus-within .label, .input:not(:placeholder-shown) + .label) { transform: translateY(-11px) scale(0.75); }
+}
+:global([data-style='playful']) .box { background: var(--md-sys-color-surface-container-high); border-radius: var(--r-field); }
+:global([data-style='playful']) .field:not([data-invalid]):not(:focus-within) .outline { border-color: transparent; }
+
+/* On a computer the label stands above a compact field. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .box { margin-top: 20px; font-size: 0.875rem; }
+  .input { padding: 0 14px; font-size: inherit; line-height: 1.25rem; }
+  .multiline .input { min-height: 72px; padding-block: 8px; }
+  .label, .field:focus-within .label, .input:not(:placeholder-shown) + .label { top: -20px; left: 2px; max-width: 100%; font-size: 0.75rem; line-height: 1rem; font-weight: 500; transform: none; }
+  .outline { inset: 0; }
+  .outline legend { display: none; }
+  .help, .error { padding-inline: 2px; }
+}
+.help, .error { padding-inline: 16px; font-size: 0.75rem; line-height: 1rem; color: var(--md-sys-color-on-surface-variant); }
 .error { color: var(--md-sys-color-error); }

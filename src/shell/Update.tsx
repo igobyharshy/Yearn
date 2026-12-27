@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ProgressBar } from 'react-aria-components'
 import { useNavigate } from 'react-router'
 import { type UpdateView, update, updateWords, useUpdate } from '@/lib/update'
-import { Button, Dialog, snack } from '@/ui'
+import { Button, cx, Dialog, snack } from '@/ui'
 import styles from './Update.module.css'
 
 const SEEN = 'yearn.version'
@@ -41,7 +41,7 @@ export function UpdateCard({ always }: { always?: boolean }) {
   const [title, note] = updateWords(view)
   const start = () => (view.allowed ? void update.install() : setAsking(true))
   return (
-    <section className={styles.card} aria-label="App update" data-ready={view.latest ? '' : undefined}>
+    <section className={cx('tile', styles.card)} aria-label="App update" data-tone={view.latest ? 'you' : undefined}>
       <div className={styles.words} role="status">
         <p className="title-m">{title}</p>
         {/* The numbers change many times a second. The bar below reads them out at a calmer pace. */}

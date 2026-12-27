@@ -6,7 +6,7 @@ import { isDesktopApp, isNative } from '@/lib/platform'
 import { problemOf } from '@/lib/query'
 import { useSpace } from '@/lib/space'
 import { useTurnOn } from '@/shell/useTurnOn'
-import { Button, Field, NudgePreview, Problem, Skeleton, snack, Switch } from '@/ui'
+import { Button, cx, Field, NudgePreview, Problem, Skeleton, snack, Switch } from '@/ui'
 import { Group } from './index'
 import styles from './settings.module.css'
 
@@ -76,7 +76,7 @@ function ThisDevice({ name }: { name: string }) {
   const off = useMutation({ mutationFn: turnOff })
   const test = useMutation({ mutationFn: sendTest, onSuccess: () => snack('Sent. It should arrive in a few seconds.'), onError: (e) => snack(e.message) })
   return (
-    <section className={styles.device} aria-label="This device">
+    <section className={cx('tile', styles.device)} data-tone="deep" aria-label="This device">
       <NudgePreview title={`${name} has answered`} body="Answer to open it." />
       <p className="body-l" role="status">{WHY[device]}</p>
       {(device === 'off' || (device === 'loading' && !on.isPending)) && <Button icon={<Bell />} isDisabled={device === 'loading'} busy={on.isPending} onPress={() => on.mutate()}>Turn on notifications</Button>}

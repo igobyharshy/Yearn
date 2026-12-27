@@ -114,7 +114,7 @@ function Home({ data, phone }: { data: Data; phone: boolean }) {
   return (
     <>
       {next && (
-        <Link href={`/explore/${next.pack.id}`} className={styles.next}>
+        <Link href={`/explore/${next.pack.id}`} className={cx('tile', styles.next)} data-tone="deep">
           <div className={styles.nextWords}>
             <h2 className="headline-l">{next.pack.title}</h2>
             <p className="body-l">{next.pack.description}</p>
@@ -130,7 +130,7 @@ function Home({ data, phone }: { data: Data; phone: boolean }) {
         <ul className={styles.journeys}>
           {of('journey').map((c) => (
             <li key={c.pack.id}>
-              <Link href={`/explore/${c.pack.id}`} className={styles.journey}>
+              <Link href={`/explore/${c.pack.id}`} className={cx('tile', styles.journey)}>
                 <span className="title-m">{c.pack.title}</span>
                 <span className="body-m quiet">{c.pack.description}</span>
                 <Steps card={c} />
@@ -158,7 +158,7 @@ function PackList({ title, note, cards, next, name }: { title: string; note: str
   return (
     <section className={styles.section}>
       <header><h2 className="title-l">{title}</h2><p className="body-m quiet">{note}</p></header>
-      <ul className={styles.packs}>{cards.map((c) => <PackRow key={c.pack.id} card={c} name={name} still={c === next} />)}</ul>
+      <ul className={styles.packs} data-board>{cards.map((c) => <PackRow key={c.pack.id} card={c} name={name} still={c === next} />)}</ul>
     </section>
   )
 }
@@ -169,11 +169,11 @@ function PackRow({ card, name, still }: { card: PackCard; name: string; still?: 
   const hero = useHero(`/explore/${card.pack.id}`)
   return (
     <li>
-      <Link href={`/explore/${card.pack.id}`} className={styles.pack}>
+      <Link href={`/explore/${card.pack.id}`} className={cx('tile', styles.pack)}>
         <span className={styles.thumb} style={still ? undefined : hero}><PackArt pack={card.pack} /></span>
         <span className={styles.packWords}>
           <span className="title-m">{card.pack.title}</span>
-          <span className="body-m quiet">{card.pack.description}</span>
+          <span className={cx('body-m quiet', styles.about)}>{card.pack.description}</span>
           <span className={cx('label-l', !LOUD.includes(card.status) && 'quiet', card.status === 'your_turn' && styles.turn, card.status === 'new' && styles.fresh)}>{packLine(card, name)}</span>
         </span>
       </Link>
@@ -200,9 +200,9 @@ function TopicView({ data, topic }: { data: Data; topic: Topic }) {
   const { partner } = useSpace()
   return (
     <>
-      <header className={styles.topicHead}><PageName className="headline-l">{topic.label}</PageName><p className="body-l quiet">{topic.description}</p></header>
+      <header className={cx('tile', styles.topicHead)} data-tone="deep"><PageName className="headline-l">{topic.label}</PageName><p className="body-l quiet">{topic.description}</p></header>
       {turn.length > 0 && <QuestionList title={`${partner?.display_name ?? 'Your partner'} has answered these`} data={data} ids={turn} plain />}
-      {packs.length > 0 && <ul className={styles.packs}>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>}
+      {packs.length > 0 && <ul className={styles.packs} data-board>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>}
       <QuestionList title="Not asked yet" data={data} ids={fresh} />
       {past.length > 0 && <QuestionList title="You have started these" data={data} ids={past} />}
     </>
@@ -215,7 +215,7 @@ function QuestionList({ title, data, ids, plain }: { title: string; data: Data; 
   return (
     <section className={styles.section}>
       <h2 className="title-l">{title}</h2>
-      <ul className={styles.questions}>
+      <ul className={cx('tile', styles.questions)}>
         {ids.map((q) => <PromptRow key={q.id} prompt={q} item={data.byPrompt.get(q.id)} busy={opening === q.id} plain={plain} onOpen={() => open(q)} />)}
       </ul>
     </section>
@@ -232,7 +232,7 @@ function Results({ data, text }: { data: Data; text: string }) {
   return (
     <>
       <p className="visually-hidden" role="status">{packs.length + questions.length} found</p>
-      {packs.length > 0 && <ul className={styles.packs}>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>}
+      {packs.length > 0 && <ul className={styles.packs} data-board>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>}
       <QuestionList title="Questions" data={data} ids={questions} />
     </>
   )

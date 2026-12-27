@@ -58,7 +58,7 @@ export function Page({ title, back, actions, fab, children }: { title: string; b
         <header className={styles.toolbar}>
           <div className={styles.name}>
             {back && <IconButton label="Back" onPress={() => navigate(back, { viewTransition: true })}><Back /></IconButton>}
-            <h1 className="title-l">{title}</h1>
+            <h1 className="headline-s">{title}</h1>
           </div>
           <div className={styles.actions}>{actions}</div>
           <button type="button" className={styles.search} onClick={openPalette} aria-label="Search or jump to">
@@ -130,8 +130,10 @@ function RepairButton() {
 /**
  * Side-by-side panes on a computer. On a phone or tablet `show` picks the one pane in view: the list, or what was
  * opened from it. `side` is supporting detail; on small screens it follows the main pane.
+ *
+ * In Playful the main pane is a board: what you put on it brings tiles of its own. `solid` makes it one tile instead.
  */
-export function Panes({ list, main, side, show = 'main' }: { list?: ReactNode; main: ReactNode; side?: ReactNode; show?: 'list' | 'main' }) {
+export function Panes({ list, main, side, solid, show = 'main' }: { list?: ReactNode; main: ReactNode; side?: ReactNode; solid?: boolean; show?: 'list' | 'main' }) {
   const frame = useFrame()
   if (frame !== 'desktop') {
     if (list && show === 'list') return <>{list}</>
@@ -139,9 +141,9 @@ export function Panes({ list, main, side, show = 'main' }: { list?: ReactNode; m
   }
   return (
     <div className={styles.panes} data-panes>
-      {list && <section className={cx(styles.pane, styles.list)}>{list}</section>}
-      <section className={cx(styles.pane, styles.main)}>{main}</section>
-      {side && <aside className={cx(styles.pane, styles.side)}>{side}</aside>}
+      {list && <section className={cx(styles.pane, styles.list)} data-tiled>{list}</section>}
+      <section className={cx(styles.pane, styles.main, !solid && styles.board)} data-tiled={solid || undefined}>{main}</section>
+      {side && <aside className={cx(styles.pane, styles.side, styles.board)}>{side}</aside>}
     </div>
   )
 }

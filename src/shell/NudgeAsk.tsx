@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { enter } from '@/design/motion'
 import { useThisDevice } from '@/lib/nudges'
-import { Button, ButtonLink } from '@/ui'
+import { Button, ButtonLink, cx } from '@/ui'
 import styles from './NudgeAsk.module.css'
 import { useTurnOn } from './useTurnOn'
 
@@ -20,7 +20,7 @@ export function NudgeAsk({ title }: { title: string }) {
   return (
     <AnimatePresence initial={false}>
       {!asked && (device === 'off' || device === 'install') && (
-        <motion.section key="ask" {...enter} className={styles.ask} aria-label="Notifications">
+        <motion.section key="ask" {...enter} className={cx('tile', styles.ask)} aria-label="Notifications">
           <div><h2 className="title-m">{title}</h2>
             <p className="body-m">Yearn can tell you. It never shows what either of you wrote.</p></div>
           <div className={styles.row}>

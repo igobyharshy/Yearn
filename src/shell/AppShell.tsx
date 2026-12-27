@@ -136,12 +136,9 @@ function Sidebar() {
   useCommands(useMemo(() => [{ id: 'sidebar', label: 'Sidebar', about: 'Show or hide the labels', keys: 'mod+b', run: toggle }], [toggle]))
   return (
     <nav className={cx(styles.sidebar, closed && styles.closed)} aria-label="Main">
-      <div className={styles.sideTop}>
-        <IconButton label={closed ? 'Expand sidebar' : 'Collapse sidebar'} hint="Ctrl + B" onPress={toggle}>{closed ? <Expand /> : <Collapse />}</IconButton>
-      </div>
       <div className={styles.names}>
-        <Pair me={me} partner={partner} size={closed ? 26 : 36} />
-        {!closed && <div><p className="title-s">{partner ? `${me.display_name} & ${partner.display_name}` : me.display_name}</p>{!partner && <Link href="/pair" className="body-m">Invite your partner</Link>}</div>}
+        {!closed && <><Pair me={me} partner={partner} size={26} /><p className="title-s">{partner ? `${me.display_name} & ${partner.display_name}` : me.display_name}</p></>}
+        <IconButton label={closed ? 'Expand sidebar' : 'Collapse sidebar'} hint="Ctrl + B" onPress={toggle}>{closed ? <Expand /> : <Collapse />}</IconButton>
       </div>
       <ul className={styles.items}>
         {sections.map((s) => <SideItem key={s.path} s={s} closed={closed} />)}

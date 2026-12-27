@@ -1,6 +1,6 @@
 .tip {
-  background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); border-radius: var(--corner-sm);
-  padding: 4px 10px; font-size: 0.8125rem; line-height: 1.25rem; max-width: 280px; display: flex; gap: 8px; align-items: center;
+  background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); border-radius: 8px;
+  padding: 4px 10px; font-size: 0.75rem; line-height: 1rem; max-width: 280px; display: flex; gap: 8px; align-items: center;
   transition: opacity var(--spring-effects-ms) var(--spring-effects);
 }
 .tip[data-entering], .tip[data-exiting] { opacity: 0; }
