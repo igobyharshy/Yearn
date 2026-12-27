@@ -137,8 +137,8 @@ final class AppUpdate {
 
     /** Android lets an app install updates only after its person allows it once, in Android's own settings. */
     void askToBeAllowed(Context activity) {
-        remember("wanted");
         activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + app.getPackageName())));
+        remember("wanted");
     }
 
     synchronized void install() {

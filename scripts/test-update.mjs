@@ -1,9 +1,10 @@
 // Updates Yearn on a running emulator, from inside the app: node scripts/test-update.mjs <folder from test-update-build.sh>
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const APP = 'app.yearn.couples'
@@ -32,16 +33,15 @@ async function until(what, look, seconds = 60) {
   throw new Error(`Waited ${seconds} s for: ${what}. Last: ${JSON.stringify(last)}`)
 }
 
-// The place updates come from. `offer` decides what it hands out.
-let offer = {}
-createServer((request, response) => {
-  if (request.url === '/android.json') return response.end(JSON.stringify(offer.feed))
-  if (request.url === `/${offer.feed.apk}`) return response.end(offer.bytes)
-  response.writeHead(404).end()
-}).listen(8123)
+// The place updates come from: a folder with a server of its own, because the commands to the phone block this process.
+const shelf = mkdtempSync(join(tmpdir(), 'updates-'))
+const server = spawn('python3', ['-m', 'http.server', '8123', '-d', shelf], { stdio: 'ignore' })
+process.on('exit', () => server.kill())
+server.on('exit', () => { throw new Error('The update server stopped. Is something else using port 8123?') })
 const offers = (file, change = {}) => {
   const bytes = readFileSync(`${folder}/${file}`)
-  offer = { bytes, feed: { versionCode: 901, versionName: '0.9.1', apk: 'Yearn-0.9.1.apk', size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), ...change } }
+  writeFileSync(join(shelf, 'Yearn-0.9.1.apk'), bytes)
+  writeFileSync(join(shelf, 'android.json'), JSON.stringify({ versionCode: 901, versionName: '0.9.1', apk: 'Yearn-0.9.1.apk', size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), ...change }))
 }
 
 /** Asks the updater inside the app, the way its own screen does. */
@@ -59,7 +59,7 @@ async function app(method) {
   return result.result.value
 }
 const view = () => app('view')
-const open = () => shell(`am start -W -n ${APP}/.MainActivity`)
+const open = () => shell(`am start -n ${APP}/.MainActivity`)
 const inFront = () => shell('dumpsys activity activities').match(/(?:topResumedActivity|mResumedActivity|ResumedActivity)[=:].*/)?.[0] ?? ''
 
 /** Says yes to "Update this app?", when Android asks. */
