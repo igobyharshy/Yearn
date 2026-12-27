@@ -17,4 +17,4 @@ export const ACCENTS = [
   { id: 'midnight', label: 'Midnight', you: '#213050', them: 88 },
 ] as const
 export type Accent = (typeof ACCENTS)[number]['id']
-export const DEFAULT_ACCENT: Accent = 'orange'
+export const DEFAULT_ACCENT: Accent = 'rose'

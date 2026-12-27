@@ -6,6 +6,6 @@
   var root = document.documentElement.dataset
   root.theme = dark ? 'dark' : 'light'
   root.style = get('style', 'playful') === 'standard' ? 'standard' : 'playful'
-  root.accent = get('accent', 'orange')
+  root.accent = get('accent', 'rose')
   if (matchMedia('(prefers-contrast: more)').matches) root.contrast = 'more'
 })()
