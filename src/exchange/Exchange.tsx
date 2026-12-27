@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type FormEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Photograph from '~icons/material-symbols/add-photo-alternate-outline-rounded'
 import Copy from '~icons/material-symbols/content-copy-outline-rounded'
 import Delete from '~icons/material-symbols/delete-outline-rounded'
@@ -38,7 +38,7 @@ export function optionsFor(item: Pick<InboxItem, 'kind' | 'options'>, me: string
 }
 
 /** One prompt from question to answers to talking about it. `hero` is today's question, which gets the room it deserves on a computer. */
-export function Exchange({ item, hero }: { item: InboxItem; hero?: boolean }) {
+export function Exchange({ item, hero, top }: { item: InboxItem; hero?: boolean; /** Said above the question, on its tile. */ top?: ReactNode }) {
   const big = useFrame() === 'desktop' && hero
   const reduced = useReducedMotion()
   const { me, partner } = useSpace()
@@ -95,11 +95,14 @@ export function Exchange({ item, hero }: { item: InboxItem; hero?: boolean }) {
 
   return (
     <article className={styles.exchange}>
-      <header className={cx(styles.head, big && styles.hero)}>
-        <Meeting me={me} partner={partner} mine={answered} theirs={item.partner_answered} size={big ? 152 : 72} />
+      <header className={cx('tile', styles.head, hero && styles.hero)} data-tone="deep">
+        {top && <div className={styles.top}>{top}</div>}
         {item.intro && <p className={cx('body-l', styles.intro)}>{item.intro}</p>}
         <h2 className={cx(item.body.length > 90 ? 'headline-m' : 'display-s', styles.prompt)}>{item.body}</h2>
-        <p className="body-l quiet" role="status">{turnLine(item, answered, theirName, !!partner)}</p>
+        <div className={styles.foot}>
+          <p className="body-l quiet" role="status">{turnLine(item, answered, theirName, !!partner)}</p>
+          <Meeting me={me} partner={partner} mine={answered} theirs={item.partner_answered} size={big ? 120 : hero ? 84 : 64} />
+        </div>
       </header>
 
       <AnimatePresence mode="popLayout" initial={false}>
@@ -141,7 +144,7 @@ export function Exchange({ item, hero }: { item: InboxItem; hero?: boolean }) {
 
       {both && !editing && (
         <section className={styles.after} aria-label="Talk about it">
-          {item.follow_up && <p className={styles.followUp}><span className="title-s">Go further</span>{item.follow_up}</p>}
+          {item.follow_up && <p className={cx('tile', styles.followUp)}><span className="title-s">Go further</span>{item.follow_up}</p>}
           <ul className={styles.messages} ref={list}>
             <AnimatePresence initial={false}>
               {messages.map((m) => {
@@ -261,7 +264,7 @@ function Composer({ item, saved, savedFor, partnerName, roomy, onSend, onCancel 
   }
 
   return (
-    <form className={styles.composer} onSubmit={submit}
+    <form className={cx('tile', styles.composer)} onSubmit={submit}
       onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit() } }}>
       {swapped && (body || media) && (
         <div className={styles.swapped} role="status">

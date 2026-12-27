@@ -1,8 +1,11 @@
-// Set the theme before the first paint, so dark mode never flashes white.
+// Set the look before the first paint, so dark mode never flashes white and your own colour is there from the start.
 (function () {
-  var c = 'system'
-  try { c = localStorage.getItem('yearn.theme') || 'system' } catch (e) {}
-  var dark = c === 'dark' || (c === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  if (matchMedia('(prefers-contrast: more)').matches) document.documentElement.dataset.contrast = 'more'
+  var get = function (key, or) { try { return localStorage.getItem('yearn.' + key) || or } catch (e) { return or } }
+  var theme = get('theme', 'system')
+  var dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  var root = document.documentElement.dataset
+  root.theme = dark ? 'dark' : 'light'
+  root.style = get('style', 'playful') === 'standard' ? 'standard' : 'playful'
+  root.accent = get('accent', 'rose')
+  if (matchMedia('(prefers-contrast: more)').matches) root.contrast = 'more'
 })()

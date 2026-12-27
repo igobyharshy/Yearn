@@ -18,7 +18,7 @@ export function Dialog({ open, onClose, wide, ...now }: {
   const { title, icon, children, actions } = open ? now : last.current
   return (
     <ModalOverlay isOpen={open} onOpenChange={(v) => !v && onClose()} isDismissable className={cx(styles.scrim, sheet && styles.bottom)}>
-      <Modal className={cx(styles.panel, sheet ? styles.sheet : styles.dialog, wide && styles.wide)}>
+      <Modal className={cx(styles.panel, sheet ? styles.sheet : styles.dialog, wide && styles.wide)} data-tiled>
         <AriaDialog className={styles.body}>
           {sheet && <div className={styles.handle} aria-hidden />}
           {icon && <div className={styles.icon}>{icon}</div>}

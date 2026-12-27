@@ -80,8 +80,8 @@ function RepairHome() {
 
 function List({ title, items, them, current }: { title: string; items: Repair[]; them: string; current?: string }) {
   return (
-    <section className={styles.group}>
-      <h2 className="title-s">{title}</h2>
+    <section className={cx('sheet', styles.group)}>
+      <h2 className="title-m">{title}</h2>
       <ul>
         {items.map((r) => (
           <li key={r.id}>
@@ -117,13 +117,15 @@ function Intro() {
   const { partner } = useSpace()
   return (
     <div className={styles.intro}>
+      <section className={cx('tile', styles.lead)} data-tone="deep">
       <h2 className="display-s">Something between you?</h2>
       <p className="body-l quiet measure">Repair is a slower way to have the conversation. It gives you each room to finish a thought, and it keeps you to one small step at the end.</p>
       <ButtonLink href="/repair/new" size="l" className={styles.go}>Sort something out</ButtonLink>
+      </section>
       <ol className={styles.way}>
-        {WAY.map(([title, text], i) => <li key={title}><span className="title-l nums" aria-hidden>{i + 1}</span><div><h3 className="title-m">{title}</h3><p className="body-m quiet">{text}</p></div></li>)}
+        {WAY.map(([title, text], i) => <li key={title} className="tile"><span className={styles.nth} aria-hidden>{i + 1}</span><div><h3 className="title-m">{title}</h3><p className="body-m quiet">{text}</p></div></li>)}
       </ol>
-      <p className="body-m quiet measure">You can pause at any point, and so can {partner?.display_name ?? 'your partner'}. This is a structured conversation. It is not therapy, and it cannot take the place of someone trained to help.</p>
+      <p className={cx('body-m quiet', styles.fine)}>You can pause at any point, and so can {partner?.display_name ?? 'your partner'}. This is a structured conversation. It is not therapy, and it cannot take the place of someone trained to help.</p>
     </div>
   )
 }
@@ -138,7 +140,7 @@ function Start() {
   if (!safe) return <SafetyCheck onSafe={() => setSafe(true)} />
   const them = partner?.display_name ?? 'Your partner'
   return (
-    <form className={styles.step} onSubmit={(e) => { e.preventDefault(); if (title.trim()) void navigate(`/repair/${openRepair(title)}`, { replace: true, viewTransition: true }) }}>
+    <form className={cx('tile', styles.step)} onSubmit={(e) => { e.preventDefault(); if (title.trim()) void navigate(`/repair/${openRepair(title)}`, { replace: true, viewTransition: true }) }}>
       <h2 className="headline-l">What is it about?</h2>
       <p className="body-l quiet measure">A few words that you would both recognise. {them} sees this line as soon as you continue, so name the subject and leave the rest for your side.</p>
       <Field label="It is about" value={title} onChange={setTitle} maxLength={120} autoFocus placeholder="The weekend with my parents" />

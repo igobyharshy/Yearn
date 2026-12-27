@@ -157,7 +157,7 @@ test('settings keep, share and forget', async ({ browser }) => {
   await a.goto('/settings')
   await b.goto('/today')
   await a.getByLabel('First name').fill('Anna')
-  await a.getByRole('button', { name: 'Save' }).click()
+  await a.getByLabel('First name').press('Enter')
   await expect(b.getByRole('img', { name: 'Anna' }).first(), 'your partner sees the new name').toBeAttached()
   await a.getByRole('link', { name: /^Topics/ }).click()
   await a.getByRole('switch', { name: /Money/ }).first().click({ force: true })

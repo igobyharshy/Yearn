@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { fromIsoDate } from '@/lib/dates'
 import { CLOSENESS, compared, ENERGY, trend, type Week } from '@/lib/us'
-import { Choice, Fold } from '@/ui'
+import { Choice, cx, Fold } from '@/ui'
 import styles from './us.module.css'
 
 const W = 600
@@ -21,7 +21,7 @@ export function Trend({ weeks, explain }: { weeks: Week[]; explain?: boolean }) 
   if (points.length < 3) {
     if (!explain) return null
     const left = 3 - points.length
-    return <p className="body-m quiet">After {left} more {left === 1 ? 'week' : 'weeks'} that you both check in, you see how the two of you are doing over time.</p>
+    return <p className="tile body-m quiet">After {left} more {left === 1 ? 'week' : 'weeks'} that you both check in, you see how the two of you are doing over time.</p>
   }
   const x = (i: number) => PAD.left + (i / (points.length - 1)) * (W - PAD.left - PAD.right)
   const y = (v: number) => PAD.top + ((5 - v) / 4) * (H - PAD.top - PAD.bottom)
@@ -40,7 +40,7 @@ export function Trend({ weeks, explain }: { weeks: Week[]; explain?: boolean }) 
   }
   const words = WORDS[what]
   return (
-    <section className={styles.trend} aria-labelledby={id}>
+    <section className={cx('tile', styles.trend)} aria-labelledby={id}>
       <div className={styles.trendHead}>
         <h2 id={id} className="title-l">The two of you, over time</h2>
         <Choice<What> label="Show" hideLabel value={what} className={styles.what} onChange={(v) => { setWhat(v); setAt(null) }} options={[{ id: 'closeness', label: 'Closeness' }, { id: 'energy', label: 'Energy' }]} />

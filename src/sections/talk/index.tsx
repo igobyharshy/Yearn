@@ -7,6 +7,7 @@ import Forward from '~icons/material-symbols/arrow-forward-rounded'
 import Open from '~icons/material-symbols/forum-outline-rounded'
 import Game from '~icons/material-symbols/playing-cards-outline-rounded'
 import { Exchange } from '@/exchange/Exchange'
+import { Duet } from '@/exchange/Meeting'
 import { ago, today } from '@/lib/dates'
 import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
@@ -104,7 +105,7 @@ function Talk() {
                     <Chips label="Show" options={filters} value={filter} onChange={(f) => { setFilter(f); setShown(PAGE) }} className={styles.filters} />
                   </div>
                   {rows.length === 0 ? <p className={cx('body-l quiet', styles.none)}>{none(filter, words, them)}</p> : (
-                    <ul className={styles.list} ref={list}>
+                    <ul className={cx('sheet', styles.list)} ref={list}>
                       {rows.slice(0, shown).map((c) => <Row key={c.id} c={c} them={them} current={c.items.some((i) => i.thread_id === threadId)} snippet={words ? c.items.map((i) => found.data?.get(i.thread_id)).find(Boolean) : undefined} />)}
                     </ul>
                   )}
@@ -126,7 +127,7 @@ function Talk() {
 function NextUp({ waiting: [next, ...more] }: { waiting: Conversation[] }) {
   if (!next) return null
   return (
-    <Link href={next.href} className={styles.next}>
+    <Link href={next.href} className={cx('tile', styles.next)} data-tone="them">
       <span><span className="body-m">{more.length ? `Next of ${more.length + 1} waiting for you` : 'Waiting for you'}</span><span className="title-m">{next.title}</span></span>
       <Forward />
     </Link>
@@ -169,6 +170,8 @@ function Row({ c, them, current, snippet }: { c: Conversation; them: string; cur
   const words = line(c, them)
   const markRead = useMarkRead()
   const navigate = useNavigate()
+  const { me, partner } = useSpace()
+  const seen = c.status === 'new' || c.status === 'caught_up'
   return (
     <li>
       <ContextMenu label={c.title} actions={[
@@ -176,11 +179,11 @@ function Row({ c, them, current, snippet }: { c: Conversation; them: string; cur
         c.status === 'new' && { id: 'read', label: 'Mark as read', icon: <DoneAll />, run: () => c.items.filter((i) => i.unread > 0 || i.status === 'new').forEach((i) => markRead.mutate(i.thread_id)) },
       ]}>
       <Link href={c.href} className={cx(styles.row, c.status === 'your_turn' && styles.turn, c.status === 'new' && styles.fresh)} aria-current={current ? 'true' : undefined}>
-        <span className={styles.dot} aria-hidden />
+        <Duet me={me} partner={partner} mine={seen || c.status === 'waiting'} theirs={seen || c.status === 'your_turn'} />
         <span className={styles.words}>
-          <span className={cx('body-l', styles.title)}>{c.title}</span>
+          <span className={cx('title-m', styles.title)}>{c.title}</span>
           {snippet && <span className={cx('body-m quiet', styles.snippet)}>{snippet}</span>}
-          <span className="label-m">{words}{words && ' · '}{ago(c.at)}</span>
+          <span className="body-m">{words}{words && ' · '}{ago(c.at)}</span>
         </span>
         {c.game && <Game className={styles.game} aria-label="Game" />}
       </Link>

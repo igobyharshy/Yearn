@@ -1,32 +1,35 @@
 .shell { height: 100%; }
 .content { min-width: 0; min-height: 0; }
 
-.phone { display: grid; grid-template-rows: 1fr auto; }
+.phone { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
 .phone .content, .tablet .content { overflow: auto; overscroll-behavior: contain; }
 .tablet { display: grid; grid-template-columns: 96px 1fr; }
-.desktop { display: grid; grid-template-columns: auto 1fr; background: var(--md-sys-color-surface-container); }
-:global([data-theme='dark']) .desktop { background: var(--md-sys-color-surface-container-lowest); }
+.desktop { display: grid; grid-template-columns: auto 1fr; background: var(--wall); }
 .desktop .content { display: flex; flex-direction: column; overflow: hidden; }
 .desktop .content > :last-child { flex: 1; min-height: 0; }
 
-.bar { display: flex; padding: 6px 8px calc(6px + var(--safe-bottom)); background: var(--md-sys-color-surface-container); view-transition-name: bar; }
+.bar { display: flex; padding: 12px 8px calc(12px + var(--safe-bottom)); background: var(--bar); view-transition-name: bar; }
+:global([data-style='playful']) .bar { padding-block: 10px calc(10px + var(--safe-bottom)); border-radius: 28px 28px 0 0; }
 .barItem {
-  flex: 1; display: grid; justify-items: center; gap: 4px; padding: 4px 0; text-decoration: none; outline-offset: -4px; border-radius: 16px;
-  font-size: min(0.75rem, 4vw); line-height: 1.34; font-weight: 540; color: var(--md-sys-color-on-surface-variant);
+  flex: 1; min-width: 0; display: grid; justify-items: center; gap: 4px; padding: 4px 0; text-decoration: none; outline-offset: -4px; border-radius: 16px;
+  font-size: min(0.75rem, 4vw); line-height: 1.34; font-weight: 500; color: var(--md-sys-color-on-surface-variant);
 }
-.barItem[aria-current] { color: var(--md-sys-color-secondary); font-weight: 640; }
-.pill { position: relative; display: grid; place-items: center; width: 60px; height: 32px; isolation: isolate; border-radius: 16px; transition: scale var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
+.barItem[aria-current] { color: var(--md-sys-color-on-surface); font-weight: 700; }
+.pill { position: relative; display: grid; place-items: center; width: min(64px, 17vw); height: 32px; isolation: isolate; border-radius: 16px; transition: scale var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
 .barItem[data-pressed] .pill { scale: 0.92; }
 .barItem[data-hovered] .pill { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
-.barItem[aria-current] .pill { color: var(--md-sys-color-on-secondary-container); }
-.pillOn { position: absolute; inset: 0; z-index: -1; background: var(--md-sys-color-secondary-container); border-radius: 999px; }
+.barItem[aria-current] .pill, .sideItem[aria-current] { color: var(--on-bar-ink); }
+.pillOn { position: absolute; inset: 0; z-index: -1; background: var(--on-bar); border-radius: var(--r-control); }
 
 .badge {
   position: absolute; left: 50%; top: 0; margin-left: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center;
-  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-size: 0.6875rem; font-weight: 640; line-height: 1; font-variant-numeric: tabular-nums;
+  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-size: 0.6875rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
 }
 
-.rail { display: flex; flex-direction: column; gap: 12px; padding: calc(20px + var(--safe-top)) 0 20px; background: var(--md-sys-color-surface); view-transition-name: bar; }
+/* On the filled mark of Playful a badge in the same colour would vanish, so it takes your partner's. */
+:global([data-style='playful']) [aria-current] .badge { background: var(--them-container); color: var(--on-them-container); }
+
+.rail { display: flex; flex-direction: column; gap: 12px; padding: calc(20px + var(--safe-top)) 0 20px; background: var(--page); view-transition-name: bar; }
 .rail .barItem { flex: none; }
 /* A phone on its side: every section still fits, by its picture alone. */
 @media (max-height: 560px) {
@@ -37,27 +40,33 @@
 }
 .railMark { text-decoration: none; display: grid; place-items: center; height: 48px; margin-bottom: 16px; }
 
-.sidebar { width: 232px; padding: 12px; display: flex; flex-direction: column; view-transition-name: bar; transition: width var(--spring-spatial-ms) var(--spring-spatial); }
-.closed { width: 80px; }
-.sideTop { height: 40px; padding-inline-start: 8px; }
-.names { display: flex; align-items: center; gap: 12px; padding: 20px 12px 24px; min-height: 80px; overflow: hidden; }
-.names > :last-child { overflow-wrap: anywhere; }
-.closed .names { justify-content: center; padding-inline: 0; }
-.items { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.sidebar { width: 216px; padding: 8px 12px 12px; display: flex; flex-direction: column; view-transition-name: bar; transition: width var(--spring-spatial-ms) var(--spring-spatial); }
+.closed { width: 56px; padding-inline: 8px; }
+.names { display: flex; align-items: center; gap: 10px; height: 32px; margin-bottom: 16px; padding-inline-start: 4px; }
+.names > p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.closed .names { padding: 0; justify-content: center; }
+.items { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
 .items > * { flex: none; }
 .last { margin-top: auto; }
 .sideItem {
-  position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 16px; border-radius: 24px; text-decoration: none;
-  font-size: 0.9375rem; font-weight: 520; color: var(--md-sys-color-on-surface-variant); transition: background-color var(--spring-effects-ms) var(--spring-effects);
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 10px; border-radius: var(--r-control); text-decoration: none;
+  font-size: 0.8125rem; font-weight: 500; color: var(--md-sys-color-on-surface-variant); transition: background-color var(--spring-effects-ms) var(--spring-effects);
 }
-.sideItem[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent); }
-.sideItem[aria-current] { color: var(--md-sys-color-on-secondary-container); font-weight: 620; background: none; }
+.sideItem > svg { width: 20px !important; height: 20px !important; }
+.sideItem[data-hovered]:not([aria-current]) { background: color-mix(in srgb, var(--md-sys-color-on-surface) 7%, transparent); }
 .sideItem .badge { position: static; margin-left: auto; }
-.closed .sideItem .badge { position: absolute; margin: 0; left: 32px; top: 4px; }
+.closed .sideItem .badge { position: absolute; margin: 0; left: 22px; top: 0; }
+.closed .sideItem { width: 40px; }
+:global([data-style='playful']) {
+  .items { gap: 4px; }
+  .sideItem { height: 44px; padding: 0 14px; font-family: var(--font-display); font-weight: 650; font-size: 0.9375rem; color: var(--md-sys-color-on-surface); }
+  .sideItem[aria-current] { color: var(--on-bar-ink); }
+  .closed .sideItem { padding: 0 10px; height: 40px; }
+}
 
 .sync { overflow: hidden; flex: none !important; }
 .sync p { display: flex; align-items: center; gap: 10px; padding: 10px var(--page-gutter); font-size: 0.875rem; line-height: 1.25rem; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
-.desktop .sync p { margin: 12px 12px 0 0; border-radius: 16px; }
+.desktop .sync p { margin: 8px 8px 0 0; border-radius: var(--r-inner); }
 .sync svg { width: 20px !important; height: 20px !important; }
 .sync.refused p { padding-block: 2px; background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
 .sync.refused button { color: inherit; }

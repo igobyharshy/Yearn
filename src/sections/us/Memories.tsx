@@ -34,7 +34,7 @@ export function Timeline({ onAdd, onEdit }: { onAdd: () => void; onEdit: (m: Mem
       {months.map(({ month, memories }) => (
         <section key={month} className={styles.month}>
           <h2 className="headline-s">{fromIsoDate(`${month}-01`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
-          <ul className={styles.photos}>
+          <ul className={styles.photos} data-board>
             {memories.map((m) => <li key={m.id} data-photo={!!m.media_path || undefined}><Tile memory={m} onEdit={() => onEdit(m)} /></li>)}
           </ul>
         </section>
@@ -59,11 +59,11 @@ function Tile({ memory: m, onEdit }: { memory: Memory; onEdit: () => void }) {
       { id: 'edit', label: 'Edit', icon: <Edit />, run: onEdit },
       !!m.thread_id && { id: 'talk', label: 'Open the conversation', icon: <Talk />, run: () => void navigate(`/talk/${m.thread_id}`) },
     ]}>
-    <Link href={`/us/memory/${m.id}`} className={cx(styles.tile, !m.media_path && styles.words)}>
+    <Link href={`/us/memory/${m.id}`} className={cx('tile', styles.tile, !m.media_path && styles.words)}>
       {m.media_path && <Photo path={m.media_path} alt="" plain className={styles.tilePhoto} style={hero} />}
-      <span className={m.media_path ? 'title-m' : 'title-l'}>{m.title}</span>
+      <span className="title-l">{m.title}</span>
       {!m.media_path && m.body && <span className={cx('body-m', styles.excerpt)}>{m.body}</span>}
-      <span className="label-m quiet">{fromIsoDate(m.happened_on).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric' })}{m.unsent && ' · Not sent yet'}</span>
+      <span className="body-m quiet">{fromIsoDate(m.happened_on).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric' })}{m.unsent && ' · Not sent yet'}</span>
     </Link>
     </ContextMenu>
   )
@@ -80,7 +80,7 @@ export function MemoryView({ id, onEdit }: { id: string; onEdit: (m: MemoryDraft
   if (!m) return <Empty title="This memory is not here any more" shape="heart" action={<ButtonLink href="/us" look="tonal">All memories</ButtonLink>} />
   const mine = m.created_by === me.id
   return (
-    <article className={styles.memory}>
+    <article className={cx('tile', styles.memory)}>
       {m.media_path && <Photo path={m.media_path} alt={m.title} className={styles.big} style={HERO} />}
       <header>
         <h2 className="headline-l">{m.title}</h2>

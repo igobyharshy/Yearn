@@ -17,7 +17,7 @@ import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import { type Command, useCommands } from '@/shell/commands'
 import { Page, Panes } from '@/shell/Page'
-import { Button, ButtonLink, Choice, ContextMenu, cx, Empty, IconButton, Pair, Person, Problem, Skeleton, snack, Tick } from '@/ui'
+import { Button, ButtonLink, Choice, ContextMenu, cx, Empty, IconButton, Pair, Person, Problem, Shape, Skeleton, snack, Tick } from '@/ui'
 import { CalendarView } from './Calendar'
 import { DRAG_TASK } from './drag'
 import { Calendars } from './Calendars'
@@ -71,7 +71,7 @@ function Plans({ tab }: { tab: Tab }) {
   if (desktop) {
     return (
       <Page title="Plans" actions={<Button size="s" icon={<AddDate />} onPress={() => setEvent({})}>New date</Button>}>
-        <Panes list={<div className={styles.todoPane}>{todo}</div>} main={<CalendarView onOpen={add} onTask={setTask} />}
+        <Panes list={<div className={styles.todoPane}>{todo}</div>} solid main={<CalendarView onOpen={add} onTask={setTask} />}
           side={<div className={styles.side}><Ahead onOpen={add} /><Free onOpen={add} /></div>} />
         {dialogs}
       </Page>
@@ -102,8 +102,8 @@ function Todo({ onEdit }: { onEdit: (t: TaskDraft) => void }) {
   if (isPending) return <Skeleton height={280} />
   if (error) return <Problem error={error} retry={() => void refetch()} />
   const section = (title: string, tasks: Task[]) => tasks.length > 0 && (
-    <motion.section key={title} layout="position" exit={leave} transition={springs.spatialFast} className={styles.group} aria-label={title}>
-      <h2 className="title-s">{title}</h2>
+    <motion.section key={title} layout="position" exit={leave} transition={springs.spatialFast} className={cx('sheet', styles.group)} aria-label={title}>
+      <h2 className="title-m">{title}</h2>
       <ul><AnimatePresence initial={false}>{tasks.map((t) => <TaskRow key={t.id} task={t} onHold={() => hold(t.id)} onEdit={() => onEdit(t)} />)}</AnimatePresence></ul>
     </motion.section>
   )
@@ -173,29 +173,30 @@ function Ahead({ full, onOpen }: { full?: boolean; onOpen: (e: EventDraft) => vo
   return (
     <section className={styles.ahead} aria-label="Dates coming up">
       {next ? (
-        <button type="button" className={styles.countdown} onClick={() => open(next)} disabled={!next.event}>
-          <span className="title-m">{titleOf(next)}</span>
+        <button type="button" className={cx('tile', styles.countdown)} data-tone="deep" onClick={() => open(next)} disabled={!next.event}>
+          <Shape shape="sunny" className={styles.sun} />
+          <span className="title-l">{titleOf(next)}</span>
           {daysUntil(next.date) > 1
-            ? <span className={styles.big}><span className="nums">{daysUntil(next.date)}</span> days</span>
-            : <span className={styles.big}>{inDays(next.date)}</span>}
-          <span className="body-m">{whenLine(next)}{next.place && `, ${next.place}`}</span>
+            ? <span className={styles.big}><span className="number">{daysUntil(next.date)}</span> <span className="title-l">days</span></span>
+            : <span className="headline-l">{inDays(next.date)}</span>}
+          <span className="body-m quiet">{whenLine(next)}{next.place && `, ${next.place}`}</span>
         </button>
       ) : (
-        <Empty title="No dates yet" shape="heart" action={<Button look="tonal" onPress={() => onOpen({})}>Add a date</Button>}>A dinner, a visit, an anniversary. The next one counts down here.</Empty>
+        <div className="tile"><Empty title="No dates yet" shape="heart" action={<Button look="tonal" onPress={() => onOpen({})}>Add a date</Button>}>A dinner, a visit, an anniversary. The next one counts down here.</Empty></div>
       )}
       {away && (
         <dl className={styles.clocks}>
-          <div><dt><Person profile={me} who="you" size={24} />You</dt><dd className="title-l nums">{clockIn(me.timezone)}</dd></div>
-          <div><dt><Person profile={partner} who="them" size={24} />{partner.display_name}</dt><dd className="title-l nums">{clockIn(partner.timezone)}</dd></div>
+          <div className="tile"><dt><Person profile={me} who="you" size={24} />You</dt><dd className="title-l nums">{clockIn(me.timezone)}</dd></div>
+          <div className="tile"><dt><Person profile={partner} who="them" size={24} />{partner.display_name}</dt><dd className="title-l nums">{clockIn(partner.timezone)}</dd></div>
         </dl>
       )}
       {rest.length > 0 && (
-        <ul className={styles.agenda}>
+        <ul className={cx('tile', styles.agenda)}>
           {rest.slice(0, full ? 60 : 6).map((d) => (
             <li key={d.key}>
               <button type="button" className={styles.agendaRow} onClick={() => open(d)} disabled={!d.event}>
                 <span className={styles.dayTile}><span className="title-l nums">{fromIsoDate(d.date).getDate()}</span><span className="label-m">{fromIsoDate(d.date).toLocaleDateString(undefined, { month: 'short' })}</span></span>
-                <span><span className="body-l">{titleOf(d)}{d.years && d.kind !== 'anniversary' ? `, ${d.years} years` : ''}</span><span className="body-m quiet">{[d.start ? `${fromIsoDate(d.date).toLocaleDateString(undefined, { weekday: 'long' })}, ${time(d.start)}` : fromIsoDate(d.date).toLocaleDateString(undefined, { weekday: 'long' }), d.place, inDays(d.date)].filter(Boolean).join(' · ')}</span></span>
+                <span><span className="title-m">{titleOf(d)}{d.years && d.kind !== 'anniversary' ? `, ${d.years} years` : ''}</span><span className="body-m quiet">{[d.start ? `${fromIsoDate(d.date).toLocaleDateString(undefined, { weekday: 'long' })}, ${time(d.start)}` : fromIsoDate(d.date).toLocaleDateString(undefined, { weekday: 'long' }), d.place, inDays(d.date)].filter(Boolean).join(' · ')}</span></span>
               </button>
             </li>
           ))}
@@ -218,7 +219,7 @@ function Free({ full, onOpen }: { full?: boolean; onOpen: (e: EventDraft) => voi
   // Without both calendars Yearn knows of your dates here and nothing else, so it does not promise that you are free.
   const heading = connected?.mine && connected.theirs ? 'When you are both free' : 'Times with nothing planned'
   return (
-    <section className={styles.free} aria-label={heading}>
+    <section className={cx('tile', styles.free)} aria-label={heading}>
       <header><h2 className="title-l">{heading}</h2><p className="body-m quiet">{basis}</p></header>
       {free.length === 0 ? <p className="body-l">Nothing in the next two weeks. One of you may have to move something.</p> : (
         <ul className={styles.slots}>

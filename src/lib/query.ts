@@ -31,12 +31,15 @@ export const keepBetweenVisits = (query: Query) => defaultShouldDehydrateQuery(q
 const CACHE_KEY = 'yearn.cache'
 export const persister = createSyncStoragePersister({ storage: localStorage, key: CACHE_KEY, throttleTime: 1000 })
 
+/** How this device looks is not about the person, so it stays when they sign out. */
+const KEPT = ['yearn.theme', 'yearn.style', 'yearn.accent', 'yearn.auth']
+
 /** Forget everything on this device about the person who was signed in. */
 export function forgetEverything() {
   queryClient.clear()
   void forgetAllFiles()
   for (const key of Object.keys(localStorage)) {
-    if (key.startsWith('yearn.') && key !== 'yearn.theme' && key !== 'yearn.auth') localStorage.removeItem(key)
+    if (key.startsWith('yearn.') && !KEPT.includes(key)) localStorage.removeItem(key)
   }
 }
 

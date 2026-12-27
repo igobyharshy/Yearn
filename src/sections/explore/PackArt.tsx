@@ -46,8 +46,14 @@ export function PackArt({ pack, size }: { pack: Pick<Pack, 'id' | 'kind'>; size?
   const [m, y] = PLACES[pack.id] ?? PLACE[pack.kind]
   const rows = (PATTERNS[pack.id] ?? 'my/ym').split('/')
   const step = 92 / Math.max(rows.length, rows[0]!.length)
+  // The picture is framed around the two shapes, so they are whole and as large as the place for them allows.
+  const flipped = pack.kind === 'journey' && flip < 0
+  const [mineAt, theirsAt]: [Place, Place] = flipped ? [[100 - m[0], m[1], m[2]], [100 - y[0], y[1], y[2]]] : [m, y]
+  const edge = (i: 0 | 1, side: -1 | 1) => [mineAt, theirsAt].map((p) => p[i] + side * 49 * p[2])
+  const left = Math.min(...edge(0, -1)), top = Math.min(...edge(1, -1))
+  const wide = Math.max(...edge(0, 1)) - left, high = Math.max(...edge(1, 1)) - top
   return (
-    <svg viewBox="0 0 100 100" width={size} height={size} className={styles.art} aria-hidden>
+    <svg viewBox={pack.kind === 'quiz' ? '0 0 100 100' : `${left} ${top} ${wide} ${high}`} width={size} height={size} className={styles.art} aria-hidden>
       {pack.kind === 'quiz' && rows.flatMap((row, r) => [...row].map((who, c) => who !== '.' && (
         <path key={`${r}${c}`} d={who === 'm' ? mine : theirs} className={who === 'm' ? styles.artYou : styles.artThem}
           transform={at([50 + (c - (row.length - 1) / 2) * step, 50 + (r - (rows.length - 1) / 2) * step, (step / 100) * 0.84], who === 'm' ? -turn : turn)} />
@@ -55,8 +61,8 @@ export function PackArt({ pack, size }: { pack: Pick<Pack, 'id' | 'kind'>; size?
       {pack.kind === 'journey' && <path d={`M${flip > 0 ? 14 : 86} 84 C 50 92, 50 12, ${flip > 0 ? 86 : 14} 18`} className={styles.artPath} />}
       {pack.id === 'pack-long-distance' && <path d="M34 62 L66 38" className={styles.artPath} />}
       {pack.kind !== 'quiz' && <>
-        <path d={mine} className={styles.artYou} transform={at(pack.kind === 'journey' && flip < 0 ? [100 - m[0], m[1], m[2]] : m, -turn)} />
-        <path d={theirs} className={pack.kind === 'conversation' ? styles.artOver : styles.artThem} transform={at(pack.kind === 'journey' && flip < 0 ? [100 - y[0], y[1], y[2]] : y, turn)} />
+        <path d={mine} className={styles.artYou} transform={at(mineAt, -turn)} />
+        <path d={theirs} className={pack.kind === 'conversation' ? styles.artOver : styles.artThem} transform={at(theirsAt, turn)} />
       </>}
     </svg>
   )

@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { type FormEvent, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Radio, RadioGroup } from 'react-aria-components'
 import Unpair from '~icons/material-symbols/heart-broken-outline-rounded'
 import { SHAPE_LABELS, SHAPES, type ShapeName } from '@/design/shapes'
@@ -13,18 +13,33 @@ import { Group } from './index'
 import styles from './settings.module.css'
 
 const say = { onError: (e: Error) => snack(e.message) }
+const saved = { ...say, onSuccess: () => snack('Saved.') }
+
+/** A day that saves itself. While someone types a year it is a different day with every key, so it waits until they stop. */
+function useSavedDay(kept: string | null, save: (day: string | null) => void) {
+  const [day, setDay] = useState(kept ?? '')
+  const pending = useRef<(() => void) | null>(null)
+  useEffect(() => () => pending.current?.(), []) // leaving the page at once keeps it too
+  useEffect(() => {
+    const now = day || null
+    pending.current = null
+    if (now === kept || (now && (now > calendarDay() || now < '1900'))) return
+    const run = () => { pending.current = null; save(now) }
+    pending.current = run
+    const timer = setTimeout(run, 900)
+    return () => clearTimeout(timer)
+    // Only a new day starts the clock again.
+  }, [day]) // oxlint-disable-line react/exhaustive-deps
+  return [day, setDay] as const
+}
 
 export function YouSettings() {
   const { me } = useSpace()
   const session = useSession()
   const save = useSaveProfile()
   const [name, setName] = useState(me.display_name)
-  const [birthday, setBirthday] = useState(me.birthday ?? '')
-  const changed = name.trim() !== me.display_name || (birthday || null) !== me.birthday
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    if (name.trim() && changed) save.mutate({ display_name: name.trim(), birthday: birthday || null }, { ...say, onSuccess: () => snack('Saved.') })
-  }
+  const [birthday, setBirthday] = useSavedDay(me.birthday, (day) => save.mutate({ birthday: day }, saved))
+  const keepName = () => { if (name.trim() && name.trim() !== me.display_name) save.mutate({ display_name: name.trim() }, saved) }
   const shape = (save.isPending && save.variables.shape) || me.shape
   return (
     <>
@@ -37,11 +52,10 @@ export function YouSettings() {
         </div>
       </Group>
       <Group title="About you">
-        <form className={styles.form} onSubmit={submit}>
-          <Field label="First name" value={name} onChange={setName} maxLength={40} autoComplete="given-name" error={name.trim() ? null : 'Your partner needs something to call you.'} />
+        <div className={styles.form}>
+          <Field label="First name" value={name} onChange={setName} onBlur={keepName} onKeyDown={(e) => { if (e.key === 'Enter') keepName() }} maxLength={40} autoComplete="given-name" error={name.trim() ? null : 'Your partner needs something to call you.'} />
           <DateField label="Birthday" value={birthday} onChange={setBirthday} max={calendarDay()} optional help="It shows in your shared calendar every year." />
-          <Button type="submit" look="tonal" className={styles.start} isDisabled={!changed || !name.trim()} busy={save.isPending && !!save.variables.display_name}>Save</Button>
-        </form>
+        </div>
       </Group>
       <Group title="Signing in" note={session && session !== 'loading' ? session.user.email : undefined}><Password /></Group>
     </>
@@ -74,7 +88,7 @@ type Depth = 'light' | 'mixed' | 'deep'
 export function CoupleSettings() {
   const { partner, couple } = useSpace()
   const save = useSaveCouple()
-  const [since, setSince] = useState(couple?.together_since ?? '')
+  const [since, setSince] = useSavedDay(couple?.together_since ?? null, (together_since) => save.mutate({ together_since }, saved))
   const [ending, setEnding] = useState(false)
   const unpair = useMutation({
     mutationFn: async () => must({ ...(await supabase.rpc('end_couple')), data: true }),
@@ -90,10 +104,7 @@ export function CoupleSettings() {
       <Group title="About you both" note={partner ? `${name} sees and can change this too.` : undefined}>
         <Choice<Stage> label="You are" value={at.stage as Stage | null} onChange={(stage) => save.mutate({ stage }, say)} options={[{ id: 'dating', label: 'Dating' }, { id: 'engaged', label: 'Engaged' }, { id: 'married', label: 'Married' }]} />
         <Choice<Living> label="You live" value={at.living as Living | null} onChange={(living) => save.mutate({ living }, say)} options={[{ id: 'together', label: 'Together' }, { id: 'apart', label: 'Apart' }]} />
-        <form className={styles.inline} onSubmit={(e) => { e.preventDefault(); save.mutate({ together_since: since || null }, { ...say, onSuccess: () => snack('Saved.') }) }}>
-          <DateField label="Together since" value={since} onChange={setSince} max={calendarDay()} optional />
-          <Button type="submit" look="tonal" isDisabled={(since || null) === couple.together_since || since > calendarDay()}>Save</Button>
-        </form>
+        <DateField label="Together since" value={since} onChange={setSince} max={calendarDay()} optional className={styles.short} />
       </Group>
       <Group title="Daily questions" note="From tomorrow's question on.">
         <Choice<Depth> look="cards" label="How deep they go" hideLabel value={at.depth as Depth} onChange={(depth) => save.mutate({ depth }, say)} options={[
