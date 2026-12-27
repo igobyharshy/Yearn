@@ -43,7 +43,7 @@ Today's question ──> each answers alone ──> both answers open ──> ta
 | Feels shallow (4) | Light, mixed or deep. Many questions carry a follow-up | works |
 | Slow support (4) | Requests with a visible status and reply inside the app | works |
 | Streaks break unfairly (3) | Counts when you pressed send, in your own time zone. The day ends at 3 am, and is not missed until it is over for both of you. One rest day a week | works |
-| Photos fail (3) | The system's own picker, resized on the device, sent through the same queue | works |
+| Photos fail (3) | The system's own picker, resized and compressed on the device, sent through the same queue | works |
 | Few languages (2) | Dates follow the device now. Text is English only. Translation is a later project | not planned yet |
 | An ex-partner's answers showing to a new partner (1) | Content belongs to a couple space that holds two people ever. Unpairing closes it for good. A new partner starts empty. Tested in `supabase/tests` | works |
 | No way to delete old answers | See what is left from a past relationship and delete all of it | works |
