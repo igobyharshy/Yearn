@@ -5,9 +5,12 @@ set -euo pipefail
 api=$1 folder=$2
 image="system-images;android-$api;google_apis;x86_64"
 tools=$ANDROID_HOME/cmdline-tools/latest/bin
+# The two tools below do not agree on where emulators live, unless told.
+export ANDROID_AVD_HOME=${ANDROID_AVD_HOME:-$HOME/.android/avd}
+mkdir -p "$ANDROID_AVD_HOME"
 export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
 
-(yes || true) | "$tools/sdkmanager" emulator platform-tools "$image" > /dev/null
+(yes 2> /dev/null || true) | "$tools/sdkmanager" emulator platform-tools "$image" > /dev/null
 echo no | "$tools/avdmanager" create avd --force -n "phone$api" -k "$image" -d pixel_5
 emulator -avd "phone$api" -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emulator.log 2>&1 &
 trap 'adb emu kill || true; wait || true' EXIT
