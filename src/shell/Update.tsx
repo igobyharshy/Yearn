@@ -66,5 +66,5 @@ function Action({ view: { state, latest }, start }: { view: UpdateView; start: (
   if (state === 'installing') return null
   if (state === 'downloading') return <Button look="text" onPress={() => void update.cancel()}>Cancel</Button>
   if (latest) return <Button onPress={start}>{state === 'failed' ? 'Try again' : 'Update'}</Button>
-  return <Button look="tonal" busy={state === 'checking'} onPress={() => void update.check()}>{state === 'failed' ? 'Try again' : 'Look for updates'}</Button>
+  return <Button look="tonal" busy={state === 'checking'} onPress={() => void update.check()}>{state === 'failed' ? 'Try again' : 'Check'}</Button>
 }

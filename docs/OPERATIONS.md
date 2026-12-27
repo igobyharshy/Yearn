@@ -49,7 +49,7 @@ update private.nudge_service set url = 'https://qtfbhtuoyppmbwfwyrwl.supabase.co
 
 1. Raise `version` in `package.json` (and in `package-lock.json`: `npm version 0.5.0 --no-git-tag-version` does both). Every part stays under 100. This is the only place the version is written.
 2. Merge to `main`. The workflow "Android release" builds the app, signs it and puts it in the public repository [yearn-updates](https://github.com/igobyharshy/yearn-updates), which holds nothing else.
-3. Phones find it the next time Yearn is opened, at most every three hours, or at once with "Look for updates" in Settings, Version.
+3. Phones find it the next time Yearn is opened, at most every three hours, or at once with "Check" in Settings, Version.
 
 A merge that leaves the version alone changes the website and nothing on phones.
 
