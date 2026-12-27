@@ -4,29 +4,36 @@
 .option::before { content: ''; position: absolute; inset: 0; z-index: -1; background: currentColor; opacity: 0; transition: opacity var(--spring-effects-ms) var(--spring-effects); }
 .option[data-hovered]::before { opacity: 0.06; }
 .option[data-pressed]::before { opacity: 0.12; }
-.option[data-focus-visible] { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
+.option[data-focus-visible] { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
 .option[data-disabled] { cursor: default; }
 .optionText { display: grid; }
 
 /* Connected button group: neighbours stay squarish, the chosen one rounds off. */
 .segments { display: flex; flex-wrap: wrap; gap: 2px; }
 .segments .option {
-  flex: 1 1 0; min-width: min-content; min-height: 48px; padding: 6px 10px; text-align: center; font-size: 0.875rem; line-height: 1.125rem; font-weight: 540;
-  background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); border-radius: 8px;
+  flex: 1 1 0; min-width: min-content; min-height: var(--h-m); padding: 6px 14px; text-align: center; font-size: 0.875rem; line-height: 1.125rem; font-weight: 500;
+  background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface-variant); border-radius: 4px;
   transition: border-radius var(--spring-spatial-fast-ms) var(--spring-spatial-fast), background-color var(--spring-effects-ms) var(--spring-effects), color var(--spring-effects-ms) var(--spring-effects);
 }
-.segments .option:first-child { border-start-start-radius: 24px; border-end-start-radius: 24px; }
-.segments .option:last-child { border-start-end-radius: 24px; border-end-end-radius: 24px; }
-.segments .option[data-selected] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-radius: 24px; }
+.segments .option:first-child { border-start-start-radius: var(--r-control); border-end-start-radius: var(--r-control); }
+.segments .option:last-child { border-start-end-radius: var(--r-control); border-end-end-radius: var(--r-control); }
+.segments .option[data-selected] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+:global([data-style='playful']) .segments { gap: 4px; }
+:global([data-style='playful']) .segments .option { border-radius: 12px; font-family: var(--font-display); font-weight: 650; background: var(--tile-plain); }
+:global([data-style='playful'] :is(.tile, [data-tiled])) .segments .option { background: var(--md-sys-color-surface-container-high); }
+:global([data-style='playful']) .segments .option:first-child { border-start-start-radius: 999px; border-end-start-radius: 999px; }
+:global([data-style='playful']) .segments .option:last-child { border-start-end-radius: 999px; border-end-end-radius: 999px; }
+:global([data-style='playful']) .segments .option[data-selected] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-radius: 999px; }
 .segments .tick { display: none; }
 
 .cards { display: grid; gap: 8px; }
 .cards .option {
-  justify-content: flex-start; gap: 12px; min-height: 60px; padding: 12px 20px 12px 16px; border-radius: var(--corner-lg); font-size: 1rem;
+  justify-content: flex-start; gap: 12px; min-height: max(44px, var(--h-l)); padding: 8px 20px 8px 14px; border-radius: var(--r-inner); font-size: 1rem;
   background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface);
   transition: border-radius var(--spring-spatial-ms) var(--spring-spatial), background-color var(--spring-effects-ms) var(--spring-effects);
 }
-.cards .option[data-selected] { background: var(--you-container); color: var(--on-you-container); border-radius: 30px; }
+.cards .option[data-selected] { background: var(--you-container); color: var(--on-you-container); }
+:global([data-style='playful']) .cards .option[data-selected] { border-radius: 30px; }
 .tick { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--md-sys-color-outline); flex: none; transition: box-shadow var(--spring-effects-ms) var(--spring-effects), background-color var(--spring-effects-ms) var(--spring-effects); }
 .tick svg { width: 16px !important; height: 16px !important; transform: scale(0); transition: transform var(--spring-spatial-fast-ms) var(--spring-spatial-fast); color: var(--md-sys-color-on-primary); }
 .tick[data-on] { background: var(--md-sys-color-primary); box-shadow: none; }
@@ -48,4 +55,16 @@
 .switchRow[data-selected] .thumb { transform: translateX(20px); background: var(--md-sys-color-on-primary); color: var(--md-sys-color-primary); }
 .switchRow[data-pressed] .thumb { transform: scale(1.12); }
 .switchRow[data-selected][data-pressed] .thumb { transform: translateX(20px) scale(1.12); }
-.switchRow[data-focus-visible] .track { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
+.switchRow[data-focus-visible] .track { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+/* A computer: smaller, and the switch sits right before its words instead of across the page from them. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .cards .option { font-size: 0.875rem; }
+  .tick { width: 20px; height: 20px; }
+  .switchRow { flex-direction: row-reverse; justify-content: flex-end; gap: 12px; min-height: 40px; padding: 6px 0; }
+  .switchText { flex: 0 1 auto; }
+  .track { width: 36px; height: 20px; }
+  .thumb { left: 2px; top: 2px; width: 16px; height: 16px; }
+  .thumb svg { width: 12px !important; height: 12px !important; }
+  .switchRow[data-selected] .thumb { transform: translateX(16px); }
+  .switchRow[data-selected][data-pressed] .thumb { transform: translateX(16px) scale(1.12); }
+}

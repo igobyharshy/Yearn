@@ -13,7 +13,7 @@ import { Exchange } from '@/exchange/Exchange'
 import { fromIsoDate, longDate, useToday } from '@/lib/dates'
 import { suggest, useExplore } from '@/lib/explore'
 import { type NeedKind, useNeeds } from '@/lib/needs'
-import { daysUntil, inDays, useDates } from '@/lib/plans'
+import { daysUntil, useDates } from '@/lib/plans'
 import { useFrame } from '@/lib/platform'
 import { useRepairCount } from '@/lib/repair'
 import { useCouple } from '@/lib/space'
@@ -24,26 +24,25 @@ import { titleOf, whenLine } from '@/sections/plans/words'
 import { useHero } from '@/shell/hero'
 import { NudgeAsk } from '@/shell/NudgeAsk'
 import { Page, Panes } from '@/shell/Page'
-import { Button, ButtonLink, Dialog, Empty, Photo, Problem, Skeleton, snack } from '@/ui'
+import { Button, ButtonLink, cx, Dialog, Empty, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './today.module.css'
 
 export function Component() {
   const daily = useDaily()
   const day = useToday()
   const status = daily.item?.status
+  const desktop = useFrame() === 'desktop'
   const { partner } = useCouple()
   return (
     <Page title="Today">
       <Panes
         main={
           <div className={styles.main}>
-            <div className={styles.dateline}>
-              <p className="title-s quiet">{longDate(fromIsoDate(day))}</p>
-              {status === 'open' && <SwapButton item={daily.item!} />}
-            </div>
             {daily.item ? (
               <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={daily.item.prompt_id} {...enter}><Exchange item={daily.item} hero /></motion.div>
+                <motion.div key={daily.item.prompt_id} {...enter}>
+                  <Exchange item={daily.item} hero top={<><p className={cx('label-l', styles.date)}>{longDate(fromIsoDate(day))}</p>{status === 'open' && <SwapButton item={daily.item} />}</>} />
+                </motion.div>
               </AnimatePresence>
             ) : daily.error ? <Problem error={daily.error} retry={() => void daily.refetch()} />
               : daily.finished ? (
@@ -53,6 +52,7 @@ export function Component() {
               ) : <Skeleton height={360} radius={28} />}
             {status === 'waiting' && partner && <NudgeAsk title={`Want to know when ${partner.display_name} answers?`} />}
             {(daily.finished || (status && !['open', 'your_turn'].includes(status))) && <More />}
+            {desktop && <div className={cx(styles.side, styles.ahead)} data-board><Ahead /></div>}
           </div>
         }
         side={<Side />}
@@ -68,11 +68,11 @@ function More() {
   const next = data && suggest(data.packs)
   if (!next) return null
   return (
-    <Link href={`/explore/${next.pack.id}`} className={styles.more}>
+    <Link href={`/explore/${next.pack.id}`} className={cx('tile', styles.more)} data-tone="them">
       <span><span className="body-m">{next.status === 'your_turn' ? 'Waiting for you in Explore' : 'If you feel like one more'}</span>
         <span className="title-l">{next.pack.title}</span>
         <span className="body-m">{packLine(next, partner?.display_name ?? 'your partner')}</span></span>
-      <Go />
+      <span className={styles.go}><Go /></span>
     </Link>
   )
 }
@@ -112,14 +112,14 @@ function Needs() {
   const [all, setAll] = useState(false)
   if (!needs.length) return null
   return (
-    <section className={styles.block}>
-      <h2 className="title-m">Waiting for you</h2>
+    <section className={cx('tile', styles.block, styles.wide)}>
+      <h2 className="title-l">Waiting for you</h2>
       <ul className={styles.waiting}>
         {(all ? needs : needs.slice(0, 4)).map((n) => {
           const Icon = ICONS[n.kind]
           return (
             <li key={`${n.kind}-${n.id}`}>
-              <Link href={n.href} className={styles.waitingItem}><Icon /><span><span className="body-l">{n.title}</span><span className="label-m">{n.note}</span></span></Link>
+              <Link href={n.href} className={styles.waitingItem}><span className={styles.icon}><Icon /></span><span className={styles.words}><span className="title-m">{n.title}</span><span className="body-m quiet">{n.note}</span></span></Link>
             </li>
           )
         })}
@@ -133,11 +133,14 @@ function Needs() {
 function Next() {
   const next = useDates().ahead[0]
   if (!next || daysUntil(next.date) > 60) return null
+  const days = daysUntil(next.date)
   return (
-    <Link href="/plans/dates" className={styles.next}>
-      <span className={styles.count}>{inDays(next.date)}</span>
-      <span className="title-m">{titleOf(next)}</span>
-      <span className="body-m">{whenLine(next)}</span>
+    <Link href="/plans/dates" className={cx('tile', styles.next)} data-tone="you">
+      {days > 0
+        ? <span className={styles.count}><span className="number">{days}</span> <span className="title-m">{days === 1 ? 'day to go' : 'days to go'}</span></span>
+        : <span className="headline-l">Today</span>}
+      <span className={styles.words}><span className="title-m">{titleOf(next)}</span>
+        <span className="body-m quiet">{whenLine(next)}</span></span>
     </Link>
   )
 }
@@ -149,32 +152,38 @@ function Remember() {
   if (!memory) return null
   const years = Number(day.slice(0, 4)) - Number(memory.happened_on.slice(0, 4))
   return (
-    <Link href={`/us/memory/${memory.id}`} className={styles.memory}>
+    <Link href={`/us/memory/${memory.id}`} className={cx('tile', styles.memory)} data-tone="them">
       {memory.media_path && <Photo path={memory.media_path} alt="" plain className={styles.memoryPhoto} style={hero} />}
-      <span className="body-m">{years === 1 ? 'A year ago today' : `${years} years ago today`}</span>
-      <span className="title-m">{memory.title}</span>
+      <span className={styles.words}><span className="body-m quiet">{years === 1 ? 'A year ago today' : `${years} years ago today`}</span>
+        <span className="title-m">{memory.title}</span></span>
     </Link>
   )
 }
 
+/** Beside the question on a computer, below it on a phone. */
 function Side() {
   const { partner } = useCouple()
+  const desktop = useFrame() === 'desktop'
   return (
-    <div className={styles.side}>
+    <div className={styles.side} data-board>
       {!partner && (
-        <section className={styles.invite}>
-          <h2 className="title-m">It gets better with two</h2>
+        <section className={cx('tile', styles.block, styles.wide)} data-tone="them">
+          <h2 className="title-l">It gets better with two</h2>
           <p className="body-m">Your answers wait here until your partner joins.</p>
           <ButtonLink href="/pair">Invite your partner</ButtonLink>
         </section>
       )}
       <Needs />
-      <Next />
-      {partner && <Streak />}
-      <Remember />
+      {!desktop && <Ahead />}
       {partner && <RepairLink />}
     </div>
   )
+}
+
+/** What you look forward to, what you look back on, and how you are doing. */
+function Ahead() {
+  const { partner } = useCouple()
+  return <><Next /><Remember />{partner && <Streak />}</>
 }
 
 /** A phone has no Repair in its bar, and an icon alone is easy to miss on the day you need it. */
@@ -182,7 +191,7 @@ function RepairLink() {
   const phone = useFrame() === 'phone'
   const waiting = useRepairCount()
   if (!phone || waiting) return null
-  return <Link href="/repair" className={styles.repair}><Repair /><span><span className="title-m">Something between you?</span><span className="body-m quiet">Repair is a calm way through it</span></span></Link>
+  return <Link href="/repair" className={cx('tile', styles.repair, styles.wide)}><span className={styles.icon}><Repair /></span><span className={styles.words}><span className="title-m">Something between you?</span><span className="body-m quiet">Repair is a calm way through it</span></span></Link>
 }
 
 function Streak() {
@@ -192,8 +201,10 @@ function Streak() {
   const rest = streak.rest_day
   const state = (d: { day: string; done: boolean }) => (d.done ? 'you both showed up' : d.day === rest ? 'your day off' : d.day === day ? 'still open' : 'not both of you')
   return (
-    <section className={styles.block}>
-      <h2 className="title-m">{streak.current ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} in a row` : 'The last 7 days'}</h2>
+    <section className={cx('tile', styles.block, styles.wide)}>
+      {streak.current
+        ? <h2 className={styles.count}><span className="number">{streak.current}</span> <span className="title-m">{streak.current === 1 ? 'day in a row' : 'days in a row'}</span></h2>
+        : <h2 className="title-l">The last 7 days</h2>}
       <ol className={styles.week}>
         {streak.week.map((d) => (
           <li key={d.day} data-done={d.done || undefined} data-today={d.day === day || undefined} data-rest={d.day === rest || undefined}>

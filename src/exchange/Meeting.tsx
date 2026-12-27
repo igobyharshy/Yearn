@@ -65,3 +65,15 @@ export function Meeting({ me, partner, mine, theirs, size = 72 }: {
     </div>
   )
 }
+
+/** The same two shapes in small, for a list: filled for whoever has answered, an outline for whoever has not. */
+export function Duet({ me, partner, mine, theirs, size = 22 }: Parameters<typeof Meeting>[0]) {
+  const shapes = [{ who: 'you', shape: me.shape, on: mine }, { who: 'them', shape: partner?.shape ?? 'circle', on: theirs }] as const
+  return (
+    <span className={styles.duet} aria-hidden>
+      {shapes.map(({ who, shape, on }) => (
+        <svg key={who} viewBox="-4 -4 108 108" width={size} height={size} className={styles[who]} data-on={on || undefined}><path d={toPath(radii(shape as ShapeName))} /></svg>
+      ))}
+    </span>
+  )
+}

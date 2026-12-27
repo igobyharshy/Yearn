@@ -6,17 +6,21 @@
 /* Only the shade fades. A sheet stays solid while it slides. */
 .scrim[data-entering], .scrim[data-exiting] { background-color: transparent; }
 .bottom { place-items: end center; padding: 0; }
-.panel { background: var(--md-sys-color-surface-container-high); outline: 0; max-height: 100%; overflow: auto; transition: transform var(--spring-spatial-ms) var(--spring-spatial), opacity var(--spring-effects-ms) var(--spring-effects); }
-.dialog { width: min(440px, 100%); border-radius: var(--corner-xl); }
+.panel { --sheet: var(--md-sys-color-surface-container-high); background: var(--sheet); outline: 0; max-height: 100%; overflow: auto; transition: transform var(--spring-spatial-ms) var(--spring-spatial), opacity var(--spring-effects-ms) var(--spring-effects); }
+.dialog { width: min(440px, 100%); border-radius: var(--r-dialog); box-shadow: var(--shadow-lift); }
 .wide { width: min(640px, 100%); }
 .dialog[data-entering], .dialog[data-exiting] { opacity: 0; }
 .dialog[data-entering] { transform: translateY(24px) scale(0.94); }
 .dialog[data-exiting] { transform: scale(0.98); transition-duration: 120ms; }
-.sheet { width: 100%; max-width: 640px; border-radius: var(--corner-xl) var(--corner-xl) 0 0; padding-bottom: var(--safe-bottom); max-height: 92%; box-shadow: 0 48px 0 var(--md-sys-color-surface-container-high); /* so nothing shows under it when it overshoots */ }
+.sheet { width: 100%; max-width: 640px; border-radius: var(--r-dialog) var(--r-dialog) 0 0; padding-bottom: var(--safe-bottom); max-height: 92%; box-shadow: 0 48px 0 var(--sheet); /* so nothing shows under it when it overshoots */ }
 .sheet[data-entering], .sheet[data-exiting] { transform: translateY(100%); }
 .sheet[data-exiting] { transition: transform var(--spring-effects-slow-ms) var(--spring-effects-slow); }
 .body { outline: 0; padding: 24px; display: grid; gap: 16px; }
 .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--md-sys-color-outline-variant); justify-self: center; margin-top: -8px; }
 .icon { color: var(--md-sys-color-secondary); }
+/* Playful: the sheet is one pale tile, and the icon stands on a scalloped badge. */
+:global([data-style='playful']) .panel { --sheet: var(--pane-tile); }
+:global([data-style='playful']) .icon { width: 56px; height: 56px; display: grid; place-items: center; clip-path: var(--clip-cookie); background: var(--them-container); color: var(--on-them-container); }
 .content { color: var(--md-sys-color-on-surface-variant); display: grid; gap: 16px; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .body { padding: 20px 24px; gap: 12px; } .content { gap: 14px; } }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }

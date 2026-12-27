@@ -25,7 +25,7 @@ export function PackView({ card }: { card: PackCard }) {
 
 function Head({ card, instead, children }: { card: PackCard; instead?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <header className={cx(styles.packHead, !!instead && styles.packMet)}>
+    <header className={cx('tile', styles.packHead, !!instead && styles.packMet)} data-tone="deep">
       {instead || <span className={styles.packArt} style={HERO}><PackArt pack={card.pack} /></span>}
       <div className={styles.packIntro}>
         <PageName className="display-s">{card.pack.title}</PageName>
@@ -59,7 +59,7 @@ function Series({ card }: { card: PackCard }) {
           : journey && card.both < card.prompts.length
             ? <p className="title-m" role="status">Day {card.both + 1} is with {partner?.display_name ?? 'your partner'}. The next one opens after that.</p> : null}
       </Head>
-      <ol className={cx(styles.questions, journey && styles.path)}>
+      <ol className={cx('tile', styles.questions, journey && styles.path)}>
         {card.prompts.map((p, i) => (
           <PromptRow key={p.id} prompt={p} plain={deep} number={i + 1} item={byPrompt.get(p.id)} busy={opening === p.id} locked={journey && i > card.both} onOpen={() => open(p)} />
         ))}
@@ -111,7 +111,7 @@ function MyPicks({ card }: { card: PackCard }) {
   const picks = usePicks(card.pack.id, items.map((i) => i.thread_id), true).data
   if (!picks) return null
   return (
-    <section className={styles.section}>
+    <section className={cx('tile', styles.section)}>
       <h2 className="title-l">Your picks</h2>
       <ol className={styles.myPicks}>
         {items.map((i) => {
@@ -180,7 +180,7 @@ function Play({ card, onClose }: { card: PackCard; onClose: () => void }) {
       <AnimatePresence mode="wait" initial={false} custom={way}>
         <motion.div key={item.thread_id} className={styles.card} initial={{ opacity: 0, x: 48 * way }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -48 * way }}
           transition={{ x: springs.spatialFast, opacity: springs.effects }}>
-          <h2 ref={heading} tabIndex={-1} className={cx('display-s', styles.playQuestion)}>{item.body}</h2>
+          <h2 ref={heading} tabIndex={-1} data-tone="deep" className={cx('tile display-s', styles.playQuestion)}>{item.body}</h2>
           <div className={cx(isChoice ? styles.answers : styles.halves, item.kind === 'most_likely' && styles.people)} role="group" aria-label="Your answer">
             {options.map((o, i) => (
               <Plain key={o.id} className={styles.half} aria-pressed={choice === o.id} data-chosen={choice === o.id || undefined} data-side={i % 2 ? 'b' : 'a'} onPress={() => pick(o.id)}>
@@ -217,7 +217,7 @@ function Outcome({ card }: { card: PackCard }) {
   const played = items.filter((i) => i.i_answered && i.partner_answered).length
   return (
     <>
-      <header className={styles.outcome}>
+      <header className={cx('tile', styles.outcome)} data-tone="deep">
         <Meeting me={me} partner={partner} mine theirs />
         <h2 className="display-s">{same === played ? 'You said the same every time' : same === 0 ? 'Not one the same' : `You said the same ${same} times`}</h2>
         <p className="body-l quiet">{card.pack.title}, {items.length} questions. The ones where you differ come first: they make the better stories.</p>
@@ -237,7 +237,7 @@ function OutcomeRow({ item, picks }: { item: InboxItem; picks: Picks }) {
   const same = agree(item.kind, picks)
   return (
     <li>
-      <Link href={`/explore/question/${item.thread_id}`} className={styles.outcomeRow}>
+      <Link href={`/explore/question/${item.thread_id}`} className={cx('tile', styles.outcomeRow)}>
         <span className="body-l">{item.body}</span>
         {same ? (
           <span className={styles.samePick}><Pair me={me} partner={partner} size={28} /><span className="title-m">{mine}</span></span>

@@ -1,4 +1,4 @@
-.frame { display: block; position: relative; padding: 0; border: 0; overflow: hidden; border-radius: 20px; background: color-mix(in srgb, currentColor 10%, transparent); min-height: 120px; }
+.frame { display: block; position: relative; padding: 0; border: 0; overflow: hidden; border-radius: var(--r-inner); background: color-mix(in srgb, currentColor 10%, transparent); min-height: 120px; }
 .frame[data-loading]::before { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, currentColor 8%, transparent); animation: waiting 1.4s ease-in-out infinite alternate; }
 @keyframes waiting { to { opacity: 0.3; } }
 .press { cursor: zoom-in; }

@@ -40,10 +40,10 @@ export function CheckinCard() {
   const mine = !!current.mine
   return (
     <div className={styles.sideStack}>
-      <section className={styles.card}>
+      <section className={cx('tile', styles.card)} data-tone="deep">
         <Meeting me={me} partner={partner} mine={mine} theirs={theyAreDone} size={48} />
         <h2 className="title-l">How was your week?</h2>
-        <p className="body-m">{stateLine(mine, theyAreDone, partner?.display_name ?? 'your partner')}</p>
+        <p className="body-m quiet">{stateLine(mine, theyAreDone, partner?.display_name ?? 'your partner')}</p>
         <ButtonLink href="/us/check-in" look={mine ? 'tonal' : 'filled'} className={styles.start}>{mine && theyAreDone ? 'Read it' : mine ? 'See yours' : 'Check in'}</ButtonLink>
       </section>
       {trend(weeks, 'closeness').length > 2 && <Trend weeks={weeks} />}
@@ -62,7 +62,7 @@ export function CheckinView() {
   const both = !!current.mine && !!current.theirs
   return (
     <div className={styles.checkin}>
-      <header className={styles.checkinHead}>
+      <header className={cx('tile', styles.checkinHead)} data-tone="deep">
         <Meeting me={me} partner={partner} mine={!!current.mine} theirs={theyAreDone} />
         <h2 className="display-s">How was your week?</h2>
         <p className="body-l quiet" role="status">{stateLine(!!current.mine, theyAreDone, name)}</p>
@@ -89,7 +89,7 @@ export function CheckinPast() {
     <div className={styles.sideStack}>
       {(current.mine || past.length > 0) && <Trend weeks={weeks} explain />}
       {past.length > 0 && (
-        <section className={styles.past}>
+        <section className={cx('tile', styles.past)}>
           <h2 className="title-l">Earlier weeks</h2>
           {past.map((w) => (
             <Fold key={w.week} label={weekLabel(w.week)} note={w.theirs ? 'Both of you' : 'Only you'}><WeekRead week={w} /></Fold>
@@ -129,7 +129,7 @@ function CheckinForm({ week, saved, name, onSend, onCancel }: { week: string; sa
   })
   const { closeness, energy } = draft
   return (
-    <form className={styles.checkinForm} onSubmit={(e) => {
+    <form className={cx('tile', styles.checkinForm)} onSubmit={(e) => {
       e.preventDefault()
       if (!closeness || !energy) return
       localStorage.removeItem(key)

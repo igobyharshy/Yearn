@@ -4,7 +4,7 @@ import { Link } from 'react-aria-components'
 import { Navigate, Route, Routes, useParams } from 'react-router'
 import CalendarIcon from '~icons/material-symbols/calendar-month-outline-rounded'
 import Keyboard from '~icons/material-symbols/keyboard-outline-rounded'
-import Look from '~icons/material-symbols/contrast-rounded'
+import Look from '~icons/material-symbols/palette-outline'
 import Bell from '~icons/material-symbols/notifications-outline-rounded'
 import Lock from '~icons/material-symbols/lock-outline-rounded'
 import Next from '~icons/material-symbols/chevron-right-rounded'
@@ -16,9 +16,9 @@ import { signOut } from '@/lib/nudges'
 import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import { useOutbox } from '@/lib/outbox'
-import { setTheme, type Theme, useTheme } from '@/lib/theme'
 import { Page, Panes } from '@/shell/Page'
-import { Button, Choice, Dialog, Pair } from '@/ui'
+import { Button, cx, Dialog, Pair } from '@/ui'
+import { LookSettings } from './Look'
 import { NudgeSettings } from './Nudges'
 import { CoupleSettings, YouSettings } from './people'
 import { HelpSettings, PrivacySettings } from './privacy'
@@ -33,7 +33,7 @@ const ITEMS: Item[] = [
   { id: 'couple', label: 'The two of you', about: 'Your anniversary, how you live, unpairing', icon: Us, view: CoupleSettings },
   { id: 'topics', label: 'Topics', about: 'What you want to talk about', icon: Topics, view: TopicSettings },
   { id: 'notifications', label: 'Notifications', about: 'What to tell you, when, and quiet hours', icon: Bell, view: NudgeSettings },
-  { id: 'look', label: 'Look', about: 'Light or dark', icon: Look, view: LookSettings },
+  { id: 'look', label: 'Look', about: 'Playful or standard, your colours, light or dark', icon: Look, view: LookSettings },
   { id: 'calendars', label: 'Calendars', about: 'Find evenings you are both free', icon: CalendarIcon, href: '/plans/calendars' },
   { id: 'shortcuts', label: 'Keyboard', about: 'Shortcuts for every section', icon: Keyboard, view: ShortcutSettings, desktopOnly: true },
   { id: 'privacy', label: 'Privacy and your data', about: 'Who sees what, a copy of it, and deleting it', icon: Lock, view: PrivacySettings },
@@ -61,11 +61,11 @@ function Settings() {
     <div className={styles.menu}>
       {!desktop && <Who />}
       <nav aria-label="Settings">
-        <ul>
+        <ul className="sheet">
           {items.map(({ id, label, about, icon: Icon, href }) => (
             <li key={id}>
               <Link href={href ?? `/settings/${id}`} className={styles.item} aria-current={desktop && item?.id === id ? 'page' : undefined}>
-                <Icon /><span><span className="body-l">{label}</span><span className="body-m quiet">{about}</span></span>{!desktop && <Next className={styles.next} />}
+                <span className={styles.icon}><Icon /></span><span className={styles.words}><span className="title-m">{label}</span><span className="body-m quiet">{about}</span></span>{!desktop && <Next className={styles.next} />}
               </Link>
             </li>
           ))}
@@ -78,7 +78,7 @@ function Settings() {
     <Page title={desktop || !item ? 'Settings' : item.label} back={desktop ? undefined : item ? '/settings' : '/today'}>
       <Panes list={list} show={item ? 'main' : 'list'} main={View && item && (
         <div className={styles.page}>
-          {desktop && <h2 className="headline-l">{item.label}</h2>}
+          {desktop && <h2 className={cx('headline-l', styles.name)}>{item.label}</h2>}
           <View />
         </div>
       )} />
@@ -108,18 +108,7 @@ function SignOut() {
   )
 }
 
-function LookSettings() {
-  const theme = useTheme()
-  return (
-    <Group title="Theme">
-      <Choice<Theme> label="Theme" hideLabel value={theme} onChange={setTheme}
-        options={[{ id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }, { id: 'system', label: 'Like my device' }]} />
-      <p className="body-m quiet">Only on this device. Movement follows your device too: if you have asked it for less motion, Yearn keeps still.</p>
-    </Group>
-  )
-}
-
 export function Group({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   const Heading = useFrame() === 'desktop' ? 'h3' : 'h2' // on a computer the name of the page stands above it
-  return <section className={styles.group}><div><Heading className="title-l">{title}</Heading>{note && <p className="body-m quiet measure">{note}</p>}</div>{children}</section>
+  return <section className={cx('tile', styles.group)}><div><Heading className="title-l">{title}</Heading>{note && <p className="body-m quiet measure">{note}</p>}</div>{children}</section>
 }

@@ -52,7 +52,7 @@ export function RepairView({ repair }: { repair: Repair }) {
   const canDiscard = repair.status === 'writing' && repair.opened_by === me.id && !repair.their_ready
   return (
     <article className={styles.repair}>
-      <header className={styles.head}>
+      <header className={cx('tile', styles.head)}>
         <div className={styles.headTop}>
           <p className="title-s quiet">{repair.status === 'closed' ? 'Finished' : `${STAGES[stage]}, step ${stage + 1} of 4`}</p>
           {running && !paused && <Button look="outlined" size="s" icon={<Pause />} onPress={() => setPausing(true)}>Pause</Button>}
@@ -123,7 +123,7 @@ function Paused({ repair, them, actions }: { repair: Repair; them: string; actio
   const { me } = useSpace()
   const mine = repair.paused_by === me.id
   return (
-    <div className={styles.calm} role="status">
+    <div className={cx('tile', styles.calm)} data-tone="you" role="status">
       <p className="display-s">Back at {clock(repair.pause_until!)}</p>
       <p className="body-l measure">{mine ? 'You asked for a break.' : `${them} asked for a break, and said when it ends.`} Until then, do something that has nothing to do with this. Water, a walk, a shower. Going over it in your head keeps your pulse up.</p>
       {mine && <Button look="tonal" busy={actions.resume.isPending} onPress={() => actions.resume.mutate(undefined, failed)}>I am ready now</Button>}
@@ -138,7 +138,7 @@ function Writing({ repair, mine, sending, them, actions }: { repair: Repair; min
 
   if (sending || repair.my_ready) {
     return (
-      <div className={styles.calm} role="status">
+      <div className={cx('tile', styles.calm)} data-tone="you" role="status">
         <p className="headline-s">Your side is ready</p>
         <p className="body-l measure">Both sides open together, as soon as {them} is ready too. {pausedLine ?? 'It may take a while, and that is fine.'}</p>
         {!sending && <Button look="tonal" busy={actions.unready.isPending} onPress={() => actions.unready.mutate(undefined, failed)}>Change something</Button>}
@@ -147,23 +147,23 @@ function Writing({ repair, mine, sending, them, actions }: { repair: Repair; min
   }
   return (
     <form className={styles.write} onSubmit={(e) => { e.preventDefault(); if (draft.happened.trim()) { actions.ready(draft); dropDraft(repair.id) } }}>
-      <p className="body-l quiet measure">{repair.their_ready ? `${them} has written. You read each other's side when yours is ready too.` : `Take your time. ${them} cannot read any of this until you have both finished.`}</p>
+      <p className={cx('body-l quiet', styles.fine)}>{repair.their_ready ? `${them} has written. You read each other's side when yours is ready too.` : `Take your time. ${them} cannot read any of this until you have both finished.`}</p>
       {pausedLine && <p className="body-l" role="status">{pausedLine}</p>}
-      <div className={styles.question}>
+      <div className={cx('tile', styles.question)}>
         <h3 className="title-l">What happened, as you saw it?</h3>
         <p className="body-m quiet">Stay with this one time. What would a camera have seen?</p>
         <Field label="What happened" multiline rows={4} value={draft.happened} onChange={(v) => set({ happened: v })} maxLength={4000} />
       </div>
-      <div className={styles.question}>
+      <div className={cx('tile', styles.question)}>
         <h3 className="title-l">How did it feel?</h3>
         <PickChips label="How it felt" options={FEELINGS} value={draft.feelings} onChange={(feelings) => set({ feelings })} />
       </div>
-      <div className={styles.question}>
+      <div className={cx('tile', styles.question)}>
         <h3 className="title-l">What do you need?</h3>
         <p className="body-m quiet">Something they could do, or something you want them to know.</p>
         <Field label="What I need" multiline rows={2} value={draft.need} onChange={(need) => set({ need })} maxLength={2000} />
       </div>
-      <div className={styles.question}>
+      <div className={cx('tile', styles.question)}>
         <h3 className="title-l">Is there a part that is yours?</h3>
         <p className="body-m quiet">Leave it empty if there is not. A small one often helps the other person put theirs down.</p>
         <Field label="My part" multiline rows={2} value={draft.own_part} onChange={(own_part) => set({ own_part })} maxLength={2000} />
@@ -199,7 +199,7 @@ function Listening({ mine, theirs, sending, them, actions }: { mine: Side; their
   return (
     <div className={styles.listen}>
       <SideCard side={theirs} who="them" name={them} />
-      <section className={styles.question}>
+      <section className={cx('tile', styles.question)}>
         <h3 className="title-l">Say it back to {them}</h3>
         {writing ? (
           <form className={styles.question} onSubmit={(e) => { e.preventDefault(); if (text.trim()) { actions.reflect(text); setEditing(false) } }}>
@@ -216,7 +216,7 @@ function Listening({ mine, theirs, sending, them, actions }: { mine: Side; their
           </div>
         )}
       </section>
-      <section className={styles.question}>
+      <section className={cx('tile', styles.question)}>
         <h3 className="title-l">What {them} heard</h3>
         {!theirs.reflection ? <p className="body-l quiet">{them} is still reading your side.</p> : (
           <div className={styles.said}>
@@ -237,7 +237,7 @@ function Listening({ mine, theirs, sending, them, actions }: { mine: Side; their
           </div>
         )}
       </section>
-      <Fold label="Read your own side again"><SideCard side={mine} who="you" name="You" /></Fold>
+      <Fold label="Read your own side again" className="tile"><SideCard side={mine} who="you" name="You" /></Fold>
     </div>
   )
 }
@@ -252,7 +252,7 @@ function Agreeing({ steps, them, actions }: { steps: Step[]; them: string; actio
   const mine = open.filter((s) => s.proposed_by === me.id)
   return (
     <div className={styles.listen}>
-      <p className="body-l measure">You have both been heard. Now choose one step. Small, clear, and something you would each be glad to see happen.</p>
+      <p className={cx('body-l', styles.fine)}>You have both been heard. Now choose one step. Small, clear, and something you would each be glad to see happen.</p>
       {theirs.map((s) => (
         <div key={s.id} className={cx(styles.proposal, styles.them)}>
           <p className="label-l">{them} suggests</p><p className="headline-s">{s.body}</p>
@@ -266,7 +266,7 @@ function Agreeing({ steps, them, actions }: { steps: Step[]; them: string; actio
           <Button look="text" size="s" className={styles.go} onPress={() => actions.withdraw.mutate(s.id, failed)}>Take it back</Button>
         </div>
       ))}
-      <form className={styles.question} onSubmit={(e) => { e.preventDefault(); if (text.trim()) actions.suggest.mutate(text.trim(), { ...failed, onSuccess: () => setText('') }) }}>
+      <form className={cx('tile', styles.question)} onSubmit={(e) => { e.preventDefault(); if (text.trim()) actions.suggest.mutate(text.trim(), { ...failed, onSuccess: () => setText('') }) }}>
         <h3 className="title-l">{open.length ? 'Or suggest something else' : 'What could the step be?'}</h3>
         <Field label="One step" value={text} onChange={setText} maxLength={280} placeholder="Phones away at dinner this week" />
         <div className={styles.actions}><Button type="submit" look={theirs.length ? 'tonal' : 'filled'} busy={actions.suggest.isPending} isDisabled={!text.trim()}>Suggest it</Button></div>
@@ -289,7 +289,7 @@ function Settled({ repair, steps, actions }: { repair: Repair; steps: Step[]; ac
     <div className={styles.listen}>
       {last ? <Agreed key={last.id} step={last} fresh={repair.status === 'settled'} /> : <p className="body-l quiet">You stopped before agreeing on a step. That is all right.</p>}
       {repair.status === 'settled' && (due ? (
-        <section className={styles.question}>
+        <section className={cx('tile', styles.question)}>
           <h3 className="title-l">How did it go?</h3>
           <p className="body-l quiet measure">Talk about it for a minute, then choose together.</p>
           <div className={styles.answers}>
@@ -298,12 +298,12 @@ function Settled({ repair, steps, actions }: { repair: Repair; steps: Step[]; ac
           </div>
         </section>
       ) : (
-        <div className={styles.after}>
+        <div className={cx('tile', styles.after)}>
           <p className="body-l">You look back at it on {fromIsoDate(repair.revisit_on!).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}. Until then, there is nothing left to do here. Be kind to each other tonight.</p>
           <ButtonLink href="/plans" look="tonal" className={styles.go}>See it in Plans</ButtonLink>
         </div>
       ))}
-      {agreed.length > 1 && <Fold label="Steps before this one"><ul className={styles.before}>{agreed.slice(0, -1).map((s) => <li key={s.id} className="body-l">{s.body}</li>)}</ul></Fold>}
+      {agreed.length > 1 && <Fold label="Steps before this one" className="tile"><ul className={styles.before}>{agreed.slice(0, -1).map((s) => <li key={s.id} className="body-l">{s.body}</li>)}</ul></Fold>}
     </div>
   )
 }
@@ -319,7 +319,7 @@ function Agreed({ step, fresh }: { step: Step; fresh: boolean }) {
   const slow = { ...springs.spatialSlow, damping: 18 }
   return (
     <div className={styles.agreed}>
-      <motion.div className={styles.agreedCard} initial={play ? { scale: 0.86, borderRadius: 72 } : false} animate={{ scale: 1, borderRadius: 40 }} transition={slow}>
+      <motion.div className={cx('tile', styles.agreedCard)} data-tone="you" initial={play ? { scale: 0.86 } : false} animate={{ scale: 1 }} transition={slow}>
         <p className="label-l">You both agreed</p>
         <p className="headline-m">{step.body}</p>
       </motion.div>
@@ -331,7 +331,7 @@ function Agreed({ step, fresh }: { step: Step; fresh: boolean }) {
 
 function BothSides({ mine, theirs, them }: { mine: Side; theirs: Side; them: string }) {
   return (
-    <Fold label="Read both sides again">
+    <Fold label="Read both sides again" className="tile">
       <div className={styles.both}><SideCard side={mine} who="you" name="You" /><SideCard side={theirs} who="them" name={them} /></div>
     </Fold>
   )

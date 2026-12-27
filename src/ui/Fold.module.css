@@ -1,5 +1,5 @@
-.fold { border-radius: 24px; background: var(--md-sys-color-surface-container-low); }
-.fold summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px 8px 20px; border-radius: 24px; cursor: pointer; list-style: none; }
+.fold { border-radius: var(--r-tile); background: var(--tile-plain); }
+.fold summary { display: flex; align-items: center; gap: 12px; min-height: max(40px, var(--h-l)); padding: 4px 16px 4px 20px; border-radius: inherit; cursor: pointer; list-style: none; }
 .fold summary::-webkit-details-marker { display: none; }
 .fold summary:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent); }
 .fold summary > :first-child { flex: 1; min-width: 0; }
@@ -7,6 +7,6 @@
 .fold summary svg { transition: transform var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
 .fold[open] > summary svg { transform: rotate(180deg); }
 .inside { padding: 0 8px 8px; }
-.quiet { background: none; }
-.quiet summary { display: inline-flex; gap: 4px; min-height: 40px; padding: 4px 8px; margin-inline-start: -8px; border-radius: 20px; }
+.fold.quiet { background: none; }
+.quiet summary { display: inline-flex; gap: 4px; min-height: var(--h-s); padding: 4px 8px; margin-inline-start: -8px; border-radius: var(--r-control); }
 .quiet .inside { padding: 0; }

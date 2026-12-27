@@ -4,7 +4,7 @@ import Call from '~icons/material-symbols/call-outline'
 import Down from '~icons/material-symbols/keyboard-arrow-down-rounded'
 import Open from '~icons/material-symbols/open-in-new-rounded'
 import { fromIsoDate, timezone } from '@/lib/dates'
-import { Button } from '@/ui'
+import { Button, cx } from '@/ui'
 import { CHECKED, COUNTRIES, type Country, EVERYWHERE, guessCountry, type Line } from './help'
 import styles from './repair.module.css'
 
@@ -24,7 +24,7 @@ export function SafetyCheck({ about, onSafe }: { about?: string; onSafe: () => v
   const [help, setHelp] = useState(false)
   if (help) return <Help onBack={() => setHelp(false)} />
   return (
-    <div className={styles.step}>
+    <div className={cx('tile', styles.step)}>
       <header className={styles.head}>
         {about && <p className="title-s quiet">Before you write about “{about}”</p>}
         <h2 className="headline-l">First, for you alone</h2>
@@ -43,7 +43,7 @@ export function SafetyCheck({ about, onSafe }: { about?: string; onSafe: () => v
 function Help({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate()
   return (
-    <div className={styles.step}>
+    <div className={cx('tile', styles.step)}>
       <Button look="danger" className={styles.leave} onPress={() => void navigate('/today', { replace: true })}>Leave this page</Button>
       <h2 className="headline-l">This is not the right tool for that</h2>
       <p className="body-l measure">Working through a disagreement together only works when you are both safe. The people below are trained for exactly this, and you can talk to them without deciding anything. Nothing here was saved or sent.</p>
