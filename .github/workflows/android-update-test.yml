@@ -1,8 +1,7 @@
-# Updates the real app on an emulator, from inside the app. It runs when something changes that could break updating.
+# Updates the real app on an emulator, from inside the app. It takes about 15 minutes, so it
+# only runs by hand: do that before merging a change to updating, signing or publishing.
 name: Android update test
 on:
-  pull_request:
-    paths: ['android/**', 'scripts/*android*', 'scripts/test-update*', 'capacitor.config.ts', '.github/workflows/android*']
   workflow_dispatch:
 concurrency:
   group: android-update-${{ github.ref }}

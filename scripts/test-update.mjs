@@ -8,6 +8,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 const APP = 'app.yearn.couples'
 const folder = process.argv[2]
+/** An emulator without hardware support is many times slower: SLOW=10 waits ten times as long. */
+const SLOW = Number(process.env.SLOW ?? 1)
 mkdirSync('shots', { recursive: true })
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 1 << 26 })
 const shell = (command) => adb('shell', command)
@@ -17,7 +19,7 @@ const installed = () => shell(`dumpsys package ${APP}`).match(/versionName=(\S+)
 const step = (text) => console.log(`\n== ${text}`)
 
 async function until(what, look, seconds = 60) {
-  const end = Date.now() + seconds * 1000
+  const end = Date.now() + seconds * 1000 * SLOW
   let last
   while (Date.now() < end) {
     try { last = await look(); if (last) return last } catch (e) { last = e.message }
@@ -113,7 +115,7 @@ open()
 await until('the offer', async () => (await view()).latest)
 await app('allow')
 await until('the settings', () => /settings/i.test(inFront()))
-await sleep(1500)
+await sleep(1500 * SLOW)
 shot('android-settings')
 shell(`appops set ${APP} REQUEST_INSTALL_PACKAGES allow`)
 shell('input keyevent BACK')
@@ -123,8 +125,8 @@ console.log(asked ? 'Android asked first' : 'Android did not ask')
 
 step('It offers the way back, and opens as the new version')
 if (sdk >= 33) await until('the notification', () => shell('dumpsys notification --noredact').includes('Yearn 0.9.1 is installed'))
-await sleep(1000)
-shell('cmd statusbar expand-notifications'); await sleep(1500); shot('notification'); shell('cmd statusbar collapse')
+await sleep(1000 * SLOW)
+shell('cmd statusbar expand-notifications'); await sleep(1500 * SLOW); shot('notification'); shell('cmd statusbar collapse')
 open()
 const after = await until('the new version', async () => { const v = await view(); return v.state === 'idle' && v })
 assert.equal(after.version, '0.9.1')
