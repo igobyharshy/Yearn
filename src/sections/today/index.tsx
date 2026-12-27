@@ -24,6 +24,7 @@ import { titleOf, whenLine } from '@/sections/plans/words'
 import { useHero } from '@/shell/hero'
 import { NudgeAsk } from '@/shell/NudgeAsk'
 import { Page, Panes } from '@/shell/Page'
+import { UpdateCard } from '@/shell/Update'
 import { Button, ButtonLink, Dialog, Empty, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './today.module.css'
 
@@ -37,6 +38,7 @@ export function Component() {
       <Panes
         main={
           <div className={styles.main}>
+            <UpdateCard />
             <div className={styles.dateline}>
               <p className="title-s quiet">{longDate(fromIsoDate(day))}</p>
               {status === 'open' && <SwapButton item={daily.item!} />}

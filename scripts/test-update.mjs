@@ -1,0 +1,136 @@
+// Updates Yearn on a running emulator, from inside the app: node scripts/test-update.mjs <folder from test-update-build.sh>
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+const APP = 'app.yearn.couples'
+const folder = process.argv[2]
+mkdirSync('shots', { recursive: true })
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 1 << 26 })
+const shell = (command) => adb('shell', command)
+const shot = (name) => writeFileSync(`shots/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 }))
+const sdk = Number(shell('getprop ro.build.version.sdk'))
+const installed = () => shell(`dumpsys package ${APP}`).match(/versionName=(\S+)/)?.[1]
+const step = (text) => console.log(`\n== ${text}`)
+
+async function until(what, look, seconds = 60) {
+  const end = Date.now() + seconds * 1000
+  let last
+  while (Date.now() < end) {
+    try { last = await look(); if (last) return last } catch (e) { last = e.message }
+    await sleep(500)
+  }
+  shot('stuck')
+  throw new Error(`Waited ${seconds} s for: ${what}. Last: ${JSON.stringify(last)}`)
+}
+
+// The place updates come from. `offer` decides what it hands out.
+let offer = {}
+createServer((request, response) => {
+  if (request.url === '/android.json') return response.end(JSON.stringify(offer.feed))
+  if (request.url === `/${offer.feed.apk}`) return response.end(offer.bytes)
+  response.writeHead(404).end()
+}).listen(8123)
+const offers = (file, change = {}) => {
+  const bytes = readFileSync(`${folder}/${file}`)
+  offer = { bytes, feed: { versionCode: 901, versionName: '0.9.1', apk: 'Yearn-0.9.1.apk', size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), ...change } }
+}
+
+/** Asks the updater inside the app, the way its own screen does. */
+async function app(method) {
+  const pid = shell(`pidof ${APP}`).trim()
+  adb('forward', 'tcp:9223', `localabstract:webview_devtools_remote_${pid}`)
+  const [page] = await (await fetch('http://127.0.0.1:9223/json')).json()
+  const socket = new WebSocket(page.webSocketDebuggerUrl)
+  await new Promise((ok, no) => { socket.onopen = ok; socket.onerror = no })
+  const answer = new Promise((ok) => { socket.onmessage = (m) => ok(JSON.parse(m.data)) })
+  socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { awaitPromise: true, returnByValue: true, expression: `Capacitor.nativePromise('Update', '${method}', {})` } }))
+  const { result } = await answer
+  socket.close()
+  assert(!result.exceptionDetails, JSON.stringify(result.exceptionDetails))
+  return result.result.value
+}
+const view = () => app('view')
+const open = () => shell(`am start -W -n ${APP}/.MainActivity`)
+const inFront = () => shell('dumpsys activity activities').match(/(?:topResumedActivity|mResumedActivity|ResumedActivity)[=:].*/)?.[0] ?? ''
+
+/** Says yes to "Update this app?", when Android asks. */
+function sayYes() {
+  shell('uiautomator dump /sdcard/ui.xml')
+  const button = shell('cat /sdcard/ui.xml').match(/text="(?:Update|UPDATE|Install|INSTALL)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
+  if (!button) return false
+  shot('android-asks')
+  const [x1, y1, x2, y2] = button.slice(1).map(Number)
+  shell(`input tap ${(x1 + x2) / 2} ${(y1 + y2) / 2}`)
+  return true
+}
+
+step(`Android API ${sdk}: a version signed with the private key installs over one signed with the test key`)
+adb('install', `${folder}/test-key-0.9.0.apk`)
+open()
+adb('install', '-r', `${folder}/0.9.0.apk`)
+if (sdk >= 33) shell(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`)
+
+step('The app finds the newer version by itself')
+offers('0.9.1.apk')
+open()
+const found = await until('the offer', async () => { const v = await view(); return v.latest && v })
+assert.equal(found.version, '0.9.0')
+assert.equal(found.latest.version, '0.9.1')
+assert.equal(found.allowed, false)
+await app('install')
+assert.equal((await view()).state, 'idle', 'nothing starts before Android allows it')
+
+step('A file that is not what was promised is thrown away')
+shell(`appops set ${APP} REQUEST_INSTALL_PACKAGES allow`)
+offers('0.9.1.apk', { sha256: '0'.repeat(64) })
+await app('check')
+await until('the check', async () => (await view()).state === 'idle')
+await app('install')
+assert.equal((await until('the refusal', async () => { const v = await view(); return v.state === 'failed' && v })).problem, 'download')
+
+step('An APK from someone else is refused by Android')
+offers('stranger.apk')
+await app('check')
+await until('the check', async () => (await view()).state === 'idle')
+await app('install')
+const refused = await until('the refusal', async () => { sayYes(); const v = await view(); return v.state === 'failed' && v })
+console.log(refused)
+assert.equal(refused.problem, 'install')
+assert.equal(installed(), '0.9.0')
+
+step('The update carries on by itself after a visit to Android\'s settings')
+offers('0.9.1.apk')
+shell(`appops set ${APP} REQUEST_INSTALL_PACKAGES default`)
+shell(`am force-stop ${APP}`)
+open()
+await until('the offer', async () => (await view()).latest)
+await app('allow')
+await until('the settings', () => /settings/i.test(inFront()))
+await sleep(1500)
+shot('android-settings')
+shell(`appops set ${APP} REQUEST_INSTALL_PACKAGES allow`)
+shell('input keyevent BACK')
+let asked = false
+await until('version 0.9.1', () => { if (installed() === '0.9.1') return true; asked = sayYes() || asked; return false }, 120)
+console.log(asked ? 'Android asked first' : 'Android did not ask')
+
+step('It offers the way back, and opens as the new version')
+if (sdk >= 33) await until('the notification', () => shell('dumpsys notification --noredact').includes('Yearn 0.9.1 is installed'))
+await sleep(1000)
+shell('cmd statusbar expand-notifications'); await sleep(1500); shot('notification'); shell('cmd statusbar collapse')
+open()
+const after = await until('the new version', async () => { const v = await view(); return v.state === 'idle' && v })
+assert.equal(after.version, '0.9.1')
+assert.equal(after.latest, undefined)
+
+if (sdk >= 33) {
+  step('The test key alone can no longer replace it')
+  assert.throws(() => execFileSync('adb', ['install', '-r', `${folder}/test-key-0.9.1.apk`], { stdio: 'pipe' }))
+  console.log('refused')
+}
+console.log('\nAll good.')
+process.exit(0)

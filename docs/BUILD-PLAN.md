@@ -41,7 +41,7 @@ A section is done when it works in all three frames, light and dark, by keyboard
 
 ### 8. Native apps
 Android: a widget for whose turn it is (no answer text on it), share sheet, predictive back, splash and status bar in both themes, app links tested on a phone, Play-ready bundle. Desktop: title bar that belongs to the app, tray or badge count, `yearn://` links, remembered window, installers for Windows, macOS and Linux tested on each. iPhone: "Add to Home Screen" help in the website.
-The APK is built and its signature checked, but it has not been run on a phone.
+The APK updates itself from inside the app: `AppUpdate.java` does the work, `src/lib/update.ts` says it in words and `src/shell/Update.tsx` shows it. How to release is in [OPERATIONS.md](OPERATIONS.md).
 
 ### 9. Nudges
 Built for the browser and for Android. What each one says is in "Notifications" in [PRODUCT.md](../PRODUCT.md). The desktop app has none yet.

@@ -1,0 +1,56 @@
+# Updates the real app on an emulator, from inside the app. It runs when something changes that could break updating.
+name: Android update test
+on:
+  pull_request:
+    paths: ['android/**', 'scripts/*android*', 'scripts/test-update*', 'capacitor.config.ts', '.github/workflows/android*']
+  workflow_dispatch:
+concurrency:
+  group: android-update-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: bash scripts/test-update-build.sh updates
+      - uses: actions/upload-artifact@v7
+        with: { name: updates, path: updates, retention-days: 1 }
+
+  update:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      # Android 11 stays with the test key, Android 15 moves to the private one.
+      matrix: { api: [30, 35] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc }
+      - uses: actions/download-artifact@v7
+        with: { name: updates, path: updates }
+      - name: Start a phone
+        run: |
+          sudo chmod 666 /dev/kvm
+          image="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          tools=$ANDROID_HOME/cmdline-tools/latest/bin
+          (yes || true) | "$tools/sdkmanager" emulator platform-tools "$image" > /dev/null
+          echo no | "$tools/avdmanager" create avd -n phone -k "$image" -d pixel_5
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emulator.log 2>&1 &
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - run: node scripts/test-update.mjs updates
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'phone-${{ matrix.api }}', path: 'shots', retention-days: 7 }
