@@ -50,7 +50,7 @@
   .ahead > section { flex: 1.6 1 0; }
   .ahead:empty { display: none; }
   @container (max-width: 639.98px) { .ahead { display: grid; } }
-  .main { max-width: 860px; }
+  .main { max-width: 1200px; }
   .icon { width: 36px; height: 36px; }
   .icon > svg { width: 20px; height: 20px; }
   :global([data-style='standard']) .main { padding: 24px 32px 40px; }

@@ -1,7 +1,7 @@
 .shell { height: 100%; }
 .content { min-width: 0; min-height: 0; }
 
-.phone { display: grid; grid-template-rows: 1fr auto; }
+.phone { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
 .phone .content, .tablet .content { overflow: auto; overscroll-behavior: contain; }
 .tablet { display: grid; grid-template-columns: 96px 1fr; }
 .desktop { display: grid; grid-template-columns: auto 1fr; background: var(--wall); }
@@ -11,11 +11,11 @@
 .bar { display: flex; padding: 12px 8px calc(12px + var(--safe-bottom)); background: var(--bar); view-transition-name: bar; }
 :global([data-style='playful']) .bar { padding-block: 10px calc(10px + var(--safe-bottom)); border-radius: 28px 28px 0 0; }
 .barItem {
-  flex: 1; display: grid; justify-items: center; gap: 4px; padding: 4px 0; text-decoration: none; outline-offset: -4px; border-radius: 16px;
+  flex: 1; min-width: 0; display: grid; justify-items: center; gap: 4px; padding: 4px 0; text-decoration: none; outline-offset: -4px; border-radius: 16px;
   font-size: min(0.75rem, 4vw); line-height: 1.34; font-weight: 500; color: var(--md-sys-color-on-surface-variant);
 }
 .barItem[aria-current] { color: var(--md-sys-color-on-surface); font-weight: 700; }
-.pill { position: relative; display: grid; place-items: center; width: 64px; height: 32px; isolation: isolate; border-radius: 16px; transition: scale var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
+.pill { position: relative; display: grid; place-items: center; width: min(64px, 17vw); height: 32px; isolation: isolate; border-radius: 16px; transition: scale var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
 .barItem[data-pressed] .pill { scale: 0.92; }
 .barItem[data-hovered] .pill { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
 .barItem[aria-current] .pill, .sideItem[aria-current] { color: var(--on-bar-ink); }

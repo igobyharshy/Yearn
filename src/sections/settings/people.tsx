@@ -52,10 +52,10 @@ export function YouSettings() {
         </div>
       </Group>
       <Group title="About you">
-        <form className={styles.form} onSubmit={(e) => { e.preventDefault(); keepName() }}>
-          <Field label="First name" value={name} onChange={setName} onBlur={keepName} maxLength={40} autoComplete="given-name" error={name.trim() ? null : 'Your partner needs something to call you.'} />
+        <div className={styles.form}>
+          <Field label="First name" value={name} onChange={setName} onBlur={keepName} onKeyDown={(e) => { if (e.key === 'Enter') keepName() }} maxLength={40} autoComplete="given-name" error={name.trim() ? null : 'Your partner needs something to call you.'} />
           <DateField label="Birthday" value={birthday} onChange={setBirthday} max={calendarDay()} optional help="It shows in your shared calendar every year." />
-        </form>
+        </div>
       </Group>
       <Group title="Signing in" note={session && session !== 'loading' ? session.user.email : undefined}><Password /></Group>
     </>

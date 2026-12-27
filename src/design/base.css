@@ -198,7 +198,7 @@ p { text-wrap: pretty; }
 }
 
 /* What is selected has a fill, and a fill brings its own ink. The quiet words on it are that ink, a little softer. */
-a[aria-current], label[data-selected] { --md-sys-color-on-surface-variant: color-mix(in srgb, currentColor 84%, transparent); }
+a[aria-current], label[data-selected] { --md-sys-color-on-surface-variant: color-mix(in srgb, currentColor 88%, transparent); }
 [data-contrast='more'] { --soft: 100%; }
 [data-contrast='more'] :is(a[aria-current], label[data-selected]) { --md-sys-color-on-surface-variant: currentColor; --you: currentColor; --them: currentColor; }
 

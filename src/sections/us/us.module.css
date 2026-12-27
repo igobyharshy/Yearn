@@ -12,7 +12,7 @@
 .timeline { display: grid; gap: 24px; }
 .month { display: grid; gap: 10px; }
 .month > h2 { padding: 4px 10px 0; }
-.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--gap); }
+.photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--gap); }
 .photos > li { display: grid; }
 .photos > li:only-child, .photos > li[data-photo]:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
 .tile { display: grid; align-content: start; gap: 2px; padding: 10px 10px 14px; text-decoration: none; overflow-wrap: anywhere; outline-offset: 2px; transition: scale var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
@@ -20,7 +20,7 @@
 .tile[data-pressed] { scale: 0.98; }
 .tilePhoto { aspect-ratio: 1; width: 100%; border-radius: var(--r-inner); margin-bottom: 8px; }
 .photos > li:only-child .tilePhoto, .photos > li[data-photo]:first-child:nth-last-child(odd) .tilePhoto { aspect-ratio: 16 / 9; }
-.words { align-content: stretch; grid-template-rows: auto; gap: 8px; padding: 16px 10px; }
+.words { align-content: stretch; grid-template-rows: auto 1fr auto; gap: 6px; padding: 16px 10px; }
 .words > :last-child { align-self: end; margin-top: 12px; }
 .excerpt { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 /* Some memories stand on a colour, and their photo takes a shape. The large ones keep every corner of the picture. */
