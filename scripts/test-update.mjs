@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -28,6 +28,8 @@ async function until(what, look, seconds = 60) {
   }
   shot('stuck')
   console.log('In front:', inFront())
+  console.log('The app says:', await view().catch((e) => e.message))
+  console.log('The app asked the server for:', readFileSync(asks, 'utf8').split('\n').slice(-10).join('\n'))
   try { shell('uiautomator dump /sdcard/ui.xml'); console.log('On the screen:', [...shell('cat /sdcard/ui.xml').matchAll(/text="([^"]+)"/g)].map((m) => m[1]).slice(0, 40)) } catch { /* nothing to read */ }
   console.log(shell('logcat -d -t 3000').split('\n').filter((l) => /AndroidRuntime|PackageInstaller|PackageManager|Capacitor|yearn/i.test(l)).slice(-40).join('\n'))
   throw new Error(`Waited ${seconds} s for: ${what}. Last: ${JSON.stringify(last)}`)
@@ -35,7 +37,8 @@ async function until(what, look, seconds = 60) {
 
 // The place updates come from: a folder with a server of its own, because the commands to the phone block this process.
 const shelf = mkdtempSync(join(tmpdir(), 'updates-'))
-const server = spawn('python3', ['-m', 'http.server', '8123', '-d', shelf], { stdio: 'ignore' })
+const asks = join(mkdtempSync(join(tmpdir(), 'asks-')), 'log')
+const server = spawn('python3', ['-u', '-m', 'http.server', '8123', '-d', shelf], { stdio: ['ignore', 'ignore', openSync(asks, 'w')] })
 process.on('exit', () => server.kill())
 server.on('exit', () => { throw new Error('The update server stopped. Is something else using port 8123?') })
 const offers = (file, change = {}) => {
@@ -81,6 +84,8 @@ if (sdk >= 33) shell(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`)
 
 step('The app finds the newer version by itself')
 offers('0.9.1.apk')
+// A phone that has only just started has no network for a moment.
+await until('the network', () => shell('echo | nc -w 2 10.0.2.2 8123 > /dev/null 2>&1 && echo yes || true').includes('yes'))
 open()
 const found = await until('the offer', async () => { const v = await view(); return v.latest && v })
 assert.equal(found.version, '0.9.0')
@@ -90,8 +95,12 @@ await app('install')
 assert.equal((await view()).state, 'idle', 'nothing starts before Android allows it')
 
 step('A file that is not what was promised is thrown away')
-shell(`appops set ${APP} REQUEST_INSTALL_PACKAGES allow`)
 offers('0.9.1.apk', { sha256: '0'.repeat(64) })
+shell(`appops set ${APP} REQUEST_INSTALL_PACKAGES allow`)
+// Android 11 and older close an app when its permission to install changes.
+await sleep(2000 * SLOW)
+open()
+await until('the app', view)
 await app('check')
 await until('the check', async () => (await view()).state === 'idle')
 await app('install')
