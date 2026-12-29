@@ -16,3 +16,5 @@ for version in 0.9.0 0.9.1; do
   bash scripts/sign-android.sh "$out/test-key-$version.apk" "$out/$version.apk" "$key"
 done
 bash scripts/sign-android.sh "$out/test-key-0.9.1.apk" "$out/stranger.apk" "$other"
+tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+"$tools/apksigner" sign --ks "$other/yearn.p12" --ks-pass env:YEARN_KEY_PASSWORD --out "$out/unknown.apk" "$out/test-key-0.9.1.apk"

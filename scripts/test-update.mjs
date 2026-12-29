@@ -106,15 +106,19 @@ await until('the check', async () => (await view()).state === 'idle')
 await app('install')
 assert.equal((await until('the refusal', async () => { const v = await view(); return v.state === 'failed' && v })).problem, 'download')
 
-step('An APK from someone else is refused by Android')
-offers('stranger.apk')
-await app('check')
-await until('the check', async () => (await view()).state === 'idle')
-await app('install')
-const refused = await until('the refusal', async () => { sayYes(); const v = await view(); return v.state === 'failed' && v })
-console.log(refused)
-assert.equal(refused.problem, 'install')
-assert.equal(installed(), '0.9.0')
+// stranger.apk is made with the test key, which is public, and a private key that is not Yearn's. Android 12 and older go by
+// the test key alone and would accept it (docs/OPERATIONS.md). unknown.apk is made without the test key.
+for (const file of sdk >= 33 ? ['stranger.apk', 'unknown.apk'] : ['unknown.apk']) {
+  step(`An APK from someone else is refused by Android: ${file}`)
+  offers(file)
+  await app('check')
+  await until('the check', async () => (await view()).state === 'idle')
+  await app('install')
+  const refused = await until('the refusal', async () => { sayYes(); const v = await view(); return v.state === 'failed' && v })
+  console.log(refused)
+  assert.equal(refused.problem, 'install')
+  assert.equal(installed(), '0.9.0')
+}
 
 step('The update carries on by itself after a visit to Android\'s settings')
 offers('0.9.1.apk')
