@@ -16,3 +16,5 @@ android/local.properties
 android/capacitor-cordova-android-plugins
 .DS_Store
 android/app/src/main/assets
+shots
+updates

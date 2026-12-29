@@ -10,12 +10,14 @@ import Lock from '~icons/material-symbols/lock-outline-rounded'
 import Next from '~icons/material-symbols/chevron-right-rounded'
 import Help from '~icons/material-symbols/help-outline-rounded'
 import Topics from '~icons/material-symbols/interests-outline-rounded'
+import Version from '~icons/material-symbols/system-update-outline-rounded'
 import You from '~icons/material-symbols/account-circle-outline'
 import Us from '~icons/material-symbols/group-outline-rounded'
 import { signOut } from '@/lib/nudges'
 import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import { useOutbox } from '@/lib/outbox'
+import { hasUpdates } from '@/lib/update'
 import { Page, Panes } from '@/shell/Page'
 import { Button, cx, Dialog, Pair } from '@/ui'
 import { LookSettings } from './Look'
@@ -25,6 +27,7 @@ import { HelpSettings, PrivacySettings } from './privacy'
 import styles from './settings.module.css'
 import { ShortcutSettings } from './Shortcuts'
 import { TopicSettings } from './Topics'
+import { VersionSettings } from './Version'
 
 interface Item { id: string; label: string; about: string; icon: ComponentType<SVGProps<SVGSVGElement>>; view?: ComponentType; href?: string; desktopOnly?: boolean }
 
@@ -38,6 +41,8 @@ const ITEMS: Item[] = [
   { id: 'shortcuts', label: 'Keyboard', about: 'Shortcuts for every section', icon: Keyboard, view: ShortcutSettings, desktopOnly: true },
   { id: 'privacy', label: 'Privacy and your data', about: 'Who sees what, a copy of it, and deleting it', icon: Lock, view: PrivacySettings },
   { id: 'help', label: 'Help', about: 'Ask us something, and see our answer', icon: Help, view: HelpSettings },
+  // Only the Android app updates itself. The website is always the newest version.
+  ...(hasUpdates ? [{ id: 'version', label: 'Version', about: 'Updates for this app', icon: Version, view: VersionSettings }] : []),
 ]
 
 export function Component() {

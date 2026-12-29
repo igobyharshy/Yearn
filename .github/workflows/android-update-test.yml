@@ -1,0 +1,30 @@
+# Updates the real app on an emulator, from inside the app. It takes about 15 minutes, so it
+# only runs by hand: do that before merging a change to updating, signing or publishing.
+name: Android update test
+on:
+  workflow_dispatch:
+concurrency:
+  group: android-update-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: bash scripts/test-update-build.sh updates
+      - run: sudo chmod 666 /dev/kvm
+      - name: Android 15, which moves to the private key
+        run: bash scripts/test-update-phone.sh 35 updates
+      - name: Android 11, which stays with the test key
+        if: success() || failure()
+        run: bash scripts/test-update-phone.sh 30 updates

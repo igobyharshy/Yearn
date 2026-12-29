@@ -24,6 +24,7 @@ import { titleOf, whenLine } from '@/sections/plans/words'
 import { useHero } from '@/shell/hero'
 import { NudgeAsk } from '@/shell/NudgeAsk'
 import { Page, Panes } from '@/shell/Page'
+import { UpdateCard } from '@/shell/Update'
 import { Button, ButtonLink, cx, Dialog, Empty, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './today.module.css'
 
@@ -38,6 +39,7 @@ export function Component() {
       <Panes
         main={
           <div className={styles.main}>
+            <UpdateCard />
             {daily.item ? (
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={daily.item.prompt_id} {...enter}>

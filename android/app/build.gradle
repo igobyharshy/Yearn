@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+// The version has one home, package.json. Its build number only goes up as long as the version does: 0.4.0 is 400.
+// The two YEARN_ settings are for testing an update (scripts/test-update.sh) and are never set for a release.
+def version = System.getenv("YEARN_VERSION") ?: new groovy.json.JsonSlurper().parse(file("../../package.json")).version
+def (major, minor, patch) = version.tokenize('.')*.toInteger()
+def updatesUrl = System.getenv("YEARN_UPDATES_URL") ?: "https://github.com/igobyharshy/yearn-updates/releases/download/android/"
+
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
@@ -13,8 +19,10 @@ android {
     defaultConfig {
         applicationId "app.yearn.couples"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode((System.getenv("YEARN_BUILD") ?: "3") as Integer)
-        versionName "0.3.0"
+        versionCode major * 10000 + minor * 100 + patch
+        versionName version
+        buildConfigField "String", "UPDATES_URL", "\"${updatesUrl}\""
+        manifestPlaceholders = [cleartext: updatesUrl.startsWith("http:")]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,15 +30,15 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Test builds share a key that is kept in the repository, so a new build installs over the last one.
-    // A store release must use its own key, passed in through the environment and never committed.
+    buildFeatures { buildConfig = true }
+    // Every build is signed with a test key that is kept in the repository. What people install is signed again with
+    // Yearn's private key: see scripts/sign-android.sh.
     signingConfigs {
         release {
-            def ownKey = System.getenv("YEARN_KEYSTORE")
-            storeFile = file(ownKey ?: "test.keystore")
-            storePassword = ownKey ? System.getenv("YEARN_KEYSTORE_PASSWORD") : "android"
-            keyAlias = ownKey ? System.getenv("YEARN_KEY_ALIAS") : "yearn-test"
-            keyPassword = ownKey ? System.getenv("YEARN_KEY_PASSWORD") : "android"
+            storeFile = file("test.keystore")
+            storePassword = "android"
+            keyAlias = "yearn-test"
+            keyPassword = "android"
         }
     }
     buildTypes {

@@ -5,6 +5,8 @@ const config: CapacitorConfig = {
   appName: 'Yearn',
   webDir: 'dist',
   backgroundColor: '#fff0f1',
+  // Only scripts/test-update-build.sh sets this, to look inside the app on an emulator.
+  android: { webContentsDebuggingEnabled: process.env.YEARN_INSPECT ? true : undefined },
   plugins: {
     Keyboard: { resizeOnFullScreen: true },
     // Shown while the app is open too. The server only sends then when nobody is looking, or as the test.

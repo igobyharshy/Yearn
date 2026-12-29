@@ -6,7 +6,8 @@
 |---|---|
 | Website | Vercel project `yearn-couples`, https://yearn-couples.vercel.app. A push to `main` publishes it |
 | Data, sign-in, live updates, files | Supabase project `yearn` (`qtfbhtuoyppmbwfwyrwl`, Mumbai), free plan |
-| Installable apps | GitHub Actions workflow "Apps", started by hand or by a `v*` tag |
+| Android app | GitHub Actions workflow "Android release". A new version on `main` is offered in the app: see "Releasing the Android app" |
+| Desktop apps | GitHub Actions workflow "Apps", started by hand or by a `v*` tag |
 
 The Supabase address and publishable key in `src/lib/config.ts` are public by design. The database decides who can read what. The service key is never in this repository or in the apps.
 
@@ -16,7 +17,7 @@ The Supabase address and publishable key in `src/lib/config.ts` are public by de
 2. **No password reset by email**, for the same reason. For a test, someone with dashboard access can set a new password under Authentication, Users.
    To fix both: add an email provider under Authentication, Emails, SMTP. Then turn on "Confirm email", replace the call to `sign-up` with `supabase.auth.signUp`, add the reset screens and delete the function.
 3. **The free Supabase plan pauses a project after about a week without use** and has no backups to restore from. Open the dashboard to wake it. Move to a paid plan before real couples depend on it.
-4. **Test builds share a signing key** that is kept in the repository, so a new APK installs over the last. Anyone with the repository can sign with it. A Play Store release must use its own key through `YEARN_KEYSTORE`, `YEARN_KEYSTORE_PASSWORD`, `YEARN_KEY_ALIAS` and `YEARN_KEY_PASSWORD`, and its fingerprint must be added to `public/.well-known/assetlinks.json`.
+4. **Phones with Android 12 or older still trust the old test key**, which is in this repository, because Android only takes the move to a new key seriously from version 13 on. The app only gets updates from the updates repository, so someone would need that as well. A Play Store release cannot update itself this way: Google forbids it, and `hasUpdates` has to be off in that build.
 5. **Desktop builds are not signed**, so Windows and macOS warn on first open.
 6. **People who run the Supabase project can read answers** in the database. They are encrypted on the way and on disk, not end to end. Do not promise more than that.
 7. **Notifications on Android need a Firebase project**, which belongs to the project owner: see "Notifications" below. In the browser they work without it. The desktop app has none.
@@ -43,6 +44,19 @@ update private.nudge_service set url = 'https://qtfbhtuoyppmbwfwyrwl.supabase.co
   select net.http_post(url := url, body := '{"check": true}'::jsonb, headers := jsonb_build_object('Content-Type', 'application/json', 'x-nudge-key', key)) from private.nudge_service;
   ```
 - **Is it working?** `select status_code, content from net._http_response order by id desc limit 5` shows how many were sent, gone and failed. It never shows to whom or what.
+
+## Releasing the Android app
+
+1. Raise `version` in `package.json` (and in `package-lock.json`: `npm version 0.5.0 --no-git-tag-version` does both). Every part stays under 100. This is the only place the version is written.
+2. Merge to `main`. The workflow "Android release" builds the app, signs it and puts it in the public repository [yearn-updates](https://github.com/igobyharshy/yearn-updates), which holds nothing else.
+3. Phones find it the next time Yearn is opened, at most every three hours, or at once with "Check" in Settings, Version.
+
+A merge that leaves the version alone changes the website and nothing on phones.
+
+- **`YEARN_KEY_PASSWORD`** (a secret of this repository) opens the signing key in `android/signing/yearn.p12`. The project owner keeps the password somewhere safe as well: GitHub never shows it again, and without it nobody can update Yearn without uninstalling it first. Never replace the key.
+- **`UPDATES_TOKEN`** (a secret of this repository) may write to `yearn-updates` and nothing else. It expires. The release then fails at "Publish" until there is a new one, and phones keep the version they have.
+- **To take a version back**, release the old code under a higher version. Android never goes down.
+- The workflow "Android update test" updates the real app on two emulators. To run it on one of your own: `bash scripts/test-update-build.sh updates && node scripts/test-update.mjs updates`.
 
 ## Changing the database
 

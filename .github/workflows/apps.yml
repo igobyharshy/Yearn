@@ -1,4 +1,5 @@
-# Builds the installable apps. It runs by hand or for a version tag, not on every push, to save build minutes.
+# Builds the desktop apps. The Android app has its own workflow, android.yml.
+# It runs by hand or for a version tag, not on every push, to save build minutes.
 name: Apps
 on:
   workflow_dispatch:
@@ -13,22 +14,6 @@ permissions:
   contents: read
 
 jobs:
-  android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version-file: .nvmrc, cache: npm }
-      - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: 21, cache: gradle }
-      - run: npm ci
-        env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1 }
-      - run: npm run android:apk
-        env: { YEARN_BUILD: '${{ github.run_number }}' }
-      - uses: actions/upload-artifact@v7
-        with: { name: yearn-android, path: android/app/build/outputs/apk/release/*.apk }
-
   desktop:
     strategy:
       fail-fast: false

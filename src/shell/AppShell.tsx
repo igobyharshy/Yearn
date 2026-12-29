@@ -18,6 +18,7 @@ import styles from './AppShell.module.css'
 import { type Command, useCommands, useShortcuts } from './commands'
 import { direction } from './direction'
 import { Palette } from './Palette'
+import { UpdateNews } from './Update'
 
 const PaletteContext = createContext<() => void>(() => {})
 export const useOpenPalette = () => use(PaletteContext)
@@ -67,6 +68,7 @@ export function AppShell() {
         </div>
         {frame === 'phone' && !inner && <Bar />}
       </div>
+      <UpdateNews />
       <Palette open={palette} onClose={() => setPalette(false)} />
     </PaletteContext>
   )
