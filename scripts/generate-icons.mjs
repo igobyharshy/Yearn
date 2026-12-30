@@ -1,64 +1,63 @@
-// Draws the app icon, two hearts leaning on each other, and writes every size each platform needs.
+// Draws the app icon, a strawberry and a blueberry side by side, and writes every size each platform needs.
+// It is one fixed picture: it does not follow the colours or the fruits people choose in the app.
 // Run with `npm run icons` after changing it.
 import { mkdir, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
 
 // The picture is drawn on a square of 120.
 const SIZE = 120
-const LIGHT = '#fdd3df'
-const DEEP = '#e2638e'
-const DEEP_AT = 0.85 // how far along the gradient the deep pink is reached
+const LIGHT = '#fff0f4'
+const DEEP = '#f09ab5'
 const FROM = [12, 0]
 const TO = [108, 120]
 
-// One heart around 0,0: where it starts, then its curves, three points each.
-const HEART = [[0, 8.5], [-10, 2], [-10, -7], [-4.5, -7], [-1.5, -7], [0, -4], [0, -4], [0, -4], [1.5, -7], [4.5, -7], [10, -7], [10, 2], [0, 8.5]]
-const HEARTS = [
-  { tilt: -14, around: [48, 58], at: [47, 57], opacity: 0.5 }, // the see-through one, behind
-  { tilt: 12, around: [72, 64], at: [73, 65], opacity: 1 },
-].map(({ tilt, around, at, opacity }) => {
-  const [sin, cos] = [Math.sin((tilt * Math.PI) / 180), Math.cos((tilt * Math.PI) / 180)]
-  const points = HEART.map(([hx, hy]) => {
-    const [x, y] = [at[0] + hx * 3.3 - around[0], at[1] + hy * 3.3 - around[1]]
-    return [around[0] + x * cos - y * sin, around[1] + x * sin + y * cos]
-  })
-  return { points, opacity }
-})
+/** Changes every point of a path. The paths here only use M, C, L and Z, so their numbers are always pairs. */
+const move = (d, place) => d.replace(/(-?[\d.]+),(-?[\d.]+)/g, (_, x, y) => place([Number(x), Number(y)]).map((n) => Number(n.toFixed(2))).join(','))
 
-/** The points of a curve, to measure it. */
-const along = (p) => [0, 3, 6, 9].flatMap((i) => Array.from({ length: 41 }, (_, n) => {
-  const t = n / 40
-  return [0, 1].map((axis) => (1 - t) ** 3 * p[i][axis] + 3 * (1 - t) ** 2 * t * p[i + 1][axis] + 3 * (1 - t) * t ** 2 * p[i + 2][axis] + t ** 3 * p[i + 3][axis])
-}))
-const edge = HEARTS.flatMap((h) => along(h.points))
-const [xs, ys] = [0, 1].map((axis) => edge.map((p) => p[axis]))
-const box = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, width: Math.max(...xs) - Math.min(...xs) }
+// Each fruit is drawn on a square of 100, then made smaller, tilted and put in its place. Back to front.
+// `flat` is how solid a part is where a phone shows the icon in one colour.
+const PARTS = [
+  { at: [80, 62], tilt: 9, parts: [
+    { fill: '#5f86e0', flat: 0.45, d: 'M50,17C73,17,90,34,90,56C90,79,73,95,50,95C27,95,10,79,10,56C10,34,27,17,50,17Z' },
+    { fill: '#2b3f8a', opacity: 0.32, flat: 0.45, d: 'M50,36L40,33L33,37L35,28L30,20L41,20L50,13L59,20L70,20L65,28L67,37L60,33Z' },
+  ] },
+  { at: [41, 63], tilt: -7, parts: [
+    { fill: '#ee5f7d', flat: 0.8, d: 'M50,24C70,14,94,26,88,48C82,72,62,92,50,95C38,92,18,72,12,48C6,26,30,14,50,24Z' },
+    { fill: '#6fb37c', flat: 1, d: 'M50,30L38,36L36,26L22,25L36,16L50,18L64,16L78,25L64,26L62,36Z' },
+  ] },
+].flatMap(({ at, tilt, parts }) => {
+  const [sin, cos] = [Math.sin((tilt * Math.PI) / 180), Math.cos((tilt * Math.PI) / 180)]
+  const place = ([px, py]) => {
+    const [x, y] = [(px - 50) * 0.6, (py - 56) * 0.6]
+    return [at[0] + x * cos - y * sin, at[1] + x * sin + y * cos]
+  }
+  return parts.map((part) => ({ opacity: 1, ...part, d: move(part.d, place) }))
+})
+// Where the two fruits are in the picture, for the sizes that show nothing else.
+const BOX = { x: 60.3, y: 61.5, width: 87.4 }
 
 /** Puts the whole picture in a square of `size`, starting at `inset` from its edges. */
 const whole = (size, inset = 0) => {
   const k = (size - 2 * inset) / SIZE
   return ([x, y]) => [inset + x * k, inset + y * k]
 }
-/** Puts only the hearts in the middle of a square of `size`, `width` of it wide. */
+/** Puts only the fruits in the middle of a square of `size`, `width` of it wide. */
 const close = (size, width) => {
-  const k = (size * width) / box.width
-  return ([x, y]) => [size / 2 + (x - box.x) * k, size / 2 + (y - box.y) * k]
+  const k = (size * width) / BOX.width
+  return ([x, y]) => [size / 2 + (x - BOX.x) * k, size / 2 + (y - BOX.y) * k]
 }
 
-const xy = (p) => p.map((n) => Number(n.toFixed(2))).join(',')
-const path = (points, place) => {
-  const [start, ...rest] = points.map((p) => xy(place(p)))
-  return `M${start}C${rest.join(' ')}Z`
-}
-
-const svgHearts = (place) => HEARTS.map((h) => `<path d="${path(h.points, place)}" fill="#fff"${h.opacity < 1 ? ` opacity="${h.opacity}"` : ''}/>`).join('\n  ')
+const svgFruits = (place, flat) => PARTS.map((p) => {
+  const opacity = flat ? p.flat : p.opacity
+  return `<path d="${move(p.d, place)}" fill="${flat ?? p.fill}"${opacity < 1 ? ` opacity="${opacity}"` : ''}/>`
+}).join('\n  ')
 
 function svg(corner = 0) {
   const [[x1, y1], [x2, y2]] = [FROM, TO]
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}">
-  <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop stop-color="${LIGHT}"/><stop offset="${DEEP_AT}" stop-color="${DEEP}"/></linearGradient>
+  <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop stop-color="${LIGHT}"/><stop offset="1" stop-color="${DEEP}"/></linearGradient>
   <rect width="${SIZE}" height="${SIZE}" rx="${corner}" fill="url(#g)"/>
-  ${svgHearts(whole(SIZE))}
+  ${svgFruits(whole(SIZE))}
 </svg>
 `
 }
@@ -69,26 +68,21 @@ const vector = (size, body) => `<?xml version="1.0" encoding="utf-8"?>
     android:width="${size}dp" android:height="${size}dp" android:viewportWidth="${size}" android:viewportHeight="${size}">
 ${body}</vector>
 `
-const vectorHearts = (place, colour = '#FFFFFF') => HEARTS.map((h) => `    <path android:pathData="${path(h.points, place)}" android:fillColor="${colour}" android:fillAlpha="${h.opacity}" />\n`).join('')
+const vectorFruits = (place, flat) => PARTS.map((p) =>
+  `    <path android:pathData="${move(p.d, place)}" android:fillColor="${flat ?? p.fill}" android:fillAlpha="${flat ? p.flat : p.opacity}" />\n`).join('')
 
 // An adaptive icon is 108 wide, and a phone shows the middle 72 of it. That part is the whole picture.
 const launcher = whole(108, 18)
-const vectorGradient = (shape) => {
-  const [[x1, y1], [x2, y2]] = [launcher(FROM), launcher(TO)]
-  return `    <path android:pathData="${shape}">
+const [[startX, startY], [endX, endY]] = [launcher(FROM), launcher(TO)]
+const background = `    <path android:pathData="M0,0H108V108H0Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="${x1.toFixed(2)}" android:startY="${y1.toFixed(2)}" android:endX="${x2.toFixed(2)}" android:endY="${y2.toFixed(2)}">
-                <item android:offset="0" android:color="${LIGHT}" />
-                <item android:offset="${DEEP_AT}" android:color="${DEEP}" />
-                <item android:offset="1" android:color="${DEEP}" />
-            </gradient>
+            <gradient android:type="linear" android:startX="${startX}" android:startY="${startY}" android:endX="${endX}" android:endY="${endY}" android:startColor="${LIGHT}" android:endColor="${DEEP}" />
         </aapt:attr>
     </path>
 `
-}
 
 // One colour, for the status bar, where only how solid each part is survives.
-const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${svgHearts(close(96, 0.96))}</svg>`
+const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${svgFruits(close(96, 0.96), '#fff')}</svg>`
 
 const ROUNDED = 26
 const png = (corner, size, file) => sharp(Buffer.from(svg(corner)), { density: (72 * size) / SIZE }).resize(size, size).png().toFile(file)
@@ -104,10 +98,8 @@ await Promise.all([
   png(0, 180, 'public/apple-touch-icon.png'),
   png(ROUNDED, 1024, 'desktop/build/icon.png'),
   sharp(Buffer.from(badge)).png().toFile('public/badge-96.png'),
-  writeFile(`${res}/drawable/ic_nudge.xml`, vector(24, vectorHearts(close(24, 0.96)))),
-  writeFile(`${res}/drawable/ic_launcher_background.xml`, vector(108, vectorGradient('M0,0H108V108H0Z'))),
-  writeFile(`${res}/drawable/ic_launcher_foreground.xml`, vector(108, vectorHearts(launcher))),
-  writeFile(`${res}/drawable/ic_launcher_monochrome.xml`, vector(108, vectorHearts(launcher, '#000000'))),
-  // White hearts would vanish on the pale opening screen, so there they keep their pink, in a circle.
-  writeFile(`${res}/drawable/ic_splash.xml`, vector(108, vectorGradient('M54,18A36,36 0 1 1 54,90A36,36 0 1 1 54,18Z') + vectorHearts(launcher))),
+  writeFile(`${res}/drawable/ic_nudge.xml`, vector(24, vectorFruits(close(24, 0.96), '#FFFFFF'))),
+  writeFile(`${res}/drawable/ic_launcher_background.xml`, vector(108, background)),
+  writeFile(`${res}/drawable/ic_launcher_foreground.xml`, vector(108, vectorFruits(launcher))),
+  writeFile(`${res}/drawable/ic_launcher_monochrome.xml`, vector(108, vectorFruits(launcher, '#000000'))),
 ])
