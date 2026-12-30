@@ -4,7 +4,7 @@
 
 | What | Where |
 |---|---|
-| Website | Vercel project `yearn-couples`, https://yearn-couples.vercel.app. A push to `main` publishes it |
+| Website | Vercel project `yearn-couples`, https://yearn-couples.vercel.app. A push to `main` publishes it. Open pages move to the new version by themselves: see `src/lib/fresh.ts` |
 | Data, sign-in, live updates, files | Supabase project `yearn` (`qtfbhtuoyppmbwfwyrwl`, Mumbai), free plan |
 | Android app | GitHub Actions workflow "Android release". A new version on `main` is offered in the app: see "Releasing the Android app" |
 | Desktop apps | GitHub Actions workflow "Apps", started by hand or by a `v*` tag |
