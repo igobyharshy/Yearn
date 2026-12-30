@@ -185,6 +185,7 @@ test('settings keep, share and forget', async ({ browser }) => {
 })
 
 test('several answers to one question, and reading them back', async ({ browser }) => {
+  test.setTimeout(120_000) // the longest of them, and it waits for a slow connection on purpose
   const [ana, ben] = await couple(browser, { ...frames.desktop, ...calm }, { ...frames.phone, ...calm })
   const errors = watch(ana, ben)
   const a = ana.page

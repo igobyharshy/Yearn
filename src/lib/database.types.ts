@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "answers": {
                   Row: {
-                    "answered_at": string,"author_id": string,"body": string | null,"choice": string | null,"choices": string[] | null,"edited_at": string | null,"id": string,"media_kind": string | null,"media_path": string | null,"on_time": boolean,"passed": boolean,"saved_at": string,"thread_id": string
+                    "answered_at": string,"author_id": string,"body": string | null,"choice": string | null,"choices": (string)[] | null,"edited_at": string | null,"id": string,"media_kind": string | null,"media_path": string | null,"on_time": boolean,"passed": boolean,"saved_at": string,"thread_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answered_at": string,"author_id": string,"body"?: string | null,"choice"?: string | null,"choices"?: string[] | null,"edited_at"?: string | null,"id": string,"media_kind"?: string | null,"media_path"?: string | null,"on_time"?: boolean,"passed"?: boolean,"saved_at"?: string,"thread_id": string
+                    "answered_at": string,"author_id": string,"body"?: string | null,"choice"?: string | null,"choices"?: (string)[] | null,"edited_at"?: string | null,"id": string,"media_kind"?: string | null,"media_path"?: string | null,"on_time"?: boolean,"passed"?: boolean,"saved_at"?: string,"thread_id": string
                   }
                   Update: {
-                    "answered_at"?: string,"author_id"?: string,"body"?: string | null,"choice"?: string | null,"choices"?: string[] | null,"edited_at"?: string | null,"id"?: string,"media_kind"?: string | null,"media_path"?: string | null,"on_time"?: boolean,"passed"?: boolean,"saved_at"?: string,"thread_id"?: string
+                    "answered_at"?: string,"author_id"?: string,"body"?: string | null,"choice"?: string | null,"choices"?: (string)[] | null,"edited_at"?: string | null,"id"?: string,"media_kind"?: string | null,"media_path"?: string | null,"on_time"?: boolean,"passed"?: boolean,"saved_at"?: string,"thread_id"?: string
                   }
                   Relationships: [
                     {
@@ -277,6 +277,162 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "topics"
       referencedColumns: ["slug"]
+    }
+                  ]
+                },"pet_places": {
+                  Row: {
+                    "couple_id": string,"spot": string,"thing": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "couple_id": string,"spot": string,"thing"?: string | null
+                  }
+                  Update: {
+                    "couple_id"?: string,"spot"?: string,"thing"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pet_places_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pet_places_thing_fkey"
+      columns: ["thing"]
+isOneToOne: false
+      referencedRelation: "pet_shop"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pet_shop": {
+                  Row: {
+                    "id": string,"price": number,"spot": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": string,"price": number,"spot"?: string | null
+                  }
+                  Update: {
+                    "id"?: string,"price"?: number,"spot"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"pet_things": {
+                  Row: {
+                    "cost": number,"couple_id": string,"created_at": string,"thing": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost": number,"couple_id": string,"created_at"?: string,"thing": string
+                  }
+                  Update: {
+                    "cost"?: number,"couple_id"?: string,"created_at"?: string,"thing"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pet_things_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pet_things_thing_fkey"
+      columns: ["thing"]
+isOneToOne: false
+      referencedRelation: "pet_shop"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pet_treats": {
+                  Row: {
+                    "cost": number,"couple_id": string,"created_at": string,"food": string,"id": string,"pet_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost": number,"couple_id": string,"created_at"?: string,"food": string,"id": string,"pet_id": string
+                  }
+                  Update: {
+                    "cost"?: number,"couple_id"?: string,"created_at"?: string,"food"?: string,"id"?: string,"pet_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pet_treats_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pet_treats_food_fkey"
+      columns: ["food"]
+isOneToOne: false
+      referencedRelation: "pet_shop"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pet_treats_pet_id_fkey"
+      columns: ["pet_id"]
+isOneToOne: false
+      referencedRelation: "pets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pet_types": {
+                  Row: {
+                    "in_water": boolean,"kind": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "in_water": boolean,"kind": string,"type": string
+                  }
+                  Update: {
+                    "in_water"?: boolean,"kind"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"pets": {
+                  Row: {
+                    "cleaned_at": string | null,"cost": number,"couple_id": string,"created_at": string,"created_by": string,"eyes": string | null,"fed_at": string | null,"head": string | null,"id": string,"kind": string,"name": string,"neck": string | null,"petted_at": string | null,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cleaned_at"?: string | null,"cost": number,"couple_id": string,"created_at"?: string,"created_by": string,"eyes"?: string | null,"fed_at"?: string | null,"head"?: string | null,"id": string,"kind": string,"name": string,"neck"?: string | null,"petted_at"?: string | null,"type": string
+                  }
+                  Update: {
+                    "cleaned_at"?: string | null,"cost"?: number,"couple_id"?: string,"created_at"?: string,"created_by"?: string,"eyes"?: string | null,"fed_at"?: string | null,"head"?: string | null,"id"?: string,"kind"?: string,"name"?: string,"neck"?: string | null,"petted_at"?: string | null,"type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pets_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pets_eyes_fkey"
+      columns: ["eyes"]
+isOneToOne: false
+      referencedRelation: "pet_shop"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pets_head_fkey"
+      columns: ["head"]
+isOneToOne: false
+      referencedRelation: "pet_shop"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pets_kind_type_fkey"
+      columns: ["kind","type"]
+isOneToOne: false
+      referencedRelation: "pet_types"
+      referencedColumns: ["kind","type"]
+    },{
+      foreignKeyName: "pets_neck_fkey"
+      columns: ["neck"]
+isOneToOne: false
+      referencedRelation: "pet_shop"
+      referencedColumns: ["id"]
     }
                   ]
                 },"profiles": {
@@ -563,13 +719,22 @@ isOneToOne: false
 "accept_step":
 { Args: { "p_due"?: string,"p_step": string }; Returns: string
                            },
+"adopt_pet":
+{ Args: { "p_cost": number,"p_id": string,"p_kind": string,"p_name": string,"p_type": string }; Returns: undefined
+                           },
 "allow_signup":
 { Args: { "p_ip_hash": string }; Returns: boolean
+                           },
+"buy_pet_thing":
+{ Args: { "p_cost": number,"p_thing": string }; Returns: undefined
                            },
 "calendars_connected":
 { Args: Record<PropertyKey, never>; Returns: {
               "mine": number,"read_at": string,"theirs": number
             }[]
+                           },
+"care_for_pet":
+{ Args: { "p_how": string,"p_pet": string }; Returns: undefined
                            },
 "checkin_status":
 { Args: { "p_week": string }; Returns: {
@@ -599,6 +764,9 @@ isOneToOne: false
                            },
 "delete_my_past":
 { Args: { "p_couple": string }; Returns: undefined
+                           },
+"dress_pet":
+{ Args: { "p_pet": string,"p_spot": string,"p_thing": string }; Returns: undefined
                            },
 "drop_devices":
 { Args: { "p_addresses": (string)[],"p_key": string }; Returns: undefined
@@ -657,6 +825,9 @@ isOneToOne: false
 "open_thread":
 { Args: { "p_prompt": string }; Returns: string
                            },
+"our_coins":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "our_repairs":
 { Args: { "p_today": string }; Returns: {
               "created_at": string,"id": string,"my_ready": boolean,"opened_by": string,"pause_until": string,"paused_by": string,"revisit_on": string,"settled_at": string,"status": string,"their_ready": boolean,"title": string,"turn": string,"updated_at": string
@@ -672,6 +843,9 @@ isOneToOne: false
                            },
 "pause_repair":
 { Args: { "p_repair": string,"p_until": string }; Returns: undefined
+                           },
+"place_pet_thing":
+{ Args: { "p_spot": string,"p_thing": string }; Returns: undefined
                            },
 "preview_invite":
 { Args: { "p_code": string }; Returns: {
@@ -693,12 +867,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "submit_answer":
-{ Args: { "p_answered_at"?: string,"p_body"?: string,"p_choice"?: string,"p_choices"?: string[],"p_id": string,"p_media_kind"?: string,"p_media_path"?: string,"p_passed"?: boolean,"p_prompt"?: string,"p_thread": string,"p_timezone"?: string }; Returns: {
+{ Args: { "p_answered_at"?: string,"p_body"?: string,"p_choice"?: string,"p_choices"?: (string)[],"p_id": string,"p_media_kind"?: string,"p_media_path"?: string,"p_passed"?: boolean,"p_prompt"?: string,"p_thread": string,"p_timezone"?: string }; Returns: {
               "answered_at": string,
 "author_id": string,
 "body": string | null,
 "choice": string | null,
-"choices": string[] | null,
+"choices": (string)[] | null,
 "edited_at": string | null,
 "id": string,
 "media_kind": string | null,
@@ -722,6 +896,9 @@ isOneToOne: false
                            },
 "test_nudge":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"treat_pet":
+{ Args: { "p_cost": number,"p_food": string,"p_id": string,"p_pet": string }; Returns: undefined
                            },
 "web_push_key":
 { Args: Record<PropertyKey, never>; Returns: string
