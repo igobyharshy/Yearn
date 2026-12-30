@@ -38,6 +38,10 @@ export interface AnswerDraft {
   dropFile?: string
 }
 interface ThreadData { answers: Answer[]; messages: Message[]; reactions: Reaction[] }
+/** An answer, short enough to read in a list, and both of them for every question of a pack. */
+export type Said = Pick<Answer, 'choice' | 'choices' | 'body' | 'passed' | 'media_kind'>
+export interface BothSaid { mine: Said | null; theirs: Said | null }
+export type PackAnswers = Record<string, BothSaid>
 export type Reaction = Tables['reactions']['Row']
 export type ReactionKind = 'love' | 'laugh' | 'same' | 'wow' | 'hug' | 'more'
 
@@ -66,6 +70,8 @@ registerSender<AnswerDraft>('answer', async ({ id, coupleId, payload: p, created
   queryClient.setQueryData(['talk', coupleId, 'thread', p.threadId], (d: ThreadData | undefined): ThreadData => ({
     messages: d?.messages ?? [], reactions: d?.reactions ?? [], answers: [...(d?.answers ?? []).filter((a) => a.author_id !== saved.author_id), saved],
   }))
+  queryClient.setQueriesData({ queryKey: ['talk', coupleId, 'pack-answers'] }, (said: PackAnswers | undefined) =>
+    said?.[p.threadId] ? { ...said, [p.threadId]: { ...said[p.threadId]!, mine: { choice: saved.choice, choices: saved.choices, body: saved.body, passed: saved.passed, media_kind: saved.media_kind } } } : said)
   queryClient.setQueryData(['talk', coupleId, 'inbox'], (items: InboxItem[] | undefined) =>
     items?.map((i) => (i.thread_id === p.threadId ? withMyAnswer(i, !!p.passed) : i)))
 })
