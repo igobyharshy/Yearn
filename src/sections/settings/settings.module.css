@@ -3,6 +3,15 @@
 .who > p { overflow-wrap: anywhere; min-width: 0; }
 /* Who you are is in the middle, and the hearts open out from there. */
 .hero { --hearts-at: 50% 50%; --hearts-size: 300px; display: grid; place-items: center; min-height: 200px; }
+/* The fruit stays beside what changes it where there is room, so all of it is in view at once. */
+.fruitPage { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); align-content: start; }
+.page:has(> .fruitPage) { max-width: 1040px; width: 100%; container-type: inline-size; }
+@container (min-width: 760px) {
+  .fruitPage { grid-template: minmax(300px, auto) auto 1fr / minmax(240px, 5fr) minmax(0, 9fr); }
+  .fruitPage > section:first-of-type { grid-area: 1 / 2 / 4 / 3; }
+  .fruitPage > .hero > svg { width: 200px; height: 200px; }
+  .fruitPage > .hero { --hearts-size: 400px; }
+}
 .item > .mine { flex: none; display: grid; place-items: center; width: 40px; }
 .themRow { display: flex; align-items: center; gap: 14px; }
 .themRow > :last-child { display: grid; min-width: 0; }

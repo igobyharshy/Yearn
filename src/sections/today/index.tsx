@@ -32,7 +32,6 @@ export function Component() {
   const daily = useDaily()
   const day = useToday()
   const status = daily.item?.status
-  const desktop = useFrame() === 'desktop'
   const { partner } = useCouple()
   return (
     <Page title="Today">
@@ -48,13 +47,12 @@ export function Component() {
               </AnimatePresence>
             ) : daily.error ? <Problem error={daily.error} retry={() => void daily.refetch()} />
               : daily.finished ? (
-                <Empty title="You have answered every question in your topics" shape="sunny" action={<ButtonLink href="/settings/topics" look="tonal">Choose topics</ButtonLink>}>
+                <Empty title="You have answered every question in your topics" action={<ButtonLink href="/settings/topics" look="tonal">Choose topics</ButtonLink>}>
                   Turn on another topic, or go back to a conversation you enjoyed.
                 </Empty>
               ) : <Skeleton height={360} radius={28} />}
             {status === 'waiting' && partner && <NudgeAsk title={`Want to know when ${partner.display_name} answers?`} />}
             {(daily.finished || (status && !['open', 'your_turn'].includes(status))) && <More />}
-            {desktop && <div className={cx(styles.side, styles.ahead)} data-board><Ahead /></div>}
           </div>
         }
         side={<Side />}
@@ -165,7 +163,6 @@ function Remember() {
 /** Beside the question on a computer, below it on a phone. */
 function Side() {
   const { partner } = useCouple()
-  const desktop = useFrame() === 'desktop'
   return (
     <div className={styles.side} data-board>
       {!partner && (
@@ -176,7 +173,7 @@ function Side() {
         </section>
       )}
       <Needs />
-      {!desktop && <Ahead />}
+      <Ahead />
       {partner && <RepairLink />}
     </div>
   )

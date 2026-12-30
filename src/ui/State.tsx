@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react'
-import { shapePath, type ShapeName } from '@/design/shapes'
+import { useSpace } from '@/lib/space'
 import { toYearnError } from '@/lib/supabase'
 import { Button } from './Button'
+import { Pair } from './Person'
 import styles from './State.module.css'
 
-/** Nothing here yet: say what will be here and how to start it. A dashed shape is one that is still to come, as it is above a question. */
-export function Empty({ title, children, action, shape = 'pebble' }: { title: string; children?: ReactNode; action?: ReactNode; shape?: ShapeName }) {
+/** Nothing here yet: say what will be here and how to start it. The two of you are there already. */
+export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  const { me, partner } = useSpace()
   return (
     <div className={styles.state} data-state>
-      <svg viewBox="0 0 160 100" width={160} height={100} className={styles.shape} aria-hidden>
-        <path d={shapePath(shape)} transform="translate(0 0)" /><path d={shapePath(shape)} transform="translate(60 0) rotate(20 50 50)" />
-      </svg>
+      <span className={styles.pair} aria-hidden><Pair me={me} partner={partner} size={80} /></span>
       <h2 className="title-l">{title}</h2>
       {children && <div className="body-l quiet measure">{children}</div>}
       {action}

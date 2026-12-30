@@ -112,7 +112,7 @@ function Todo({ onEdit }: { onEdit: (t: TaskDraft) => void }) {
         <input aria-label="Add a to-do" placeholder="Add a to-do" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} enterKeyHint="done" />
         <IconButton label="Add" type="submit" look={text.trim() ? 'filled' : 'plain'} isDisabled={!text.trim()}><Add /></IconButton>
       </form>
-      {items.length === 0 && <Empty title="Nothing to do" shape="sunny">Add something small. You can also turn any answer in Talk into a plan.</Empty>}
+      {items.length === 0 && <Empty title="Nothing to do">Add something small. You can also turn any answer in Talk into a plan.</Empty>}
       <AnimatePresence initial={false}>
         {section('Now', groups.due)}
         {section('Coming up', groups.soon)}
@@ -179,7 +179,7 @@ function Ahead({ full, onOpen }: { full?: boolean; onOpen: (e: EventDraft) => vo
           <span className="body-m quiet">{whenLine(next)}{next.place && `, ${next.place}`}</span>
         </button>
       ) : (
-        <div className="tile"><Empty title="No dates yet" shape="heart" action={<Button look="tonal" onPress={() => onOpen({})}>Add a date</Button>}>A dinner, a visit, an anniversary. The next one counts down here.</Empty></div>
+        <div className="tile"><Empty title="No dates yet" action={<Button look="tonal" onPress={() => onOpen({})}>Add a date</Button>}>A dinner, a visit, an anniversary. The next one counts down here.</Empty></div>
       )}
       {away && (
         <dl className={styles.clocks}>

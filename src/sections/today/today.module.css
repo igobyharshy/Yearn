@@ -44,12 +44,6 @@
 :global([data-style='playful']) .go { border-radius: 0; clip-path: var(--clip-clover); background: var(--md-sys-color-tertiary); color: var(--md-sys-color-on-tertiary); }
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-  /* Under the question there is room for the small tiles to stand side by side with the week. */
-  .ahead { display: flex; }
-  .ahead > * { flex: 1 1 0; min-width: 0; }
-  .ahead > section { flex: 1.6 1 0; }
-  .ahead:empty { display: none; }
-  @container (max-width: 639.98px) { .ahead { display: grid; } }
   .main { max-width: 1200px; }
   .icon { width: 36px; height: 36px; }
   .icon > svg { width: 20px; height: 20px; }

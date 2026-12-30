@@ -9,11 +9,14 @@
 .foot > p { flex: 1 1 128px; max-width: 34ch; }
 .hero .foot { margin-top: 8px; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-  .hero { padding: 24px 28px 28px; }
+  .composer.roomy textarea { min-height: clamp(112px, 18vh, 200px); }
+  .hero { --hearts-size: 380px; --hearts-at: right -70px top -70px; }
+  /* Today's question has the room, so it takes it: the words at the top, the two of you at the bottom. */
+  .hero { display: flex; flex-direction: column; min-height: clamp(260px, 42vh, 460px); padding: 24px 28px 28px; }
   .hero .prompt { font-size: 1.75rem; line-height: 2.25rem; }
   :global([data-style='playful']) .hero .prompt { font-size: 2.75rem; line-height: 1.15; }
   :global([data-style='playful']) .hero .prompt:global(.headline-m) { font-size: 2rem; line-height: 1.2; }
-  .hero .foot { margin-top: 12px; }
+  .hero .foot { margin-top: auto; padding-top: 12px; }
 }
 .composer { display: grid; gap: 14px; }
 .actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }

@@ -41,7 +41,7 @@ export function FruitSettings() {
   const look = draft ?? kept
   const changed = look.fruit !== kept.fruit || look.face !== kept.face || look.color !== kept.color
   return (
-    <>
+    <div className={styles.fruitPage}>
       <div className={cx('tile', styles.hero)} data-tone="deep"><Fruit look={look} size={136} /></div>
       <section className={cx('tile', styles.group)} aria-label="Your fruit">
         <FruitPicker look={look} onChange={setDraft} />
@@ -53,7 +53,7 @@ export function FruitSettings() {
           <div><h2 className="title-l">{partner.display_name}'s fruit</h2><p className="body-m quiet">{fruitLabel(fruitOf(partner))}. Only {partner.display_name} can change it.</p></div>
         </section>
       )}
-    </>
+    </div>
   )
 }
 

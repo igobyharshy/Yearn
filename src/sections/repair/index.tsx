@@ -65,9 +65,9 @@ function RepairHome() {
   let main
   if (isPending) main = <Skeleton height={320} radius={28} />
   else if (error) main = <Problem error={error} retry={() => void refetch()} />
-  else if (!partner) main = <Empty title="Repair needs the two of you" shape="cookie" action={<ButtonLink href="/pair" look="tonal">Invite your partner</ButtonLink>}>Once your partner is here, this is a calm way through a disagreement.</Empty>
+  else if (!partner) main = <Empty title="Repair needs the two of you" action={<ButtonLink href="/pair" look="tonal">Invite your partner</ButtonLink>}>Once your partner is here, this is a calm way through a disagreement.</Empty>
   else if (starting) main = <Start />
-  else if (id) main = current ? <RepairView key={id} repair={current} /> : <Empty title="This one is not here any more" shape="cookie" action={<ButtonLink href="/repair" look="tonal">Back to Repair</ButtonLink>} />
+  else if (id) main = current ? <RepairView key={id} repair={current} /> : <Empty title="This one is not here any more" action={<ButtonLink href="/repair" look="tonal">Back to Repair</ButtonLink>} />
   else main = desktop ? waiting.length ? <Landing waiting={waiting} them={them} /> : <Intro /> : open.length + settled.length > 0 ? <>{list}<Intro /></> : <><Intro />{list}</>
 
   return (
@@ -100,7 +100,7 @@ function List({ title, items, them, current }: { title: string; items: Repair[];
 /** On a computer, when something needs you: what it is, and one press to go on with it. */
 function Landing({ waiting: [first, ...more], them }: { waiting: Repair[]; them: string }) {
   return (
-    <Empty title={`“${first!.title}”`} shape="cookie" action={<ButtonLink href={`/repair/${first!.id}`} size="l">Go on with it</ButtonLink>}>
+    <Empty title={`“${first!.title}”`} action={<ButtonLink href={`/repair/${first!.id}`} size="l">Go on with it</ButtonLink>}>
       {repairLine(first!, them)}.{more.length > 0 && ` ${more.length} more in the list ${more.length === 1 ? 'needs' : 'need'} you too.`}
     </Empty>
   )
