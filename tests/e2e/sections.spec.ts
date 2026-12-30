@@ -246,12 +246,12 @@ test('several answers to one question, and reading them back', async ({ browser 
   await expect(a.getByRole('region', { name: 'Your answer' }).getByRole('listitem')).toHaveCount(3)
 
   // A conversation: what was said is on the page of the pack too.
-  await a.goto('/explore/pack-gratitude')
+  await a.goto('/explore/pack-ask-close')
   await a.getByRole('button', { name: 'Start with the first' }).click()
   await a.getByLabel('Your answer').fill('That you make the coffee')
   await a.getByRole('button', { name: 'Send answer' }).click()
   await expect(a.getByText('Your answer is in')).toBeVisible()
-  await a.goto('/explore/pack-gratitude')
+  await a.goto('/explore/pack-ask-close')
   await expect(a.getByRole('heading', { name: 'What you said' })).toBeVisible()
   await expect(a.getByText('That you make the coffee')).toBeVisible()
   expect(errors).toEqual([])
@@ -289,6 +289,41 @@ test('sets that start an argument', async ({ browser }) => {
   for (const page of [a, b]) for (const name of ['Imran', 'Beth']) await expect(page.getByRole('main').getByText(name, { exact: true }).first()).toBeVisible()
   await a.getByRole('main').locator('a[href^="/explore/question/"]').first().click()
   await expect(a.getByText('Go further')).toBeVisible()
+  expect(errors).toEqual([])
+  await leave(ana, ben)
+})
+
+test('the older written questions are out of Explore, and what was said stays', async ({ browser }) => {
+  const [ana, ben] = await couple(browser, { ...frames.desktop, ...calm }, { ...frames.phone, ...calm })
+  const errors = watch(ana, ben)
+  const a = ana.page
+  const b = ben.page
+  // Something they talked about when Explore still listed it.
+  const thread = await ana.call<string>('rpc/open_thread', { p_prompt: 'everyday-002' })
+  for (const [p, body] of [[ana, 'The kettle is already on'], [ben, 'Nobody talks before eight']] as const) await p.call('rpc/submit_answer', { p_id: crypto.randomUUID(), p_thread: thread, p_body: body })
+
+  await a.goto('/explore')
+  await expect(a.getByRole('heading', { name: 'Quizzes' })).toBeVisible()
+  await expect(a.getByRole('heading', { name: 'Journeys' })).toHaveCount(0)
+  await expect(a.getByText(/Say it while you can|Seven days of listening/)).toHaveCount(0)
+  const topics = a.getByRole('navigation', { name: 'Topics' })
+  await expect(topics.getByRole('link', { name: /^Memories/ }), 'a topic with nothing in it is not listed').toHaveCount(0)
+  await topics.getByRole('link', { name: /^Home/ }).click()
+  await expect(a.getByRole('link', { name: /House rules/ })).toBeVisible()
+  await expect(a.getByText('Not asked yet')).toHaveCount(0)
+  await a.getByRole('searchbox').first().fill('duvet')
+  await expect(a.getByRole('link', { name: /House rules/ }), 'a search looks inside the packs').toBeVisible()
+  await a.goto('/explore/pack-gratitude')
+  await expect(a.getByRole('heading', { name: 'This one is not here' })).toBeVisible()
+
+  for (const page of [a, b]) {
+    await page.goto('/talk')
+    await page.locator(`a[href="/talk/${thread}"]`).first().click()
+    await expect(page.getByText('The kettle is already on')).toBeVisible()
+    await expect(page.getByText('Nobody talks before eight')).toBeVisible()
+  }
+  await b.goto('/today')
+  await expect(b.getByRole('textbox', { name: 'Your answer' }), 'today still asks for words').toBeVisible()
   expect(errors).toEqual([])
   await leave(ana, ben)
 })
