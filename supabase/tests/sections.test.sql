@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(80);
+select plan(87);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000000', 'ana@test.dev', '{"name":"Ana"}'),
@@ -29,6 +29,15 @@ grant execute on function public.step(text, int) to public;
 create function public.care(n int) returns uuid language sql security definer as $$ select t.id from public.threads t where t.prompt_id = public.step('pack-care-quiz', n) $$;
 grant execute on function public.care(int) to public;
 
+-- The written packs from the first libraries are gone from Explore ----------------
+select is((select count(*)::int from packs where active and position <= 21 and kind in ('conversation', 'journey')), 0, 'no old conversation or journey is left');
+select is((select count(*)::int from packs where active and position <= 21), 10, 'the old games and quizzes stay');
+select is((select count(*)::int from prompts p join packs k on k.id = p.pack_id where p.active <> k.active), 0, 'a pack and its questions go together');
+select cmp_ok((select count(*)::int from prompts where active and daily and kind = 'open'), '>', 300, 'Today keeps its written questions');
+-- As it was when couples answered them.
+update packs set active = true where id in ('journey-listen', 'pack-desire');
+update prompts set active = true where pack_id in ('journey-listen', 'pack-desire');
+
 -- Explore: games open at once, journeys one step at a time ----------------------
 select act_as('a');
 select lives_ok($$ select open_pack('pack-home-habits') $$, 'a game opens');
@@ -44,6 +53,13 @@ select lives_ok($$ select submit_answer(gen_random_uuid(), open_thread(step('jou
 select is((select snippet from search_talk('TRAINS')), 'Trains', 'and finds it once it is open');
 select is((select count(*)::int from search_talk('%%')), 0, 'a percent sign is only a percent sign');
 select isnt(open_thread(step('journey-listen', 2)), null, 'then step two opens');
+reset role;
+update packs set active = false where id = 'journey-listen';
+update prompts set active = false where pack_id = 'journey-listen';
+select act_as('b');
+select is((select i_answered and partner_answered from inbox() where prompt_id = step('journey-listen', 1)), true, 'an answered question stays in Talk after its pack is gone');
+select is((select snippet from search_talk('TRAINS')), 'Trains', 'and can still be found and read');
+select throws_ok($$ select open_thread(step('journey-listen', 3)) $$, 'P0002', null, 'but no new one opens');
 select act_as('d');
 select is((select count(*)::int from search_talk('trains')), 0, 'a stranger finds nothing');
 select throws_like($$ select open_thread(step('pack-desire', 1)) $$, '%not on for both%', 'a sensitive topic stays shut until both turn it on');

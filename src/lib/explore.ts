@@ -6,7 +6,7 @@ import { useSpace } from './space'
 import { must, supabase, type Tables, type Topic } from './supabase'
 import { type AnswerDraft, type InboxItem, type PackAnswers, packStatus, type Status, useInbox } from './talk'
 
-export type Pack = Omit<Tables['packs']['Row'], 'kind' | 'shelf'> & { kind: 'conversation' | 'quiz' | 'game' | 'journey'; shelf: ShelfId | null }
+export type Pack = Omit<Tables['packs']['Row'], 'kind' | 'shelf'> & { kind: 'conversation' | 'quiz' | 'game'; shelf: ShelfId | null }
 export type ShelfId = 'rather' | 'wrong' | 'what_do'
 /** Packs that belong together, and what they are called. The order is the order on the page. */
 export const SHELVES: { id: ShelfId; slug: string; title: string; note: string }[] = [
@@ -14,20 +14,20 @@ export const SHELVES: { id: ShelfId; slug: string; title: string; note: string }
   { id: 'wrong', slug: 'who-is-in-the-wrong', title: 'Who is in the wrong?', note: 'Short stories where both people have a point. You each give a verdict.' },
   { id: 'what_do', slug: 'what-would-you-do', title: 'What would you do?', note: 'Situations you may meet one day. Pick everything you would do.' },
 ]
-export type Prompt = Pick<Tables['prompts']['Row'], 'id' | 'kind' | 'topic' | 'depth' | 'body' | 'stages' | 'living' | 'daily' | 'pack_id' | 'pack_position' | 'intro'>
+export type Prompt = Pick<Tables['prompts']['Row'], 'id' | 'kind' | 'topic' | 'depth' | 'body' | 'stages' | 'living' | 'pack_id' | 'pack_position' | 'intro'>
 export interface PackCard { pack: Pack; prompts: Prompt[]; items: InboxItem[]; done: number; theirs: number; both: number; status: Status }
 
 const DAY = 24 * 3600_000
 
-/** The whole library, kept on the device. It only changes with a release. */
+/** The packs and their questions, kept on the device. They only change with a release. Questions without a pack are for Today, which gets them from the database one at a time. */
 function useLibrary() {
   return useQuery({
-    queryKey: ['library', 'v3'],
+    queryKey: ['library', 'v4'],
     queryFn: async () => {
       const [topics, packs, prompts] = await Promise.all([
         supabase.from('topics').select('*').order('position'),
-        supabase.from('packs').select('*').order('position'),
-        supabase.from('prompts').select('id, kind, topic, depth, body, stages, living, daily, pack_id, pack_position, intro').eq('active', true).order('id'),
+        supabase.from('packs').select('*').neq('kind', 'journey').order('position'),
+        supabase.from('prompts').select('id, kind, topic, depth, body, stages, living, pack_id, pack_position, intro').eq('active', true).not('pack_id', 'is', null).order('id'),
       ])
       return { topics: must(topics) as Topic[], packs: must(packs) as Pack[], prompts: must(prompts) as Prompt[] }
     },
@@ -57,7 +57,6 @@ export function useExplore() {
     const fits = (p: Prompt) =>
       on.has(p.topic) && (!p.stages || !couple?.stage || p.stages.includes(couple.stage)) && (!p.living || !couple?.living || p.living.includes(couple.living))
     const byPrompt = new Map(inbox.items.map((i) => [i.prompt_id, i]))
-    const prompts = library.data.prompts.filter(fits)
     // What you have opened stays yours to finish and read, also after one of you switches its topic off.
     const known = library.data.prompts.filter((p) => fits(p) || byPrompt.has(p.id))
     const started = library.data.packs.flatMap((pack): PackCard[] => {
@@ -71,14 +70,14 @@ export function useExplore() {
       const status = missing === 0 ? packStatus(items) : items.some((i) => i.status === 'your_turn') ? 'your_turn' : items.some((i) => i.status === 'new') ? 'new' : 'open'
       return [{ pack, prompts: own, items, done, theirs, both, status }]
     })
+    const packs = started.filter((c) => on.has(c.pack.topic))
     return {
-      topics: library.data.topics.filter((t) => on.has(t.slug)),
+      /** Those with something in them. */
+      topics: library.data.topics.filter((t) => packs.some((c) => c.pack.topic === t.slug)),
       /** On for both of you: what to offer. */
-      packs: started.filter((c) => on.has(c.pack.topic)),
+      packs,
       /** Those, and the ones you opened before: what an address may lead to. */
       started,
-      questions: prompts.filter((p) => p.daily),
-      prompts,
       byPrompt,
     }
   }, [library.data, ours.data, inbox.items, couple?.stage, couple?.living])
