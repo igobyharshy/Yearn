@@ -98,7 +98,7 @@ function Talk() {
         list={
           inbox.isPending ? <div className={styles.browse}><Skeleton height={56} radius={28} /><Skeleton height={320} /></div>
             : inbox.error && !all.length ? <Problem error={inbox.error} retry={() => void inbox.refetch()} />
-              : all.length === 0 ? <Empty title="No conversations yet" shape="cookie" action={<ButtonLink href="/today" look="tonal">Today's question</ButtonLink>}>Answer today's question and it will show up here.</Empty> : (
+              : all.length === 0 ? <Empty title="No conversations yet" action={<ButtonLink href="/today" look="tonal">Today's question</ButtonLink>}>Answer today's question and it will show up here.</Empty> : (
                 <div className={styles.browse}>
                   <div className={styles.finder}>
                     <SearchBox id="talk-search" label="Search what you said" value={search} onChange={(v) => { setSearch(v); setShown(PAGE) }} />
@@ -116,7 +116,7 @@ function Talk() {
         main={open
           ? <div className={styles.main}><Exchange key={open.thread_id} item={open} />{open.status === 'waiting' && <NextUp waiting={waitingForYou(all)} />}</div>
           : threadId && inbox.isPending ? <div className={styles.main}><Skeleton height={320} radius={28} /></div>
-            : threadId ? <Empty title="That conversation is not here any more" shape="clover" action={<ButtonLink href="/talk" look="tonal">All conversations</ButtonLink>} />
+            : threadId ? <Empty title="That conversation is not here any more" action={<ButtonLink href="/talk" look="tonal">All conversations</ButtonLink>} />
               : all.length > 0 && <Landing waiting={waitingForYou(all)} today={all.find((c) => c.status === 'open' && c.items.some((i) => i.day === today()))} />}
       />
     </Page>
@@ -139,11 +139,11 @@ function Landing({ waiting, today }: { waiting: Conversation[]; today?: Conversa
   const first = waiting[0]
   if (!first) {
     return today
-      ? <Empty title="Today's question is open" shape="sunny" action={<ButtonLink href="/today" size="l">Answer it</ButtonLink>}>“{today.title}”</Empty>
-      : <Empty title="You are up to date" shape="clover">Pick a conversation to read it again, or press J and K to move through them.</Empty>
+      ? <Empty title="Today's question is open" action={<ButtonLink href="/today" size="l">Answer it</ButtonLink>}>“{today.title}”</Empty>
+      : <Empty title="You are up to date">Pick a conversation to read it again, or press J and K to move through them.</Empty>
   }
   return (
-    <Empty title={waiting.length === 1 ? 'One conversation is waiting for you' : `${waiting.length} conversations are waiting for you`} shape="clover"
+    <Empty title={waiting.length === 1 ? 'One conversation is waiting for you' : `${waiting.length} conversations are waiting for you`}
       action={<ButtonLink href={first.href} size="l">{waiting.length === 1 ? 'Open it' : 'Start with the first'}</ButtonLink>}>
       “{first.title}”
     </Empty>

@@ -52,7 +52,7 @@ function Explore() {
   else if (error || !data) main = <Problem error={error} retry={refetch} />
   else if (search.trim() && !inside) main = <Results data={data} text={search.trim()} />
   else if (threadId) main = <Question data={data} threadId={threadId} />
-  else if (packId) main = pack ? <PackView key={packId} card={pack} /> : <Gone />
+  else if (packId) main = pack ? <><PackView key={packId} card={pack} />{desktop && <Others data={data} card={pack} />}</> : <Gone />
   else if (slug) main = topic ? <TopicView data={data} topic={topic} /> : <Gone />
   else main = <Home data={data} phone={!desktop} />
 
@@ -91,7 +91,7 @@ function Explore() {
 const left = (data: Data, slug: string) =>
   data.questions.filter((q) => q.topic === slug && !['caught_up', 'new', 'passed'].includes(data.byPrompt.get(q.id)?.status ?? 'open')).length
 
-const Gone = () => <Empty title="This one is not here" shape="gem" action={<ButtonLink href="/explore" look="tonal">Back to Explore</ButtonLink>}>It may be in a topic that is not on for both of you.</Empty>
+const Gone = () => <Empty title="This one is not here" action={<ButtonLink href="/explore" look="tonal">Back to Explore</ButtonLink>}>It may be in a topic that is not on for both of you.</Empty>
 
 export function packLine(card: PackCard, partner: string): string {
   const { pack, prompts, done, status } = card
@@ -153,14 +153,21 @@ function Home({ data, phone }: { data: Data; phone: boolean }) {
   )
 }
 
-function PackList({ title, note, cards, next, name }: { title: string; note: string; cards: PackCard[]; next?: PackCard | null; name: string }) {
+function PackList({ title, note, cards, next, name }: { title: string; note?: string; cards: PackCard[]; next?: PackCard | null; name: string }) {
   if (!cards.length) return null
   return (
     <section className={styles.section}>
-      <header><h2 className="title-l">{title}</h2><p className="body-m quiet">{note}</p></header>
+      <header><h2 className="title-l">{title}</h2>{note && <p className="body-m quiet">{note}</p>}</header>
       <ul className={styles.packs} data-board>{cards.map((c) => <PackRow key={c.pack.id} card={c} name={name} still={c === next} />)}</ul>
     </section>
   )
+}
+
+/** On a computer there is room below a pack for the ones like it. */
+function Others({ data, card }: { data: Data; card: PackCard }) {
+  const { partner } = useSpace()
+  const like = data.packs.filter((p) => p !== card && p.pack.kind === card.pack.kind)
+  return <PackList title="More like this" cards={like} name={partner?.display_name ?? 'your partner'} />
 }
 
 const LOUD: Status[] = ['your_turn', 'new']
@@ -228,7 +235,7 @@ function Results({ data, text }: { data: Data; text: string }) {
   const hit = (s: string) => words.every((w) => s.toLocaleLowerCase().includes(w))
   const packs = data.packs.filter((c) => hit(`${c.pack.title} ${c.pack.description}`))
   const questions = data.questions.filter((q) => hit(q.body)).slice(0, 60)
-  if (!packs.length && !questions.length) return <Empty title={`Nothing about “${text}”`} shape="gem">Try one plain word, such as “holiday” or “sleep”.</Empty>
+  if (!packs.length && !questions.length) return <Empty title={`Nothing about “${text}”`}>Try one plain word, such as “holiday” or “sleep”.</Empty>
   return (
     <>
       <p className="visually-hidden" role="status">{packs.length + questions.length} found</p>
