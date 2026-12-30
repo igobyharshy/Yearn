@@ -281,14 +281,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "birthday": string | null,"created_at": string,"display_name": string,"id": string,"onboarded_at": string | null,"shape": string,"timezone": string,"updated_at": string
+                    "birthday": string | null,"created_at": string,"display_name": string,"face": string,"fruit": string,"fruit_color": string,"id": string,"onboarded_at": string | null,"shape": string,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "birthday"?: string | null,"created_at"?: string,"display_name": string,"id": string,"onboarded_at"?: string | null,"shape"?: string,"timezone"?: string,"updated_at"?: string
+                    "birthday"?: string | null,"created_at"?: string,"display_name": string,"face"?: string,"fruit"?: string,"fruit_color"?: string,"id": string,"onboarded_at"?: string | null,"shape"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "birthday"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"onboarded_at"?: string | null,"shape"?: string,"timezone"?: string,"updated_at"?: string
+                    "birthday"?: string | null,"created_at"?: string,"display_name"?: string,"face"?: string,"fruit"?: string,"fruit_color"?: string,"id"?: string,"onboarded_at"?: string | null,"shape"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -675,7 +675,7 @@ isOneToOne: false
                            },
 "preview_invite":
 { Args: { "p_code": string }; Returns: {
-              "inviter_name": string,"inviter_shape": string,"state": string
+              "inviter_face": string,"inviter_fruit": string,"inviter_fruit_color": string,"inviter_name": string,"inviter_shape": string,"state": string
             }[]
                            },
 "register_device":

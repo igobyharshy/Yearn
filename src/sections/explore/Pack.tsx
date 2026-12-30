@@ -184,7 +184,7 @@ function Play({ card, onClose }: { card: PackCard; onClose: () => void }) {
           <div className={cx(isChoice ? styles.answers : styles.halves, item.kind === 'most_likely' && styles.people)} role="group" aria-label="Your answer">
             {options.map((o, i) => (
               <Plain key={o.id} className={styles.half} aria-pressed={choice === o.id} data-chosen={choice === o.id || undefined} data-side={i % 2 ? 'b' : 'a'} onPress={() => pick(o.id)}>
-                {item.kind === 'most_likely' && <Person profile={o.id === 'me' ? me : partner} who={o.id === 'me' ? 'you' : 'them'} size={88} />}
+                {item.kind === 'most_likely' && <Person profile={o.id === 'me' ? me : partner} size={88} />}
                 <span className={isChoice ? 'body-l' : 'headline-s'}>{o.label}</span>
                 {desktop && <kbd>{i + 1}</kbd>}
               </Plain>
@@ -243,8 +243,8 @@ function OutcomeRow({ item, picks }: { item: InboxItem; picks: Picks }) {
           <span className={styles.samePick}><Pair me={me} partner={partner} size={28} /><span className="title-m">{mine}</span></span>
         ) : (
           <span className={styles.twoPicks}>
-            <span><Person profile={me} who="you" size={28} /><span className="title-m">{mine}</span></span>
-            <span><Person profile={partner} who="them" size={28} /><span className="title-m">{other}</span></span>
+            <span><Person profile={me} size={28} /><span className="title-m">{mine}</span></span>
+            <span><Person profile={partner} size={28} /><span className="title-m">{other}</span></span>
           </span>
         )}
         <span className={cx('label-l', styles.talkGo)}><TalkIcon />{item.message_count ? `${item.message_count} ${item.message_count === 1 ? 'message' : 'messages'}` : 'Talk about it'}</span>

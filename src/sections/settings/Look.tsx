@@ -8,8 +8,8 @@ import { Group } from './index'
 import styles from './Look.module.css'
 
 const STYLES: { id: LookStyle; label: string; note: string }[] = [
-  { id: 'playful', label: 'Playful', note: 'Big tiles, big numbers, more colour' },
-  { id: 'standard', label: 'Standard', note: 'Calm surfaces and plain type' },
+  { id: 'playful', label: 'Playful', note: 'Soft gradients and more colour' },
+  { id: 'standard', label: 'Standard', note: 'Calm and plain' },
 ]
 
 /** How Yearn looks on this device: a style, two colours, and light or dark. Each one is kept as you pick it. */
@@ -31,7 +31,7 @@ export function LookSettings() {
         <RadioGroup aria-label="Colours" value={look.accent} onChange={(v) => { haptic.select(); setLook({ accent: v as Accent }) }} orientation="horizontal" className={styles.accents}>
           {ACCENTS.map((a) => (
             <Radio key={a.id} value={a.id} className={styles.accent!}>
-              <span className={styles.swatch} data-accent={a.id} aria-hidden><Shape shape="cookie" size={34} /><Shape shape="cookie" size={34} /></span>
+              <span className={styles.swatch} data-accent={a.id} aria-hidden><i /><i /></span>
               <span className="label-m">{a.label}</span>
             </Radio>
           ))}

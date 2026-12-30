@@ -10,10 +10,7 @@
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { :global([data-style='standard']) .page { padding: 24px 32px 40px; } }
 
 .art { display: block; width: 100%; height: 100%; isolation: isolate; overflow: visible; }
-.artYou { fill: var(--you-vivid); }
-.artThem { fill: var(--them-vivid); }
-.artOver { fill: var(--them-vivid); mix-blend-mode: multiply; }
-:global(:is([data-tone='deep'], [data-theme='dark'])) .artOver { mix-blend-mode: normal; opacity: 0.88; }
+.artGone { fill: none; stroke: currentColor; stroke-width: 3; stroke-dasharray: 7 6; opacity: 0.7; }
 .artPath { fill: none; stroke: var(--md-sys-color-outline); stroke-width: 3; stroke-dasharray: 0.1 9; stroke-linecap: round; }
 
 .next { display: grid; grid-template-columns: minmax(0, 1fr) clamp(104px, 30%, 200px); align-items: center; gap: 20px; overflow: hidden; text-decoration: none; }
@@ -22,7 +19,7 @@
 .next[data-hovered] .art { transform: rotate(-6deg) scale(1.04); }
 .nextWords { display: grid; gap: 8px; align-content: center; }
 .nextWords > :nth-child(2) { color: var(--md-sys-color-on-surface-variant); }
-.nextGo { justify-self: start; display: flex; align-items: center; gap: 8px; min-height: var(--h-s); margin-top: 8px; padding: 0 12px 0 16px; border-radius: var(--r-control); background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.nextGo { justify-self: start; display: flex; align-items: center; gap: 8px; min-height: var(--h-s); margin-top: 8px; padding: 0 12px 0 16px; border-radius: var(--r-control); background: var(--fill); color: var(--on-fill); }
 .nextGo svg { width: 20px; height: 20px; transition: transform var(--spring-spatial-ms) var(--spring-spatial); }
 .next[data-hovered] .nextGo svg { transform: translateX(4px); }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .next { padding: 28px 32px; } }
@@ -45,10 +42,8 @@
 @media (max-width: 339.98px) { .packs { grid-template-columns: minmax(0, 1fr); } }
 /* A few tiles in a set take a colour, so a page of them is not one grey field. Always the same ones. */
 :global([data-style='playful']) {
-  .packs > li:nth-child(4n + 2) > .pack { --tile: var(--you-container); --md-sys-color-on-surface: var(--on-you-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-you-container) 84%, var(--you-container)); --you: var(--on-you-container); --them: var(--on-you-container); }
-  .packs > li:nth-child(4n + 3) > .pack { --tile: var(--them-container); --md-sys-color-on-surface: var(--on-them-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-them-container) 84%, var(--them-container)); --you: var(--on-them-container); --them: var(--on-them-container); }
-  .packs > li:nth-child(4n + 3) .artThem, .packs > li:nth-child(4n + 3) .artOver { fill: var(--md-sys-color-tertiary); }
-  .packs > li:nth-child(4n + 2) .artYou { fill: var(--md-sys-color-primary); }
+  .packs > li:nth-child(4n + 2) > .pack { --tile: var(--you-container); --tile-fill: var(--hearts) right -46px top -44px / 220px no-repeat, var(--you-fill); --md-sys-color-on-surface: var(--on-you-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-you-container) 84%, var(--you-container)); --you: var(--on-you-container); --them: var(--on-you-container); }
+  .packs > li:nth-child(4n + 3) > .pack { --tile: var(--them-container); --tile-fill: var(--them-fill); --md-sys-color-on-surface: var(--on-them-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-them-container) 84%, var(--them-container)); --you: var(--on-them-container); --them: var(--on-them-container); }
 }
 .turn { color: var(--you); }
 .fresh { color: var(--them); }
@@ -107,8 +102,8 @@
 }
 .half[data-hovered] { background: var(--md-sys-color-surface-container-highest); }
 .half[data-pressed] { scale: 0.98; }
-.half[data-chosen] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
-:global([data-style='playful']) .half[data-side='b']:not([data-chosen]) { background: var(--them-container); color: var(--on-them-container); }
+.half[data-chosen] { background: var(--fill); color: var(--on-fill); }
+:global([data-style='playful']) .half[data-side='b']:not([data-chosen]) { background: var(--them-fill); color: var(--on-them-container); }
 :global([data-style='playful']) .answers .half:not([data-chosen]) { background: var(--tile-plain); color: var(--md-sys-color-on-surface); }
 .half kbd { position: absolute; right: 20px; top: 16px; font: inherit; font-size: 0.8125rem; opacity: 0.6; }
 .answers { display: grid; gap: 8px; }

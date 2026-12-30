@@ -25,8 +25,8 @@
 .excerpt { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 /* Some memories stand on a colour, and their photo takes a shape. The large ones keep every corner of the picture. */
 :global([data-style='playful']) {
-  .photos > li:nth-child(4n + 2) .tile, .photos > li:nth-child(4n + 3) .words { --tile: var(--them-container); --md-sys-color-on-surface: var(--on-them-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-them-container) 84%, var(--them-container)); }
-  .photos > li:nth-child(4n + 4) .tile { --tile: var(--you-container); --md-sys-color-on-surface: var(--on-you-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-you-container) 84%, var(--you-container)); }
+  .photos > li:nth-child(4n + 2) .tile, .photos > li:nth-child(4n + 3) .words { --tile: var(--them-container); --tile-fill: var(--them-fill); --md-sys-color-on-surface: var(--on-them-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-them-container) 84%, var(--them-container)); }
+  .photos > li:nth-child(4n + 4) .tile { --tile: var(--you-container); --tile-fill: var(--hearts) right -46px top -44px / 220px no-repeat, var(--you-fill); --md-sys-color-on-surface: var(--on-you-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-you-container) 84%, var(--you-container)); }
   .photos > li:nth-child(4n + 2) .tilePhoto { border-radius: 0; clip-path: var(--clip-sunny); }
   .photos > li:nth-child(4n + 4) .tilePhoto { border-radius: 0; clip-path: var(--clip-cookie); }
 }
@@ -79,7 +79,7 @@
 .stepOption i { display: block; width: calc(10px + var(--n, 0) * 5px); aspect-ratio: 1; border-radius: 50%; background: var(--md-sys-color-on-surface-variant); transition: background-color var(--spring-effects-ms) var(--spring-effects); }
 .stepOption:nth-child(2) i { --n: 1; } .stepOption:nth-child(3) i { --n: 2; } .stepOption:nth-child(4) i { --n: 3; } .stepOption:nth-child(5) i { --n: 4; }
 .stepOption[data-hovered] { background: var(--md-sys-color-surface-container-highest); }
-.stepOption[data-under] { background: var(--you-container); }
+.stepOption[data-under] { background: var(--you-fill); }
 .stepOption[data-under] i { background: var(--on-you-container); }
 .stepOption[data-selected], .stepOption[data-pressed] { border-radius: 30px; }
 .stepOption[data-selected] { background: var(--you); }
@@ -88,8 +88,8 @@
 .ends { display: flex; justify-content: space-between; }
 .both { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
 .read { display: grid; gap: 12px; padding: 14px var(--pad) 18px; border-radius: var(--r-tile); }
-.you { background: var(--you-container); color: var(--on-you-container); }
-.them { background: var(--them-container); color: var(--on-them-container); }
+.you { background: var(--you-fill); color: var(--on-you-container); }
+.them { background: var(--them-fill); color: var(--on-them-container); }
 .read h3 { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .read h3 > button { margin-inline-start: auto; }
 .read dl { margin: 0; }

@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: 'app.yearn.couples',
   appName: 'Yearn',
   webDir: 'dist',
-  backgroundColor: '#fff0f1',
+  backgroundColor: '#ffeef3',
   // Only scripts/test-update-build.sh sets this, to look inside the app on an emulator.
   android: { webContentsDebuggingEnabled: process.env.YEARN_INSPECT ? true : undefined },
   plugins: {

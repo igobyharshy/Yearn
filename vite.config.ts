@@ -29,8 +29,8 @@ export default defineConfig(({ mode }) => ({
         start_url: '/',
         display: 'standalone',
         display_override: ['window-controls-overlay', 'standalone'],
-        background_color: '#fff0f1',
-        theme_color: '#ffb1c1',
+        background_color: '#ffeef3',
+        theme_color: '#ffeef3',
         categories: ['lifestyle', 'social'],
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },

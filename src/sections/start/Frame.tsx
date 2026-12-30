@@ -2,16 +2,21 @@ import { motion } from 'motion/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import Back from '~icons/material-symbols/arrow-back-rounded'
-import type { ShapeName } from '@/design/shapes'
+import type { FruitLook } from '@/design/fruits'
 import { springs } from '@/design/motion'
 import { useReducedMotion } from '@/lib/platform'
-import { cx, IconButton, Shape } from '@/ui'
+import { cx, Fruit, IconButton } from '@/ui'
 import styles from './start.module.css'
 
-const PAIRS: [ShapeName, ShapeName][] = [['clover', 'sunny'], ['gem', 'flower'], ['cookie', 'heart'], ['pebble', 'burst']]
+const PAIRS: [FruitLook, FruitLook][] = [
+  [{ fruit: 'peach', face: 'happy', color: 'peach' }, { fruit: 'blueberry', face: 'love', color: 'blue' }],
+  [{ fruit: 'pear', face: 'wink', color: 'green' }, { fruit: 'strawberry', face: 'shy', color: 'pink' }],
+  [{ fruit: 'lemon', face: 'cheeky', color: 'yellow' }, { fruit: 'melon', face: 'happy', color: 'lavender' }],
+  [{ fruit: 'apple', face: 'love', color: 'pink' }, { fruit: 'orange', face: 'surprised', color: 'orange' }],
+]
 
-/** Two shapes that keep finding new ways to fit. The backdrop to signing in and pairing. */
-export function Art({ together = false, mine, theirs }: { together?: boolean; mine?: ShapeName; theirs?: ShapeName }) {
+/** Two fruits that keep finding new ways to fit. The backdrop to signing in and pairing. */
+export function Art({ together = false, mine, theirs }: { together?: boolean; mine?: FruitLook; theirs?: FruitLook }) {
   const [i, setI] = useState(0)
   const reduced = useReducedMotion()
   useEffect(() => {
@@ -20,14 +25,19 @@ export function Art({ together = false, mine, theirs }: { together?: boolean; mi
     return () => clearInterval(t)
   }, [reduced, mine, theirs])
   const [a, b] = PAIRS[i % PAIRS.length]!
-  const near = together ? 21 : 26 - (i % 2) * 5
+  const near = together ? 40 : 46 // of one fruit, from the middle
   return (
     <div className={styles.art} aria-hidden>
-      <motion.div className={styles.artYou} initial={false} animate={{ x: `${-near}%` }} transition={springs.spatialSlow}><Shape shape={mine ?? a} turn={i * 30} /></motion.div>
-      <motion.div className={styles.artThem} initial={together ? { x: '90%' } : false} animate={{ x: `${near}%` }} transition={{ ...springs.spatialSlow, damping: 14 }}><Shape shape={theirs ?? b} turn={i * -30} /></motion.div>
+      <motion.div className={styles.artYou} initial={false} animate={{ x: `${-near}%` }} transition={springs.spatialSlow}><Swap look={mine ?? a} /></motion.div>
+      <motion.div className={styles.artThem} initial={together ? { x: '90%' } : false} animate={{ x: `${near}%` }} transition={{ ...springs.spatialSlow, damping: 14 }}><Swap look={theirs ?? b} /></motion.div>
     </div>
   )
 }
+
+/** The next fruit takes the place of the last one with a small pop. */
+const Swap = ({ look }: { look: FruitLook }) => (
+  <motion.div key={look.fruit} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ scale: springs.spatial, opacity: springs.effects }}><Fruit look={look} /></motion.div>
+)
 
 /**
  * Signing in and setting up. On a computer the art takes half the window; on a phone it sits above the form. `compact`

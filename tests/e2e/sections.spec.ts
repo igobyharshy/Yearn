@@ -154,7 +154,7 @@ test('settings keep, share and forget', async ({ browser }) => {
   const errors = watch(ana, ben)
   const a = ana.page
   const b = ben.page
-  await a.goto('/settings')
+  await a.goto('/settings/you')
   await b.goto('/today')
   await a.getByLabel('First name').fill('Anna')
   await a.getByLabel('First name').press('Enter')

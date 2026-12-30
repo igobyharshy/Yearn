@@ -101,7 +101,7 @@ export function Exchange({ item, hero, top }: { item: InboxItem; hero?: boolean;
         <h2 className={cx(item.body.length > 90 ? 'headline-m' : 'display-s', styles.prompt)}>{item.body}</h2>
         <div className={styles.foot}>
           <p className="body-l quiet" role="status">{turnLine(item, answered, theirName, !!partner)}</p>
-          <Meeting me={me} partner={partner} mine={answered} theirs={item.partner_answered} size={big ? 120 : hero ? 84 : 64} />
+          <Meeting me={me} partner={partner} mine={answered} theirs={item.partner_answered} size={big ? 120 : hero ? 72 : 64} />
         </div>
       </header>
 
@@ -308,7 +308,7 @@ function Bubble({ who, name, profile, answer, item, other, action, reaction }: {
   return (
     <section className={cx(styles.bubble, styles[who])} aria-label={who === 'you' ? 'Your answer' : `${name}'s answer`}>
       <div className={styles.who}>
-        <Person profile={profile} who={who} size={32} />
+        <Person profile={profile} size={32} />
         <span className="title-s">{who === 'you' ? 'You' : name}</span>
         {answer.edited_at && <span className="body-s">edited</span>}
         <span className={styles.action}>{action}</span>
