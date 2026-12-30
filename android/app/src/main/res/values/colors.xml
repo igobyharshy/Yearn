@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="paper">#FBF8FE</color>
-    <color name="splash">#FFF0F1</color>
+    <color name="splash">#FFEEF3</color>
     <color name="nudge">#2049ED</color>
 </resources>

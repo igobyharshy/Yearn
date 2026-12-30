@@ -20,7 +20,7 @@
 .icon { color: var(--md-sys-color-secondary); }
 /* Playful: the sheet is one pale tile, and the icon stands on a scalloped badge. */
 :global([data-style='playful']) .panel { --sheet: var(--pane-tile); }
-:global([data-style='playful']) .icon { width: 56px; height: 56px; display: grid; place-items: center; clip-path: var(--clip-cookie); background: var(--them-container); color: var(--on-them-container); }
+:global([data-style='playful']) .icon { width: 56px; height: 56px; display: grid; place-items: center; clip-path: var(--clip-cookie); background: var(--them-fill); color: var(--on-them-container); }
 .content { color: var(--md-sys-color-on-surface-variant); display: grid; gap: 16px; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .body { padding: 20px 24px; gap: 12px; } .content { gap: 14px; } }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }

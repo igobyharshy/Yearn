@@ -27,7 +27,7 @@ export function Demo() {
   })
   return (
     <div className={styles.demo} role="img" aria-label="An example. The question is: What do you want more of this winter? One of you answers, then the other, and both answers open together.">
-      <Meeting me={{ shape: 'clover' }} partner={{ shape: 'sunny' }} mine={at >= 1} theirs={at >= 2} size={112} />
+      <Meeting me={{ fruit: 'peach', face: 'happy', fruit_color: 'peach' }} partner={{ fruit: 'blueberry', face: 'love', fruit_color: 'blue' }} mine={at >= 1} theirs={at >= 2} size={112} />
       <p className={cx('headline-l', styles.demoQuestion)}>What do you want more of this winter?</p>
       <div className={styles.demoAnswers}>
         <motion.p className={cx('body-l', styles.demoYou)} {...answer(at >= 1)}>Slow Sundays. No plans before noon.</motion.p>

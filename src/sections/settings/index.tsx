@@ -19,10 +19,10 @@ import { useSpace } from '@/lib/space'
 import { useOutbox } from '@/lib/outbox'
 import { hasUpdates } from '@/lib/update'
 import { Page, Panes } from '@/shell/Page'
-import { Button, cx, Dialog, Pair } from '@/ui'
+import { Button, cx, Dialog, Pair, Person } from '@/ui'
 import { LookSettings } from './Look'
 import { NudgeSettings } from './Nudges'
-import { CoupleSettings, YouSettings } from './people'
+import { CoupleSettings, FruitSettings, YouSettings } from './people'
 import { HelpSettings, PrivacySettings } from './privacy'
 import styles from './settings.module.css'
 import { ShortcutSettings } from './Shortcuts'
@@ -32,7 +32,8 @@ import { VersionSettings } from './Version'
 interface Item { id: string; label: string; about: string; icon: ComponentType<SVGProps<SVGSVGElement>>; view?: ComponentType; href?: string; desktopOnly?: boolean }
 
 const ITEMS: Item[] = [
-  { id: 'you', label: 'You', about: 'Your name, shape, birthday and password', icon: You, view: YouSettings },
+  { id: 'fruit', label: 'Your fruit', about: 'Which one you are, its expression and its colour', icon: You, view: FruitSettings },
+  { id: 'you', label: 'You', about: 'Your name, birthday and password', icon: You, view: YouSettings },
   { id: 'couple', label: 'The two of you', about: 'Your anniversary, how you live, unpairing', icon: Us, view: CoupleSettings },
   { id: 'topics', label: 'Topics', about: 'What you want to talk about', icon: Topics, view: TopicSettings },
   { id: 'notifications', label: 'Notifications', about: 'What to tell you, when, and quiet hours', icon: Bell, view: NudgeSettings },
@@ -57,6 +58,7 @@ export function Component() {
 
 function Settings() {
   const { section } = useParams()
+  const { me } = useSpace()
   const desktop = useFrame() === 'desktop'
   const items = ITEMS.filter((i) => desktop || !i.desktopOnly)
   const item = items.find((i) => i.id === section && i.view) ?? (desktop ? items[0]! : undefined)
@@ -70,7 +72,7 @@ function Settings() {
           {items.map(({ id, label, about, icon: Icon, href }) => (
             <li key={id}>
               <Link href={href ?? `/settings/${id}`} className={styles.item} aria-current={desktop && item?.id === id ? 'page' : undefined}>
-                <span className={styles.icon}><Icon /></span><span className={styles.words}><span className="title-m">{label}</span><span className="body-m quiet">{about}</span></span>{!desktop && <Next className={styles.next} />}
+                {id === 'fruit' ? <Person profile={me} size={40} className={styles.mine} /> : <span className={styles.icon}><Icon /></span>}<span className={styles.words}><span className="title-m">{label}</span><span className="body-m quiet">{about}</span></span>{!desktop && <Next className={styles.next} />}
               </Link>
             </li>
           ))}
@@ -93,7 +95,7 @@ function Settings() {
 
 function Who() {
   const { me, partner } = useSpace()
-  return <div className={styles.who}><Pair me={me} partner={partner} size={48} /><p className="title-l">{partner ? `${me.display_name} & ${partner.display_name}` : me.display_name}</p></div>
+  return <div className={cx('tile', styles.hero, styles.who)} data-tone="deep"><Pair me={me} partner={partner} size={96} /><p className="headline-s">{partner ? `${me.display_name} & ${partner.display_name}` : me.display_name}</p></div>
 }
 
 /** Signing out clears this device, so it warns about anything that has not been sent. */

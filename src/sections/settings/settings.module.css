@@ -1,5 +1,11 @@
 .menu { display: grid; gap: 12px; align-content: start; }
-.who { display: flex; align-items: center; gap: 16px; padding: 4px; }
+.who { display: grid; justify-items: center; gap: 10px; padding-block: 24px 20px; text-align: center; }
+.who > p { overflow-wrap: anywhere; min-width: 0; }
+/* Who you are is in the middle, and the hearts open out from there. */
+.hero { --hearts-at: 50% 50%; --hearts-size: 300px; display: grid; place-items: center; min-height: 200px; }
+.item > .mine { flex: none; display: grid; place-items: center; width: 40px; }
+.themRow { display: flex; align-items: center; gap: 14px; }
+.themRow > :last-child { display: grid; min-width: 0; }
 .menu ul { display: grid; gap: 4px; }
 .item { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 14px 8px 12px; border-radius: var(--r-row); text-decoration: none; color: var(--md-sys-color-on-surface); outline-offset: -3px; }
 .icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; color: var(--md-sys-color-on-surface-variant); }
@@ -10,8 +16,8 @@
 .next { width: 20px; height: 20px; }
 .signOut { justify-self: start; }
 :global([data-style='playful']) {
-  .icon { clip-path: var(--clip-cookie); background: var(--you-container); color: var(--on-you-container); }
-  li:nth-child(even) .icon { background: var(--them-container); color: var(--on-them-container); }
+  .icon { clip-path: var(--clip-cookie); background: var(--you-fill); color: var(--on-you-container); }
+  li:nth-child(even) .icon { background: var(--them-fill); color: var(--on-them-container); }
   .icon > svg { width: 20px; height: 20px; }
 }
 
@@ -28,18 +34,13 @@
   :global([data-style='standard']) .page { padding: 20px 32px 40px; }
 }
 .group { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-.group > :first-child { display: grid; gap: 4px; }
+/* :where, so a first child with a layout of its own keeps it. */
+:where(.group > :first-child) { display: grid; gap: 4px; }
 .start { justify-self: start; }
 .short { max-width: 280px; }
 .row { display: flex; justify-content: flex-end; gap: 8px; }
 .form { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .inline { display: flex; align-items: start; flex-wrap: wrap; gap: 8px; }
-.shapeRow { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
-.shapes { display: grid; grid-template-columns: repeat(4, 52px); gap: 8px; }
-.shapeOption { display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--r-inner); cursor: pointer; color: var(--md-sys-color-on-surface-variant); transition: background-color var(--spring-effects-ms) var(--spring-effects), border-radius var(--spring-spatial-ms) var(--spring-spatial); }
-.shapeOption[data-hovered] { background: var(--md-sys-color-surface-container-high); }
-.shapeOption[data-selected] { background: var(--you-container); color: var(--you); }
-.shapeOption[data-focus-visible] { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
 .topics { display: grid; gap: 4px; }
 .keys, .facts { margin: 0; display: grid; }
 .keys > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; }
@@ -55,7 +56,7 @@
 .requests { display: grid; gap: 24px; }
 .requests li { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .requests p { white-space: pre-wrap; }
-.reply { display: grid; gap: 4px; margin-top: 8px; padding: 14px 16px; border-radius: var(--r-inner); background: var(--them-container); color: var(--on-them-container); }
+.reply { display: grid; gap: 4px; margin-top: 8px; padding: 14px 16px; border-radius: var(--r-inner); background: var(--them-fill); color: var(--on-them-container); }
 .device { display: grid; gap: 16px; justify-items: start; }
 .times { display: flex; flex-wrap: wrap; gap: 12px; }
 .time { width: 148px; }

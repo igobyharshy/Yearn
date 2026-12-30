@@ -1,4 +1,4 @@
-.recorder { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 12px 8px 8px; border-radius: 32px; background: var(--you-container); color: var(--on-you-container); }
+.recorder { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 12px 8px 8px; border-radius: 32px; background: var(--you-fill); color: var(--on-you-container); }
 .recorder button:first-child { color: inherit; }
 .bars { flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; gap: 2px; }
 .bars i { flex: 1; height: 100%; max-width: 6px; border-radius: 3px; background: currentColor; }

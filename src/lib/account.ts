@@ -15,7 +15,7 @@ const nothing = { data: true as const }
 export function useSaveProfile() {
   const { me } = useSpace()
   return useMutation({
-    mutationFn: async (v: Partial<Pick<Profile, 'display_name' | 'shape' | 'birthday' | 'timezone'>>) =>
+    mutationFn: async (v: Partial<Pick<Profile, 'display_name' | 'fruit' | 'face' | 'fruit_color' | 'birthday' | 'timezone'>>) =>
       must({ ...(await supabase.from('profiles').update(v).eq('id', me.id)), ...nothing }),
     onSuccess: () => refreshSpace(),
   })

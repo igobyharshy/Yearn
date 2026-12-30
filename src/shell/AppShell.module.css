@@ -4,7 +4,7 @@
 .phone { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
 .phone .content, .tablet .content { overflow: auto; overscroll-behavior: contain; }
 .tablet { display: grid; grid-template-columns: 96px 1fr; }
-.desktop { display: grid; grid-template-columns: auto 1fr; background: var(--wall); }
+.desktop { display: grid; grid-template-columns: auto 1fr; }
 .desktop .content { display: flex; flex-direction: column; overflow: hidden; }
 .desktop .content > :last-child { flex: 1; min-height: 0; }
 
@@ -23,13 +23,13 @@
 
 .badge {
   position: absolute; left: 50%; top: 0; margin-left: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center;
-  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-size: 0.6875rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+  background: var(--fill); color: var(--on-fill); font-size: 0.6875rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
 }
 
 /* On the filled mark of Playful a badge in the same colour would vanish, so it takes your partner's. */
-:global([data-style='playful']) [aria-current] .badge { background: var(--them-container); color: var(--on-them-container); }
+:global([data-style='playful']) [aria-current] .badge { background: var(--them-fill); color: var(--on-them-container); }
 
-.rail { display: flex; flex-direction: column; gap: 12px; padding: calc(20px + var(--safe-top)) 0 20px; background: var(--page); view-transition-name: bar; }
+.rail { display: flex; flex-direction: column; gap: 12px; padding: calc(20px + var(--safe-top)) 0 20px; view-transition-name: bar; }
 .rail .barItem { flex: none; }
 /* A phone on its side: every section still fits, by its picture alone. */
 @media (max-height: 560px) {
@@ -59,7 +59,7 @@
 .closed .sideItem { width: 40px; }
 :global([data-style='playful']) {
   .items { gap: 4px; }
-  .sideItem { height: 44px; padding: 0 14px; font-family: var(--font-display); font-weight: 650; font-size: 0.9375rem; color: var(--md-sys-color-on-surface); }
+  .sideItem { height: 44px; padding: 0 14px; font-weight: 600; font-size: 0.9375rem; color: var(--md-sys-color-on-surface); }
   .sideItem[aria-current] { color: var(--on-bar-ink); }
   .closed .sideItem { padding: 0 10px; height: 40px; }
 }

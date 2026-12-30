@@ -177,7 +177,7 @@ function SideCard({ side, who, name }: { side: Side; who: 'you' | 'them'; name: 
   const { me, partner } = useSpace()
   return (
     <section className={cx(styles.side, styles[who])} aria-label={who === 'you' ? 'Your side' : `${name}'s side`}>
-      <h3 className={styles.who}><Person profile={who === 'you' ? me : partner} who={who} size={32} /><span className="title-m">{who === 'you' ? 'Your side' : name}</span></h3>
+      <h3 className={styles.who}><Person profile={who === 'you' ? me : partner} size={32} /><span className="title-m">{who === 'you' ? 'Your side' : name}</span></h3>
       <dl>
         <dt>What happened</dt><dd>{side.happened}</dd>
         {side.feelings.length > 0 && <><dt>How it felt</dt><dd>{side.feelings.join(', ')}</dd></>}
@@ -323,8 +323,8 @@ function Agreed({ step, fresh }: { step: Step; fresh: boolean }) {
         <p className="label-l">You both agreed</p>
         <p className="headline-m">{step.body}</p>
       </motion.div>
-      <motion.span className={styles.cornerA} initial={play ? { x: -120, y: -60, rotate: -60, opacity: 0 } : false} animate={{ x: 0, y: 0, rotate: 0, opacity: 1 }} transition={{ ...slow, delay: 0.15 }}><Person profile={me} who="you" size={64} /></motion.span>
-      <motion.span className={styles.cornerB} initial={play ? { x: 120, y: 60, rotate: 60, opacity: 0 } : false} animate={{ x: 0, y: 0, rotate: 0, opacity: 1 }} transition={{ ...slow, delay: 0.28 }}><Person profile={partner} who="them" size={64} /></motion.span>
+      <motion.span className={styles.cornerA} initial={play ? { x: -120, y: -60, rotate: -60, opacity: 0 } : false} animate={{ x: 0, y: 0, rotate: 0, opacity: 1 }} transition={{ ...slow, delay: 0.15 }}><Person profile={me} size={64} /></motion.span>
+      <motion.span className={styles.cornerB} initial={play ? { x: 120, y: 60, rotate: 60, opacity: 0 } : false} animate={{ x: 0, y: 0, rotate: 0, opacity: 1 }} transition={{ ...slow, delay: 0.28 }}><Person profile={partner} size={64} /></motion.span>
     </div>
   )
 }

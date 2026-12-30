@@ -13,6 +13,8 @@ function block(root: string, accent: string, tail = ''): Colours {
     if (!selectors!.split(',').includes(selector)) continue
     for (const line of body!.split(';')) { const [k, v] = line.split(':'); found[k!.trim().replace(/^--(md-sys-color-)?/, '')] = v! }
   }
+  // Both ends of a gradient are colours that words stand on.
+  for (const [name, value] of Object.entries(found)) if (value.startsWith('linear-gradient')) value.match(/#[0-9a-f]{6}/g)!.forEach((hex, i) => { found[`${name}-${i ? 'to' : 'from'}`] = hex })
   if (!Object.keys(found).length) throw new Error(`No colours for ${selector}`)
   return found
 }
@@ -39,6 +41,11 @@ function pairs(c: Colours, on: string[]): [string, number][] {
     list.push([`${role} container`, ink, tile])
     if (role === 'primary' || role === 'tertiary') list.push([`softer words on a ${role} tile`, mix(ink, 0.84, tile), tile], [`words on a chip on a ${role} tile`, ink, mix(ink, 0.16, tile)])
   }
+  for (const end of ['from', 'to']) for (const [ink, tile] of [['on-fill', 'fill'], ['on-primary-container', 'you-fill'], ['on-tertiary-container', 'them-fill']] as const) {
+    if (!c[`${tile}-${end}`]) continue
+    list.push([`${tile}, ${end}`, c[ink]!, c[`${tile}-${end}`]!])
+    if (tile !== 'fill') list.push([`softer words on ${tile}, ${end}`, mix(c[ink]!, 0.84, c[`${tile === 'you-fill' ? 'primary' : 'tertiary'}-container`]!), c[`${tile}-${end}`]!])
+  }
   return list.map(([name, a, b]) => [name, contrast(a, b)])
 }
 const tooLow = (c: Colours, on: string[], floor = 4.5) => pairs(c, on).filter(([n, r]) => r < (/softer|chip/.test(n) ? 4.5 : floor)).map(([n, r]) => `${n}: ${r.toFixed(2)}`)
@@ -50,12 +57,12 @@ describe.each(ACCENTS.map((a) => a.id))('%s can be read', (id) => {
     expect(tooLow(block(DARK, id), surfaces)).toEqual([])
   })
   it('in Playful, on the wall, on a tile and on a chip', () => {
-    expect(tooLow(block(PLAY, id), ['wall', 'pane-tile', 'surface-container-high'])).toEqual([])
-    expect(tooLow(block(PLAY + DARK, id), ['wall', 'pane-tile', 'surface-container-high'])).toEqual([])
+    expect(tooLow(block(PLAY, id), ['wall', 'wall-fill-to', 'pane-tile', 'surface-container-high'])).toEqual([])
+    expect(tooLow(block(PLAY + DARK, id), ['wall', 'wall-fill-to', 'pane-tile', 'surface-container-high'])).toEqual([])
   })
   it('on a deep tile', () => {
-    expect(tooLow(block(PLAY, id, DEEP), ['tile', 'surface-container-high'])).toEqual([])
-    expect(tooLow({ ...block(PLAY + DARK, id), ...block(PLAY + DARK, id, DEEP) }, ['tile', 'surface-container-high'])).toEqual([])
+    expect(tooLow({ ...block(PLAY, id), ...block(PLAY, id, DEEP) }, ['tile', 'tile-gradient-from', 'tile-gradient-to', 'surface-container-high'])).toEqual([])
+    expect(tooLow({ ...block(PLAY + DARK, id), ...block(PLAY + DARK, id, DEEP) }, ['tile', 'tile-gradient-from', 'tile-gradient-to', 'surface-container-high'])).toEqual([])
   })
   it('and reads stronger with high contrast on', () => {
     expect(tooLow(block(MORE, id), ['surface', 'surface-container-low'], 7)).toEqual([])

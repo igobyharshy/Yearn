@@ -23,7 +23,7 @@
   .stage { padding: 0 12px 12px 0; }
   .panes { gap: var(--gap); background: none; }
   .pane { background: var(--pane); }
-  .pane.board { --md-sys-color-surface: var(--page); background: none; }
+  .pane.board { --md-sys-color-surface: var(--page); --dock: var(--wall-end); background: none; }
 }
 .list { view-transition-name: list; flex: 0 0 var(--list); }
 .main { view-transition-name: page; flex: 1; }
@@ -40,13 +40,16 @@
   .list ~ .side { grid-area: 2 / 1; }
 }
 
-.touch { min-height: 100%; view-transition-name: page; container: appbar / inline-size; }
+/* The wall is darkest at the bottom, so what stays there takes that end of it. */
+.touch { --dock: var(--wall-end); min-height: 100%; view-transition-name: page; container: appbar / inline-size; }
 .sentinel { height: 1px; margin-bottom: -1px; }
 .appbar {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; min-height: 64px;
-  padding: var(--safe-top) var(--page-gutter) 0; background: var(--page); transition: background-color var(--spring-effects-slow-ms) var(--spring-effects-slow);
+  padding: var(--safe-top) var(--page-gutter) 0; transition: background-color var(--spring-effects-slow-ms) var(--spring-effects-slow);
 }
 .inner .appbar { padding-inline-start: 4px; }
+/* At rest the wall shows through. Once words pass under it, it closes. */
+.scrolled { background: var(--page); }
 :global([data-style='standard']) .scrolled { background: var(--md-sys-color-surface-container); }
 .appbar > h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity var(--spring-effects-ms) var(--spring-effects), transform var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
 .saidBelow { opacity: 0; transform: translateY(10px); }
@@ -57,7 +60,7 @@
 .after { margin-top: var(--gap); }
 .repair { display: flex; align-items: center; gap: 8px; height: 40px; margin-inline-end: 4px; padding: 0 14px 0 12px; position: relative; border-radius: 20px; text-decoration: none; color: var(--md-sys-color-on-surface-variant); background: var(--tile-plain); transition: border-radius var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
 .repair::after { content: ''; position: absolute; inset: -4px 0; } /* 48px to press, 40px to look at */
-.repair[data-waiting] { background: var(--them-container); color: var(--on-them-container); }
+.repair[data-waiting] { background: var(--them-fill); color: var(--on-them-container); }
 .repair[data-pressed] { border-radius: 10px; }
 @container appbar (max-width: 21rem) { .repair > :global(.title-s) { display: none; } .repair { padding-inline: 10px; } }
 .repair svg { width: 20px !important; height: 20px !important; }
@@ -68,7 +71,7 @@
 .fabDock { position: sticky; bottom: 16px; z-index: 9; height: 0; display: flex; justify-content: flex-end; align-items: flex-end; padding-inline: var(--page-gutter); pointer-events: none; }
 .fab {
   pointer-events: auto; display: flex; align-items: center; height: 56px; padding: 0 18px; border: 0; border-radius: 16px; cursor: pointer; flex: none;
-  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: var(--shadow-float);
+  background: var(--fill); color: var(--on-fill); box-shadow: var(--shadow-float);
   transition: border-radius var(--spring-spatial-fast-ms) var(--spring-spatial-fast), scale var(--spring-spatial-fast-ms) var(--spring-spatial-fast);
 }
 :global([data-style='playful']) .fab { border-radius: 24px; box-shadow: none; }

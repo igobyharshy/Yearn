@@ -9,7 +9,6 @@ import Edit from '~icons/material-symbols/edit-outline-rounded'
 import Repair from '~icons/material-symbols/handshake-outline-rounded'
 import Talk from '~icons/material-symbols/forum-outline-rounded'
 import { AnimatePresence, motion } from 'motion/react'
-import type { ShapeName } from '@/design/shapes'
 import { leave, springs } from '@/design/motion'
 import { fromIsoDate, today } from '@/lib/dates'
 import { clockIn, type Dated, daysUntil, inDays, readCalendars, sameClock, type Task, useCalendarsConnected, useDates, useFreeTimes, useTasks } from '@/lib/plans'
@@ -17,7 +16,7 @@ import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import { type Command, useCommands } from '@/shell/commands'
 import { Page, Panes } from '@/shell/Page'
-import { Button, ButtonLink, Choice, ContextMenu, cx, Empty, IconButton, Pair, Person, Problem, Shape, Skeleton, snack, Tick } from '@/ui'
+import { Button, ButtonLink, Choice, ContextMenu, cx, Empty, IconButton, Pair, Person, Problem, Skeleton, snack, Tick } from '@/ui'
 import { CalendarView } from './Calendar'
 import { DRAG_TASK } from './drag'
 import { Calendars } from './Calendars'
@@ -133,7 +132,6 @@ function TaskRow({ task: t, onEdit, onHold }: { task: Task; onEdit: () => void; 
   const owner = t.owner_id === me.id ? 'you' : t.owner_id ? 'them' : 'both'
   const late = t.due_on && t.due_on < today() && !done
   const check = !done && t.check_in_on && t.check_in_on <= today()
-  const shape = (owner === 'them' ? partner?.shape : me.shape) as ShapeName | undefined
   const edit = { id: 'edit', label: 'Edit', icon: <Edit />, run: onEdit }
   const tick = () => { if (!done) onHold(); setDone(t, !done); if (!done) snack('Done.', { label: 'Undo', run: () => setDone(t, false) }) }
   const drop = () => {
@@ -144,7 +142,7 @@ function TaskRow({ task: t, onEdit, onHold }: { task: Task; onEdit: () => void; 
     <motion.li layout="position" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={leave} transition={{ default: springs.spatialFast, opacity: springs.effects }}>
     <ContextMenu label={t.title} actions={[{ id: 'done', label: done ? 'Not done after all' : 'Mark as done', icon: <Done />, run: tick }, edit, { id: 'delete', label: 'Delete', icon: <Delete />, danger: true, run: drop }]}>
     <div className={cx(styles.task, done && styles.done)} draggable={desktop && !done} onDragStart={(e) => { e.dataTransfer.setData(DRAG_TASK, t.id); e.dataTransfer.effectAllowed = 'move' }}>
-      <Tick label={`${t.title}: ${done ? 'done' : 'not done'}`} on={done} shape={shape} onChange={tick} />
+      <Tick label={`${t.title}: ${done ? 'done' : 'not done'}`} on={done} onChange={tick} />
       <button type="button" className={styles.taskWords} onClick={onEdit}>
         <span className="body-l">{t.title}</span>
         <span className={cx('label-m', late ? styles.late : check ? undefined : 'quiet')}>
@@ -153,7 +151,7 @@ function TaskRow({ task: t, onEdit, onHold }: { task: Task; onEdit: () => void; 
       </button>
       {t.thread_id && <Link href={`/talk/${t.thread_id}`} className={styles.from} aria-label="Open the conversation it came from"><Talk /></Link>}
       {t.repair_id && <Link href={`/repair/${t.repair_id}`} className={styles.from} aria-label="Open the repair it came from"><Repair /></Link>}
-      {owner === 'both' ? <Pair me={me} partner={partner} size={24} /> : <Person profile={owner === 'you' ? me : partner} who={owner} size={24} />}
+      {owner === 'both' ? <Pair me={me} partner={partner} size={24} /> : <Person profile={owner === 'you' ? me : partner} size={24} />}
     </div>
     </ContextMenu>
     </motion.li>
@@ -174,7 +172,6 @@ function Ahead({ full, onOpen }: { full?: boolean; onOpen: (e: EventDraft) => vo
     <section className={styles.ahead} aria-label="Dates coming up">
       {next ? (
         <button type="button" className={cx('tile', styles.countdown)} data-tone="deep" onClick={() => open(next)} disabled={!next.event}>
-          <Shape shape="sunny" className={styles.sun} />
           <span className="title-l">{titleOf(next)}</span>
           {daysUntil(next.date) > 1
             ? <span className={styles.big}><span className="number">{daysUntil(next.date)}</span> <span className="title-l">days</span></span>
@@ -186,8 +183,8 @@ function Ahead({ full, onOpen }: { full?: boolean; onOpen: (e: EventDraft) => vo
       )}
       {away && (
         <dl className={styles.clocks}>
-          <div className="tile"><dt><Person profile={me} who="you" size={24} />You</dt><dd className="title-l nums">{clockIn(me.timezone)}</dd></div>
-          <div className="tile"><dt><Person profile={partner} who="them" size={24} />{partner.display_name}</dt><dd className="title-l nums">{clockIn(partner.timezone)}</dd></div>
+          <div className="tile"><dt><Person profile={me} size={24} />You</dt><dd className="title-l nums">{clockIn(me.timezone)}</dd></div>
+          <div className="tile"><dt><Person profile={partner} size={24} />{partner.display_name}</dt><dd className="title-l nums">{clockIn(partner.timezone)}</dd></div>
         </dl>
       )}
       {rest.length > 0 && (
