@@ -12,29 +12,24 @@ import { enter, springs } from '@/design/motion'
 import { ago, today } from '@/lib/dates'
 import { forgetFile, keepFile, shrinkPhoto } from '@/lib/files'
 import { discard, retry } from '@/lib/outbox'
+import { type Picked, pickedIds, takesSeveral, toggle, toPicked } from '@/lib/picks'
 import { useFrame, useReducedMotion } from '@/lib/platform'
 import { useListActions } from '@/lib/rows'
 import { useCouple, useSpace } from '@/lib/space'
 import type { Answer } from '@/lib/supabase'
 import { draftKey, type InboxItem, type Option, useAnswer, useDeleteMine, useExchange, useMarkRead, useSendMessage } from '@/lib/talk'
 import { TaskDialog, type TaskDraft } from '@/sections/plans/dialogs'
-import { Button, Choice, ContextMenu, cx, Dialog, Field, IconButton, Menu, Person, Photo, Problem, Skeleton, snack } from '@/ui'
+import { Button, Choice, Choices, ContextMenu, cx, Dialog, Field, IconButton, Menu, Person, Photo, Problem, Skeleton, snack } from '@/ui'
 import styles from './Exchange.module.css'
+import { Marked } from './Marked'
 import { Meeting } from './Meeting'
 import { Reactions } from './Respond'
 import { canRecord, LONGEST, Recorder, VoicePlayer } from './Voice'
 
-/** "Me" and "you" are stored from the writer's side, so a partner's pick has to be turned around. */
-export function choiceLabel(item: Pick<InboxItem, 'kind' | 'options'>, choice: string | null, names: { author: string; other: string }): string {
-  if (choice === 'both') return 'Both'
-  if (choice === 'neither') return 'Neither'
-  if (item.kind === 'most_likely') return choice === 'me' ? names.author : names.other
-  return item.options.find((o) => o.id === choice)?.label ?? ''
-}
-
-export function optionsFor(item: Pick<InboxItem, 'kind' | 'options'>, me: string, partner: string): Option[] {
+function optionsFor(item: Pick<InboxItem, 'kind' | 'options'>, me: string, partner: string): Option[] {
+  if (takesSeveral(item)) return [...item.options, { id: 'neither', label: 'None of these' }]
   const own = item.kind === 'most_likely' ? [{ id: 'me', label: me }, { id: 'you', label: partner }] : item.options
-  return [...own, { id: 'both', label: item.kind === 'choice' ? 'More than one of these' : 'Both' }, { id: 'neither', label: item.kind === 'choice' ? 'None of these' : 'Neither' }]
+  return [...own, { id: 'both', label: 'Both' }, { id: 'neither', label: 'Neither' }]
 }
 
 /** One prompt from question to answers to talking about it. `hero` is today's question, which gets the room it deserves on a computer. */
@@ -198,7 +193,7 @@ function turnLine(item: InboxItem, answered: boolean, name: string, paired: bool
   return paired ? 'Neither of you has answered yet.' : 'You can go first. Your answer waits here for your partner.'
 }
 
-interface Draft { body?: string | null; choice?: string | null; passed?: boolean; mediaPath?: string | null; mediaKind?: 'photo' | 'voice' | null }
+interface Draft extends Partial<Picked> { body?: string | null; passed?: boolean; mediaPath?: string | null; mediaKind?: 'photo' | 'voice' | null }
 
 /** Words not sent yet, and the question they were written for. Older drafts are the words alone. */
 function readDraft(key: string): { body: string; prompt?: string } | null {
@@ -217,19 +212,19 @@ function Composer({ item, saved, savedFor, partnerName, roomy, onSend, onCancel 
   const kept = draftKey(item.thread_id)
   const [draft] = useState(() => readDraft(kept))
   const [body, setBody] = useState(draft?.body ?? saved?.body ?? '')
-  const [pick, setPick] = useState<string | null>(saved?.choice ?? null)
+  const [pick, setPick] = useState(() => pickedIds(item, saved))
   // The daily question can be swapped while you write. Your words stay, and you decide if they still fit.
   const [writtenFor, setWrittenFor] = useState((draft ? draft.prompt : savedFor) ?? item.prompt_id)
   const swapped = writtenFor !== item.prompt_id
-  const choice = swapped ? null : pick
-  const setChoice = (v: string | null) => { setPick(v); setWrittenFor(item.prompt_id) }
+  const ids = swapped ? [] : pick
+  const setIds = (v: string[]) => { setPick(v); setWrittenFor(item.prompt_id) }
   const [media, setMedia] = useState<{ path: string; kind: 'photo' | 'voice' } | null>(saved?.media_path ? { path: saved.media_path, kind: saved.media_kind as 'photo' | 'voice' } : null)
   const [recording, setRecording] = useState(false)
   const [preparing, setPreparing] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const picker = useRef<HTMLInputElement>(null)
   const isOpen = item.kind === 'open'
-  const ready = !recording && !preparing && (isOpen ? body.trim().length > 0 || !!media : choice !== null)
+  const ready = !recording && !preparing && (isOpen ? body.trim().length > 0 || !!media : ids.length > 0)
 
   const write = (v: string) => {
     setBody(v)
@@ -243,7 +238,7 @@ function Composer({ item, saved, savedFor, partnerName, roomy, onSend, onCancel 
   }
   const submit = (e?: FormEvent) => {
     e?.preventDefault()
-    if (ready) send(isOpen ? { body: body.trim() || null, mediaPath: media?.path ?? null, mediaKind: media?.kind ?? null } : { choice, body: body.trim() || null })
+    if (ready) send(isOpen ? { body: body.trim() || null, mediaPath: media?.path ?? null, mediaKind: media?.kind ?? null } : { ...toPicked(item, ids), body: body.trim() || null })
   }
   const drop = () => {
     if (media && media.path !== saved?.media_path) void forgetFile(media.path)
@@ -272,8 +267,9 @@ function Composer({ item, saved, savedFor, partnerName, roomy, onSend, onCancel 
           <Button look="text" size="s" onPress={() => { drop(); write('') }}>Start again</Button>
         </div>
       )}
-      {!isOpen && (
-        <Choice look="cards" label="Your answer" hideLabel value={choice} onChange={setChoice} options={optionsFor(item, me.display_name, partnerName ?? 'My partner')} />
+      {!isOpen && (takesSeveral(item)
+        ? <Choices label="Your answer" hideLabel note="Pick as many as you like." value={ids} onChange={(id) => setIds(toggle(ids, id))} options={optionsFor(item, me.display_name, partnerName ?? 'My partner')} />
+        : <Choice look="cards" label="Your answer" hideLabel value={ids[0] ?? null} onChange={(id) => setIds([id])} options={optionsFor(item, me.display_name, partnerName ?? 'My partner')} />
       )}
       <Field label={isOpen ? 'Your answer' : 'Say why, if you like'} multiline rows={!isOpen ? 2 : roomy ? 6 : 4} value={body} onChange={write} maxLength={4000}
         help={!isOpen ? undefined : partnerName ? `${partnerName} sees this only after answering too.` : 'It opens once your partner has joined and answered too.'} />
@@ -315,7 +311,7 @@ function Bubble({ who, name, profile, answer, item, other, action, reaction }: {
       </div>
       {answer.passed ? <p className="body-l">Passed. That is always fine.</p> : (
         <>
-          {answer.choice && <p className="title-l">{choiceLabel(item, answer.choice, { author: name, other })}</p>}
+          <Marked item={item} picked={answer} author={name} other={other} className="title-l" />
           {answer.body && <p className={cx('body-l', styles.words)}>{answer.body}</p>}
           {answer.media_path && (answer.media_kind === 'voice'
             ? <VoicePlayer path={answer.media_path} name={who === 'you' ? 'you' : name} />
