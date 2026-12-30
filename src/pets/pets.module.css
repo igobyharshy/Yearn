@@ -1,0 +1,2 @@
+.sprite { display: block; aspect-ratio: 1; image-rendering: pixelated; }
+.scene { display: block; width: 100%; aspect-ratio: 168 / 96; border-radius: var(--r-inner); image-rendering: pixelated; }

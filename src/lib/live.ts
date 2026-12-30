@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { type Area, refresh } from './query'
 import { supabase } from './supabase'
 
-const everything: Area[] = ['couple', 'talk', 'repair', 'plans', 'us']
+const everything: Area[] = ['couple', 'talk', 'repair', 'plans', 'us', 'pets']
 
 /**
  * Keeps both people's screens in step. The server only says which area changed, never what, and we refetch it.

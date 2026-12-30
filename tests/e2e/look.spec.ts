@@ -59,8 +59,9 @@ for (const theme of ['light', 'dark'] as const) {
     test.setTimeout(120_000)
     const me = await single(browser, 'Ana', { ...frames.phone, ...calm, colorScheme: theme === 'light' ? 'dark' : 'light' })
     await me.call('rpc/start_couple', {})
+    await me.call('rpc/adopt_pet', { p_id: crypto.randomUUID(), p_kind: 'cat', p_type: 'tabby', p_name: 'Miso', p_cost: 0 })
     await me.page.addInitScript((t) => localStorage.setItem('yearn.theme', t), theme)
-    for (const path of ['/settings/fruit', '/settings', '/settings/look', '/today', '/explore', '/plans', '/us']) {
+    for (const path of ['/settings/fruit', '/settings', '/settings/look', '/today', '/explore', '/plans', '/us', '/us/pets', '/us/new-pet']) {
       await me.page.goto(path)
       await expect(me.page.getByRole('heading').first()).toBeVisible()
       expect(new URL(me.page.url()).pathname).toBe(path)

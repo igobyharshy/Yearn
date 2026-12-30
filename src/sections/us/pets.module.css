@@ -1,0 +1,64 @@
+.main { max-width: 960px; margin-inline: auto; }
+.pets { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
+.scenes { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.place { padding: 8px; }
+.place > canvas { cursor: pointer; max-width: 720px; margin-inline: auto; border-radius: calc(var(--r-tile) - 8px); }
+.below { display: grid; gap: var(--gap); align-items: start; grid-template-columns: minmax(0, 1fr); }
+/* A small screen shows the place where the pet you chose lives, so you see what feeding it does. */
+@container (max-width: 719.98px) { .place:not([data-here]) { display: none; } }
+@container (min-width: 720px) { .below { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; } }
+
+.everyone { display: flex; gap: 8px; overflow-x: auto; padding: 3px; margin: -3px; scrollbar-width: none; }
+.one, .option {
+  display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; padding: 8px 4px; border-radius: var(--r-inner); cursor: pointer; text-align: center;
+  background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); outline: 2px solid transparent; outline-offset: -2px;
+  transition: background-color var(--spring-effects-ms) var(--spring-effects), outline-color var(--spring-effects-ms) var(--spring-effects);
+}
+.one { flex: none; width: 88px; background: var(--tile-plain); }
+.one > span, .option > span { max-width: 100%; overflow-wrap: anywhere; }
+.one[data-hovered], .option[data-hovered] { background: var(--md-sys-color-surface-container-highest); }
+.one[data-selected], .option[data-selected] { outline-color: var(--md-sys-color-primary); }
+.one[data-focus-visible], .option[data-focus-visible] { outline: 3px solid var(--md-sys-color-primary); outline-offset: 0; }
+
+.card { display: grid; gap: 16px; align-content: start; }
+.card header { display: flex; align-items: center; gap: 14px; }
+.card header > canvas { flex: none; }
+.words { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.care { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr)); gap: 8px; }
+.do {
+  display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; padding: 12px 6px; border: 0; border-radius: var(--r-inner); cursor: pointer; text-align: center;
+  background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); outline-offset: 2px;
+  transition: scale var(--spring-spatial-fast-ms) var(--spring-spatial-fast), background-color var(--spring-effects-ms) var(--spring-effects);
+}
+.do[data-hovered] { background: var(--md-sys-color-surface-container-highest); }
+.do[data-pressed] { scale: 0.95; }
+.icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--fill); color: var(--on-fill); }
+.icon > svg { width: 24px; height: 24px; }
+.meter { width: 100%; max-width: 88px; height: 8px; margin-block: 4px; border-radius: 4px; background: var(--md-sys-color-surface-container-highest); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 4px; background: var(--md-sys-color-primary); transition: width var(--spring-effects-slow-ms) var(--spring-effects-slow); }
+
+.coins { display: grid; gap: 12px; align-content: start; }
+.count { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 10px; }
+.count > :last-child { margin-bottom: 2px; }
+.start { justify-self: start; }
+
+.first { display: grid; justify-items: center; gap: 12px; padding-block: 32px; text-align: center; max-width: 680px; width: 100%; margin-inline: auto; }
+.first p { max-width: 46ch; }
+.first > a { margin-top: 8px; }
+.parade { display: flex; justify-content: center; align-items: end; max-width: 100%; }
+
+.link { display: flex; align-items: center; gap: 12px; text-decoration: none; transition: scale var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
+.link[data-pressed] { scale: 0.98; }
+.group { flex: none; display: flex; }
+.group > :not(:first-child) { margin-inline-start: -20px; }
+.arrow { flex: none; width: 22px; height: 22px; }
+
+.kinds { display: grid; gap: var(--gap); }
+.kindGroup { display: grid; gap: 12px; }
+.kindGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.types { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.option > canvas { max-width: 100%; }
+.bring { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.preview { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.form { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.formActions { display: flex; justify-content: flex-end; gap: 8px; }

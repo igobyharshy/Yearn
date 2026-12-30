@@ -43,6 +43,10 @@ A notification says that something is waiting, never what was written. It is off
 
 It stays quiet when you are in the app, when you have already seen it, at night (10 pm to 8 am unless you change it), when there is nothing, and after a week away. It never says that someone passed, swapped, unpaired or turned a topic off, never mentions the streak, and never tells you that your partner is waiting.
 
+## Pets and coins
+
+A couple can keep up to ten pets, at home or in a tank. Feeding, petting and cleaning are always free, and so is the first pet. Another pet costs 60 coins, and the tank 80. Coins come from answering: 5 for an answer in your own words, 1 for a pick in a quiz or game. They cannot be bought. The prices are in the table `pet_shop`, and the rules in `adopt_pet`.
+
 ## Not doing
 
 Payments, public profiles, open chat unrelated to a question, advice from an AI, and therapy. Repair is a structured conversation, not treatment, and it says so.

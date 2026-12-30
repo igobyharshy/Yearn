@@ -7,7 +7,7 @@ import { OFFLINE, YearnError } from './supabase'
  * Query keys start with an area, then the couple: `['talk', coupleId, 'inbox']`. The live connection refreshes a whole
  * area when anything in it changes, and unpairing drops every key that belongs to the old couple.
  */
-export type Area = 'couple' | 'talk' | 'repair' | 'plans' | 'us'
+export type Area = 'couple' | 'talk' | 'repair' | 'plans' | 'us' | 'pets'
 
 // It starts out assuming a connection, and an app opened in a tunnel has none.
 onlineManager.setOnline(navigator.onLine)
@@ -77,7 +77,7 @@ export function keepOnlyCouple(coupleId: string | null) {
   else localStorage.removeItem('yearn.space')
   queryClient.removeQueries({
     predicate: ({ queryKey }) =>
-      ['talk', 'repair', 'plans', 'us', 'file'].includes(queryKey[0] as string) && queryKey[1] !== coupleId,
+      ['talk', 'repair', 'plans', 'us', 'pets', 'file'].includes(queryKey[0] as string) && queryKey[1] !== coupleId,
   })
   void tidyFiles(coupleId)
 }
