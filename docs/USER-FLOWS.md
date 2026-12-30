@@ -24,7 +24,7 @@ Today's question ──> each answers alone ──> both answers open ──> ta
 | Edit an answer | In a menu many miss | A visible button. Finished games are locked | works |
 | Conversations | Filters: unread, your turn, partner's turn | One list, one status per row, mark all read. Filters and search | works |
 | Quizzes, games | Yes | Ten quizzes and games. One or the other also takes "both" and "neither". A question with several options takes as many as fit, or none of them. Every pick can be read again, your own at once and both when you have both finished | works |
-| Journeys, tips | Multi-day courses, short advice | Conversation packs and journeys, original writing | works |
+| Journeys, tips | Multi-day courses, short advice | Taken out on 30 December 2026: Explore is for picking answers and the newer sets. Earlier answers stay in Talk | left out |
 | Streak | One each, freezes, paid repair | One for the couple, one free rest day a week | works |
 | Weekly check-in | Yes | Two sliders and two questions each, opened together | works |
 | Goals | Shared goals | Shared to-dos with an owner, a date and a check-in | works |
