@@ -4,7 +4,7 @@ import { useOutbox } from './outbox'
 import { problemOf } from './query'
 import { useSpace } from './space'
 import { must, supabase, type Tables, type Topic } from './supabase'
-import { type AnswerDraft, type InboxItem, packStatus, type Status, useInbox } from './talk'
+import { type AnswerDraft, type InboxItem, type PackAnswers, packStatus, type Status, useInbox } from './talk'
 
 export type Pack = Omit<Tables['packs']['Row'], 'kind' | 'shelf'> & { kind: 'conversation' | 'quiz' | 'game' | 'journey'; shelf: ShelfId | null }
 export type ShelfId = 'rather' | 'wrong' | 'what_do'
@@ -124,10 +124,6 @@ export function useMarkPackRead() {
   })
 }
 
-/** Both people's answers to one question, short enough to read in a list. */
-export type Said = Pick<Tables['answers']['Row'], 'choice' | 'choices' | 'body' | 'passed' | 'media_kind'>
-export interface BothSaid { mine: Said | null; theirs: Said | null }
-
 /** What you both said in one pack. The database only returns a partner's answer to a question you have answered. */
 export function usePackAnswers(card: Pick<PackCard, 'pack' | 'items'>) {
   const { me, couple } = useSpace()
@@ -137,7 +133,7 @@ export function usePackAnswers(card: Pick<PackCard, 'pack' | 'items'>) {
     queryKey: ['talk', couple?.id, 'pack-answers', card.pack.id, ids.length],
     queryFn: async () => {
       const rows = must(await supabase.from('answers').select('thread_id, author_id, choice, choices, body, passed, media_kind').in('thread_id', ids))
-      const said: Record<string, BothSaid> = {}
+      const said: PackAnswers = {}
       for (const id of ids) said[id] = { mine: null, theirs: null }
       for (const { thread_id, author_id, ...r } of rows) said[thread_id]![author_id === me.id ? 'mine' : 'theirs'] = r
       return said

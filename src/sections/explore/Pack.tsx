@@ -7,12 +7,12 @@ import TalkIcon from '~icons/material-symbols/forum-outline-rounded'
 import { springs } from '@/design/motion'
 import { Marked } from '@/exchange/Marked'
 import { Meeting } from '@/exchange/Meeting'
-import { type BothSaid, type PackCard, type Said, useMarkPackRead, useOpenPack, usePackAnswers } from '@/lib/explore'
+import { type PackCard, useMarkPackRead, useOpenPack, usePackAnswers } from '@/lib/explore'
 import { haptic } from '@/lib/haptics'
 import { agree, overlap, pickedIds, takesSeveral, toggle, toPicked } from '@/lib/picks'
 import { useFrame, useReducedMotion } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
-import { draftKey, type InboxItem, useAnswer } from '@/lib/talk'
+import { type BothSaid, draftKey, type InboxItem, type Said, useAnswer } from '@/lib/talk'
 import { type Command, useCommands } from '@/shell/commands'
 import { HERO } from '@/shell/hero'
 import { PageName } from '@/shell/Page'
@@ -122,7 +122,7 @@ function MyPicks({ card }: { card: PackCard }) {
           return (
             <li key={i.thread_id}>
               <span className="body-l">{i.body}</span>
-              {mine?.choice ? <Words item={i} said={mine} author={me.display_name} other={partner?.display_name ?? 'Your partner'} /> : <span className="title-m">Passed</span>}
+              {mine?.choice ? <Words item={i} said={mine} author={me.display_name} other={partner?.display_name ?? 'Your partner'} /> : mine?.passed && <span className="title-m">Passed</span>}
             </li>
           )
         })}
@@ -332,7 +332,7 @@ function Outcome({ card }: { card: PackCard }) {
 function OutcomeRow({ item, picks }: { item: InboxItem; picks: BothSaid }) {
   const { me, partner } = useSpace()
   const theirs = partner?.display_name ?? 'Your partner'
-  const mine = picks.mine?.choice ? <Words item={item} said={picks.mine} author={me.display_name} other={theirs} /> : <span className="title-m">Passed</span>
+  const mine = picks.mine?.choice ? <Words item={item} said={picks.mine} author={me.display_name} other={theirs} /> : picks.mine?.passed && <span className="title-m">Passed</span>
   const other = picks.theirs?.choice ? <Words item={item} said={picks.theirs} author={theirs} other={me.display_name} /> : <span className="title-m">Passed</span>
   const same = agree(item.kind, picks.mine, picks.theirs) && !picks.mine?.body && !picks.theirs?.body // words are each person's own
   return (

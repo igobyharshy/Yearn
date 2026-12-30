@@ -196,6 +196,7 @@ test('several answers to one question, and reading them back', async ({ browser 
     await page.getByRole('button', { name: /^Play$|left$/ }).click()
     const all = Number(await progress(page).getAttribute('aria-valuemax'))
     let words: string[] = []
+    await page.waitForLoadState('networkidle')
     for (let n = 1; n <= all; n++) {
       await expect(progress(page)).toHaveAttribute('aria-valuenow', String(n))
       for (const i of picks) await group(page).nth(i).click()
@@ -213,10 +214,17 @@ test('several answers to one question, and reading them back', async ({ browser 
     return words
   }
 
+  // A slow connection: reading the answers back takes longer than saving them.
+  let sending = false
+  a.on('request', (r) => { sending ||= r.url().includes('submit_answer') })
+  await a.route('**/rest/v1/answers?*', async (route) => { if (sending) await new Promise((r) => setTimeout(r, 4000)); await route.continue().catch(() => undefined) })
   await a.goto('/explore/pack-care-quiz')
   const anas = await play(a, [0, 2])
   const mine = a.locator('section').filter({ has: a.getByRole('heading', { name: 'Your picks' }) }).getByRole('listitem').first()
-  for (const w of anas) await expect(mine, 'her picks are there to read while she waits').toContainText(w)
+  await mine.waitFor()
+  await a.waitForTimeout(1000) // all sent by now, and not read back yet
+  for (const w of anas) expect(await mine.innerText(), 'her picks are there to read while she waits').toContain(w)
+  await a.unrouteAll({ behavior: 'ignoreErrors' })
   await a.reload()
   for (const w of anas) await expect(mine, 'and later').toContainText(w)
 
