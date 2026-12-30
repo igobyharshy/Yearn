@@ -39,32 +39,25 @@ function Head({ card, instead, children }: { card: PackCard; instead?: React.Rea
   )
 }
 
-/** A conversation is a list to dip into. A journey opens one step at a time. */
+/** A conversation is a list to dip into. */
 function Series({ card }: { card: PackCard }) {
   const { open, opening } = usePromptOpener()
-  const { partner } = useSpace()
-  const journey = card.pack.kind === 'journey'
   const byPrompt = new Map(card.items.map((i) => [i.prompt_id, i]))
-  // What to do now: the first question I have not dealt with, as far as it is open.
-  const next = card.prompts.find((p, i) => {
+  // What to do now: the first question I have not dealt with.
+  const next = card.prompts.find((p) => {
     const item = byPrompt.get(p.id)
-    return (!journey || i <= card.both) && !(item?.i_answered || item?.i_passed)
+    return !(item?.i_answered || item?.i_passed)
   })
-  const step = next ? card.prompts.indexOf(next) + 1 : 0
   const deep = card.prompts.every((p) => p.depth === 'deep')
   return (
     <>
       <Head card={card}>
-        {next ? <Button size="l" busy={opening === next.id} onPress={() => open(next)} className={styles.start}>
-          {journey ? (step === 1 ? 'Start day 1' : `Go on with day ${step}`) : card.done ? 'Next question' : 'Start with the first'}
-        </Button>
-          : journey && card.both < card.prompts.length
-            ? <p className="title-m" role="status">Day {card.both + 1} is with {partner?.display_name ?? 'your partner'}. The next one opens after that.</p> : null}
+        {next && <Button size="l" busy={opening === next.id} onPress={() => open(next)} className={styles.start}>{card.done ? 'Next question' : 'Start with the first'}</Button>}
       </Head>
       {!next && <ReadBack card={card} />}
-      <ol className={cx('tile', styles.questions, journey && styles.path)}>
+      <ol className={cx('tile', styles.questions)}>
         {card.prompts.map((p, i) => (
-          <PromptRow key={p.id} prompt={p} plain={deep} number={i + 1} item={byPrompt.get(p.id)} busy={opening === p.id} locked={journey && i > card.both} onOpen={() => open(p)} />
+          <PromptRow key={p.id} prompt={p} plain={deep} number={i + 1} item={byPrompt.get(p.id)} busy={opening === p.id} onOpen={() => open(p)} />
         ))}
       </ol>
       {next && <ReadBack card={card} />}
@@ -134,7 +127,7 @@ function MyPicks({ card }: { card: PackCard }) {
 /** The questions of a pack that are open, first to last. */
 const inOrder = (card: PackCard) => card.prompts.flatMap((p) => card.items.find((i) => i.prompt_id === p.id) ?? [])
 
-/** Everything the two of you have said in a conversation or a journey, on one page. */
+/** Everything the two of you have said in a conversation, on one page. */
 function ReadBack({ card }: { card: PackCard }) {
   const { me, partner } = useSpace()
   const { data, error, refetch } = usePackAnswers(card)

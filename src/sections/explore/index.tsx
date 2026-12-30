@@ -14,7 +14,6 @@ import { ButtonLink, cx, Empty, Problem, SearchBox, Skeleton } from '@/ui'
 import styles from './explore.module.css'
 import { PackArt } from './PackArt'
 import { PackView } from './Pack'
-import { PromptRow, usePromptOpener } from './PromptRow'
 
 export type Data = NonNullable<ReturnType<typeof useExplore>['data']>
 
@@ -71,7 +70,7 @@ function Explore() {
                 {SHELVES.filter((s) => data.packs.some((p) => p.pack.shelf === s.id)).map((s) => (
                   <Link key={s.id} href={`/explore/shelf/${s.slug}`} className={styles.topicLink} aria-current={s === shelf ? 'page' : undefined} onPress={() => setSearch('')}><span>{s.title}</span></Link>
                 ))}
-                <h2 className="title-s">Questions by topic</h2>
+                <h2 className="title-s">By topic</h2>
                 {data.topics.map((t) => (
                   <Link key={t.slug} href={`/explore/topic/${t.slug}`} className={styles.topicLink} aria-current={t.slug === slug ? 'page' : undefined} onPress={() => setSearch('')}>
                     <span>{t.label}</span><span className="body-m quiet nums">{left(data, t.slug)}</span>
@@ -93,11 +92,11 @@ function Explore() {
   )
 }
 
-/** Questions in a topic you have not both dealt with yet. */
+/** Packs in a topic you have not both finished yet. */
 const left = (data: Data, slug: string) =>
-  data.questions.filter((q) => q.topic === slug && !['caught_up', 'new', 'passed'].includes(data.byPrompt.get(q.id)?.status ?? 'open')).length
+  data.packs.filter((c) => c.pack.topic === slug && !['caught_up', 'new'].includes(c.status)).length
 
-const Gone = () => <Empty title="This one is not here" shape="gem" action={<ButtonLink href="/explore" look="tonal">Back to Explore</ButtonLink>}>It may be in a topic that is not on for both of you.</Empty>
+const Gone = () => <Empty title="This one is not here" shape="gem" action={<ButtonLink href="/explore" look="tonal">Back to Explore</ButtonLink>}>It may have been taken out, or be in a topic that is not on for both of you. What you have already said is in Talk.</Empty>
 
 export function packLine(card: PackCard, partner: string): string {
   const { pack, prompts, done, status } = card
@@ -106,9 +105,9 @@ export function packLine(card: PackCard, partner: string): string {
   if (status === 'waiting') return `It opens when ${partner} is done`
   const game = pack.kind === 'game' || pack.kind === 'quiz'
   if (status === 'new') return game ? 'See where you match' : 'New for you'
-  if (status === 'caught_up') return pack.kind === 'conversation' ? 'You have talked it all through' : game ? 'Played, see it again' : 'You finished it together'
-  if (done || card.theirs) return pack.kind === 'journey' ? `Day ${Math.min(card.both + 1, n)} of ${n}` : `${done} of ${n} done`
-  return pack.kind === 'journey' ? `${n} days` : `${n} questions`
+  if (status === 'caught_up') return game ? 'Played, see it again' : 'You have talked it all through'
+  if (done || card.theirs) return `${done} of ${n} done`
+  return `${n} questions`
 }
 
 function Home({ data, phone }: { data: Data; phone: boolean }) {
@@ -135,25 +134,10 @@ function Home({ data, phone }: { data: Data; phone: boolean }) {
       })}
       <PackList title="Games" note="Quick picks. Both and neither are always fair answers." cards={of('game')} next={next} name={name} />
       <PackList title="Quizzes" note="Find out what the other one needs, then see it side by side." cards={of('quiz')} next={next} name={name} />
-      <section className={styles.section}>
-        <header><h2 className="title-l">Journeys</h2><p className="body-m quiet">A short idea and one question at a time. The next step opens when you have both answered.</p></header>
-        <ul className={styles.journeys}>
-          {of('journey').map((c) => (
-            <li key={c.pack.id}>
-              <Link href={`/explore/${c.pack.id}`} className={cx('tile', styles.journey)}>
-                <span className="title-m">{c.pack.title}</span>
-                <span className="body-m quiet">{c.pack.description}</span>
-                <Steps card={c} />
-                <span className="label-l quiet">{packLine(c, name)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
       <PackList title="Conversations" note="Six questions on one thing, for an evening with some time in it." cards={of('conversation')} next={next} name={name} />
       {phone && (
         <section className={styles.section}>
-          <header><h2 className="title-l">Questions by topic</h2><p className="body-m quiet">A topic is here when you both have it on.</p></header>
+          <header><h2 className="title-l">By topic</h2><p className="body-m quiet">A topic is here when you both have it on.</p></header>
           <nav aria-label="Topics" className={styles.topicChips}>
             {data.topics.map((t) => <Link key={t.slug} href={`/explore/topic/${t.slug}`} className={styles.topicChip}>{t.label}</Link>)}
           </nav>
@@ -192,15 +176,6 @@ function PackRow({ card, name, still }: { card: PackCard; name: string; still?: 
   )
 }
 
-/** Where the two of you are on a journey. */
-export function Steps({ card }: { card: PackCard }) {
-  return (
-    <span className={styles.steps} aria-hidden>
-      {card.prompts.map((p, i) => <i key={p.id} data-done={i < card.both || undefined} data-now={i === card.both || undefined} />)}
-    </span>
-  )
-}
-
 /** Every set of one kind, the ones that wait for you first. */
 function ShelfView({ data, shelf }: { data: Data; shelf: (typeof SHELVES)[number] }) {
   const { partner } = useSpace()
@@ -216,49 +191,27 @@ function ShelfView({ data, shelf }: { data: Data; shelf: (typeof SHELVES)[number
 }
 
 function TopicView({ data, topic }: { data: Data; topic: Topic }) {
-  const all = data.questions.filter((q) => q.topic === topic.slug)
-  const state = (id: string) => data.byPrompt.get(id)?.status ?? 'open'
-  const turn = all.filter((q) => state(q.id) === 'your_turn')
-  const fresh = all.filter((q) => state(q.id) === 'open')
-  const past = all.filter((q) => !['your_turn', 'open'].includes(state(q.id)))
   const packs = data.packs.filter((p) => p.pack.topic === topic.slug)
   const { partner } = useSpace()
   return (
     <>
       <header className={cx('tile', styles.topicHead)} data-tone="deep"><PageName className="headline-l">{topic.label}</PageName><p className="body-l quiet">{topic.description}</p></header>
-      {turn.length > 0 && <QuestionList title={`${partner?.display_name ?? 'Your partner'} has answered these`} data={data} ids={turn} plain />}
-      {packs.length > 0 && <ul className={styles.packs} data-board>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>}
-      <QuestionList title="Not asked yet" data={data} ids={fresh} />
-      {past.length > 0 && <QuestionList title="You have started these" data={data} ids={past} />}
+      <ul className={styles.packs} data-board>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>
     </>
   )
 }
 
-function QuestionList({ title, data, ids, plain }: { title: string; data: Data; ids: Data['questions']; plain?: boolean }) {
-  const { open, opening } = usePromptOpener()
-  if (!ids.length) return null
-  return (
-    <section className={styles.section}>
-      <h2 className="title-l">{title}</h2>
-      <ul className={cx('tile', styles.questions)}>
-        {ids.map((q) => <PromptRow key={q.id} prompt={q} item={data.byPrompt.get(q.id)} busy={opening === q.id} plain={plain} onOpen={() => open(q)} />)}
-      </ul>
-    </section>
-  )
-}
-
+/** Packs with every word in the title, the description or one of the questions. */
 function Results({ data, text }: { data: Data; text: string }) {
   const { partner } = useSpace()
   const words = text.toLocaleLowerCase().split(/\s+/)
   const hit = (s: string) => words.every((w) => s.toLocaleLowerCase().includes(w))
-  const packs = data.packs.filter((c) => hit(`${c.pack.title} ${c.pack.description}`))
-  const questions = data.questions.filter((q) => hit(q.body)).slice(0, 60)
-  if (!packs.length && !questions.length) return <Empty title={`Nothing about “${text}”`} shape="gem">Try one plain word, such as “holiday” or “sleep”.</Empty>
+  const packs = data.packs.filter((c) => hit(`${c.pack.title} ${c.pack.description}`) || c.prompts.some((p) => hit(p.body)))
+  if (!packs.length) return <Empty title={`Nothing about “${text}”`} shape="gem">Try one plain word, such as “holiday” or “sleep”.</Empty>
   return (
     <>
-      <p className="visually-hidden" role="status">{packs.length + questions.length} found</p>
-      {packs.length > 0 && <ul className={styles.packs} data-board>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>}
-      <QuestionList title="Questions" data={data} ids={questions} />
+      <p className="visually-hidden" role="status">{packs.length} found</p>
+      <ul className={styles.packs} data-board>{packs.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>
     </>
   )
 }
