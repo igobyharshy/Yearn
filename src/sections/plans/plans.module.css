@@ -26,12 +26,10 @@
 
 .side { display: grid; gap: var(--gap); align-content: start; }
 .ahead { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); }
-/* The next date is a number you can read from across the room, with a sun that comes up behind it. */
+/* The next date is a number you can read from across the room. */
 .countdown { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 10px; border: 0; text-align: start; cursor: pointer; }
 .countdown:disabled { cursor: default; }
-.sun { position: absolute; z-index: -1; right: -28px; top: -28px; width: 152px; height: 152px; color: var(--them-vivid); }
-:global([data-style='standard']) .sun { display: none; }
-.countdown > :nth-child(2) { max-width: calc(100% - 104px); overflow-wrap: anywhere; }
+.countdown > :first-child { max-width: calc(100% - 104px); overflow-wrap: anywhere; }
 .big { display: flex; align-items: flex-end; gap: 10px; }
 .clocks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin: 0; }
 .clocks > div { display: grid; gap: 4px; padding: 14px 16px; }

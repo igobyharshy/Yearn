@@ -16,7 +16,7 @@ import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import { type Command, useCommands } from '@/shell/commands'
 import { Page, Panes } from '@/shell/Page'
-import { Button, ButtonLink, Choice, ContextMenu, cx, Empty, IconButton, Pair, Person, Problem, Shape, Skeleton, snack, Tick } from '@/ui'
+import { Button, ButtonLink, Choice, ContextMenu, cx, Empty, IconButton, Pair, Person, Problem, Skeleton, snack, Tick } from '@/ui'
 import { CalendarView } from './Calendar'
 import { DRAG_TASK } from './drag'
 import { Calendars } from './Calendars'
@@ -172,7 +172,6 @@ function Ahead({ full, onOpen }: { full?: boolean; onOpen: (e: EventDraft) => vo
     <section className={styles.ahead} aria-label="Dates coming up">
       {next ? (
         <button type="button" className={cx('tile', styles.countdown)} data-tone="deep" onClick={() => open(next)} disabled={!next.event}>
-          <Shape shape="sunny" className={styles.sun} />
           <span className="title-l">{titleOf(next)}</span>
           {daysUntil(next.date) > 1
             ? <span className={styles.big}><span className="number">{daysUntil(next.date)}</span> <span className="title-l">days</span></span>

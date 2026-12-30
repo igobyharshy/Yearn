@@ -34,7 +34,8 @@
   :global([data-style='standard']) .page { padding: 20px 32px 40px; }
 }
 .group { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-.group > :first-child { display: grid; gap: 4px; }
+/* :where, so a first child with a layout of its own keeps it. */
+:where(.group > :first-child) { display: grid; gap: 4px; }
 .start { justify-self: start; }
 .short { max-width: 280px; }
 .row { display: flex; justify-content: flex-end; gap: 8px; }
