@@ -6,10 +6,15 @@ import Edit from '~icons/material-symbols/edit-outline-rounded'
 import Food from '~icons/material-symbols/restaurant-rounded'
 import Heart from '~icons/material-symbols/favorite-rounded'
 import Soap from '~icons/material-symbols/soap-rounded'
+import Quiet from '~icons/material-symbols/volume-off-outline-rounded'
+import Loud from '~icons/material-symbols/volume-up-outline-rounded'
 import { ago } from '@/lib/dates'
 import { haptic } from '@/lib/haptics'
 import { type Care, hasTank, homeIn, inWater, type Pet, useCare, useNames, useNow, usePets, useRenamePet, NAME_LENGTH, tankIn, wellbeing, wornBy, MOST_PETS } from '@/lib/pets'
+import { ACTIVITIES } from '@/pets/activities'
+import type { Mode } from '@/pets/life'
 import { type Moment, Scene } from '@/pets/Scene'
+import { useSounds, wakeSounds } from '@/pets/sounds'
 import { Sprite } from '@/pets/Sprite'
 import { LOOKS, type PetKind, typeLabel } from '@/pets/sprites'
 import { Button, ButtonLink, cx, Dialog, Field, IconButton, Problem, Skeleton, snack } from '@/ui'
@@ -30,25 +35,37 @@ export function PetsView() {
   const arrived = (useLocation().state as { pet?: string } | null)?.pet
   const [chosen, setChosen] = useState<string | null>(arrived ?? null)
   const [moment, setMoment] = useState<Moment | null>(null)
+  const [modes, setModes] = useState<Record<string, Mode>>({})
+  const [said, setSaid] = useState('')
+  const care = useCare()
   const [land, water] = useMemo(() => [home?.pets.filter((p) => !inWater(p)) ?? [], home?.pets.filter(inWater) ?? []], [home])
   const tank = useMemo(() => (home && hasTank(home) ? tankIn(home) : null), [home])
   if (isPending) return <Skeleton height={420} radius={28} />
   if (error || !home) return <Problem error={error} retry={refetch} />
   if (!home.pets.length) return <FirstPet />
   const pet = home.pets.find((p) => p.id === chosen) ?? home.pets[0]!
+  const show = (m: Omit<Moment, 'id' | 'at'>) => { wakeSounds(); setMoment({ ...m, id: pet.id, at: Date.now() }) }
+  const lookAfter = (how: Care) => {
+    show({ how })
+    setSaid(`${CARE.find((c) => c.how === how)!.done} ${pet.name}.`)
+    care.mutate({ id: pet.id, how }, { onError: (e) => { setSaid(''); snack(e.message) } })
+  }
+  const scene = { moment, chosen: pet.id, onPick: setChosen, onPet: () => lookAfter('pet'), onMode: (id: string, mode: Mode) => setModes((all) => ({ ...all, [id]: mode })) }
   return (
     <div className={styles.pets}>
       <div className={styles.scenes}>
-        {land.length > 0 && <div className={cx('tile', styles.place)} data-here={!inWater(pet) || undefined}><Scene pets={land} home={homeIn(home)} moment={moment} onPick={setChosen} /></div>}
-        {tank && <div className={cx('tile', styles.place)} data-here={inWater(pet) || undefined}><Scene pets={water} tank={tank} moment={moment} onPick={setChosen} /></div>}
+        {land.length > 0 && <div className={cx('tile', styles.place)} data-here={!inWater(pet) || undefined}><Scene pets={land} home={homeIn(home)} {...scene} /></div>}
+        {tank && <div className={cx('tile', styles.place)} data-here={inWater(pet) || undefined}><Scene pets={water} tank={tank} {...scene} /></div>}
       </div>
+      <Play key={pet.kind} pet={pet} mode={modes[pet.id]} onShow={(m, words) => { show(m); setSaid(words) }} />
       {home.pets.length > 1 && (
         <RadioGroup aria-label="Your pets" orientation="horizontal" value={pet.id} onChange={(id) => { haptic.select(); setChosen(id) }} className={styles.everyone}>
           {home.pets.map((p) => <Radio key={p.id} value={p.id} className={styles.one!}><Sprite kind={p.kind} type={p.type} worn={wornBy(p)} size={56} /><span className="label-l">{p.name}</span></Radio>)}
         </RadioGroup>
       )}
       <div className={styles.below}>
-        <PetCard key={pet.id} pet={pet} onCare={(how) => setMoment({ id: pet.id, how, at: Date.now() })} />
+        <PetCard key={pet.id} pet={pet} onCare={lookAfter} />
+        <p className="visually-hidden" role="status">{said}</p>
         <section className={cx('tile', styles.coins)} data-tone="them">
           <h2 className={styles.count}><span className="number">{coins ?? '…'}</span> <span className="title-m">{coins === 1 ? 'coin' : 'coins'} for the two of you</span></h2>
           <p className="body-m">{EARNING}</p>
@@ -76,11 +93,23 @@ export function FirstPet() {
   )
 }
 
+/** What you can do with the one you chose, besides looking after it. It is for fun: nothing here is kept or counted. */
+function Play({ pet, mode, onShow }: { pet: Pet; mode: Mode | undefined; onShow: (m: Omit<Moment, 'id' | 'at'>, said: string) => void }) {
+  const [sounds, setSounds] = useSounds()
+  const resting = mode === 'sleep' || mode === 'tobed'
+  return (
+    <div role="group" aria-label={`Play with ${pet.name}`} className={styles.play}>
+      <IconButton label={sounds ? 'Turn sounds off' : 'Turn sounds on'} look="tonal" onPress={() => { setSounds(!sounds); wakeSounds() }}>{sounds ? <Loud /> : <Quiet />}</IconButton>
+      {ACTIVITIES[pet.kind].map(({ id, label }) => <Button key={id} look="tonal" onPress={() => onShow({ how: 'play', activity: id }, `${pet.name}: ${label}`)}>{label}</Button>)}
+      <Button look="tonal" onPress={() => onShow({ how: 'call' }, `${pet.name} heard you.`)}>{resting ? 'Wake up' : 'Call'}</Button>
+      {!resting && <Button look="tonal" onPress={() => onShow({ how: 'sleep' }, `${pet.name} is off to bed.`)}>Go to bed</Button>}
+    </div>
+  )
+}
+
 function PetCard({ pet, onCare }: { pet: Pet; onCare: (how: Care) => void }) {
   const now = useNow()
-  const care = useCare()
   const [editing, setEditing] = useState(false)
-  const [said, setSaid] = useState('')
   return (
     <section className={cx('tile', styles.card)}>
       <header>
@@ -92,11 +121,7 @@ function PetCard({ pet, onCare }: { pet: Pet; onCare: (how: Care) => void }) {
         {CARE.map(({ how, label, done, icon: Icon }) => {
           const { at, level, words } = wellbeing(pet, how, now)
           return (
-            <Plain key={how} className={styles.do} aria-label={`${label} ${pet.name}. ${words}`} onPressStart={() => haptic.tap()} onPress={() => {
-              onCare(how)
-              setSaid(`${done} ${pet.name}.`)
-              care.mutate({ id: pet.id, how }, { onError: (e) => { setSaid(''); snack(e.message) } })
-            }}>
+            <Plain key={how} className={styles.do} aria-label={`${label} ${pet.name}. ${words}`} onPressStart={() => haptic.tap()} onPress={() => onCare(how)}>
               <span className={styles.icon}><Icon /></span>
               <span className="title-m">{label}</span>
               <span className={styles.meter}><i style={{ width: `${level * 100}%` }} /></span>
@@ -106,7 +131,6 @@ function PetCard({ pet, onCare }: { pet: Pet; onCare: (how: Care) => void }) {
           )
         })}
       </div>
-      <p className="visually-hidden" role="status">{said}</p>
       <EditPet pet={pet} open={editing} onClose={() => setEditing(false)} />
     </section>
   )

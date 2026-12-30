@@ -24,9 +24,9 @@ it('drops what it knows about another couple', () => {
 })
 
 it('keeps how the device looks when someone signs out, and nothing they wrote', () => {
-  for (const key of ['yearn.theme', 'yearn.style', 'yearn.accent', 'yearn.draft.help']) localStorage.setItem(key, 'x')
+  for (const key of ['yearn.theme', 'yearn.style', 'yearn.accent', 'yearn.petSounds', 'yearn.draft.help']) localStorage.setItem(key, 'x')
   forgetEverything()
-  expect(Object.keys(localStorage).sort()).toEqual(['yearn.accent', 'yearn.style', 'yearn.theme'])
+  expect(Object.keys(localStorage).sort()).toEqual(['yearn.accent', 'yearn.petSounds', 'yearn.style', 'yearn.theme'])
 })
 
 it('uses every fetch, however fast the changes come, and fetches once more after the last', async () => {

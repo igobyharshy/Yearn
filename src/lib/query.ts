@@ -53,7 +53,7 @@ const CACHE_KEY = 'yearn.cache'
 export const persister = createSyncStoragePersister({ storage: localStorage, key: CACHE_KEY, throttleTime: 1000 })
 
 /** How this device looks is not about the person, so it stays when they sign out. */
-const KEPT = ['yearn.theme', 'yearn.style', 'yearn.accent', 'yearn.auth']
+const KEPT = ['yearn.theme', 'yearn.style', 'yearn.accent', 'yearn.petSounds', 'yearn.auth']
 
 /** Forget everything on this device about the person who was signed in. */
 export function forgetEverything() {

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { IN_WATER, KINDS, LOOKS, petPixels, SIZE } from '@/pets/sprites'
 import { FOODS, OUTFITS } from '@/pets/extras'
 import { FIRST_TANK, homeOf, HOMES, ORNAMENTS, PLANTS, SANDS, tankOf, WATERS } from '@/pets/scenes'
+import { ACTIVITIES } from '@/pets/activities'
+import { bedOf, Life } from '@/pets/life'
 import { costOf, type Pet, wellbeing } from './pets'
 
 const hour = 3_600_000
@@ -61,5 +63,33 @@ describe('the pictures', () => {
     expect(homeOf('castle-in-the-sky')).toBe('room')
     expect(tankOf({})).toEqual(FIRST_TANK)
     expect(tankOf({ water: 'lava', plants: null, right: 'duck' })).toEqual({ ...FIRST_TANK, plants: null, right: 'duck' })
+  })
+})
+
+describe('what pets do', () => {
+  it('gives every kind something of its own, with ids that differ', () => {
+    for (const kind of KINDS) {
+      const ids = ACTIVITIES[kind].map((a) => a.id)
+      expect(ids.length, kind).toBeGreaterThanOrEqual(2)
+      expect(new Set(ids).size, kind).toBe(ids.length)
+    }
+  })
+  it('has a bed for each of ten, inside the picture', () => {
+    for (let n = 1; n <= 10; n++) {
+      const beds = Array.from({ length: n }, (_, i) => bedOf(i, n))
+      expect(new Set(beds.map((b) => `${b.x} ${b.back}`)).size).toBe(n)
+      expect(beds.every((b) => b.x >= 16 && b.x <= 152)).toBe(true)
+    }
+  })
+  it('walks to bed and sleeps, and wakes when called', () => {
+    const modes: string[] = []
+    const pet = new Life('dog', 'golden', 84, 0, () => {}, (m) => modes.push(m))
+    pet.bed = bedOf(0, 1)
+    pet.sleep(0)
+    for (let t = 0; t < 5; t += 0.05) pet.step(t)
+    expect([pet.mode, pet.x]).toEqual(['sleep', pet.bed.x])
+    pet.call(5)
+    for (let t = 5; t < 6.5; t += 0.05) pet.step(t)
+    expect(modes.slice(0, 4)).toEqual(['tobed', 'sleep', 'speak', 'idle'])
   })
 })

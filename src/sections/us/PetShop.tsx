@@ -6,6 +6,7 @@ import { hasTank, type Home, homeIn, inWater, owns, type Pet, type Place, tankIn
 import { FOODS, type OutfitId, OUTFITS, WEAR_SPOTS } from '@/pets/extras'
 import { type Moment, Scene } from '@/pets/Scene'
 import { type HomeId, HOMES, ORNAMENTS, paintHome, paintTank, PLANTS, SANDS, SCENE, type Tank, WATERS } from '@/pets/scenes'
+import { wakeSounds } from '@/pets/sounds'
 import { FoodPicture, Sprite } from '@/pets/Sprite'
 import art from '@/pets/pets.module.css'
 import { Page } from '@/shell/Page'
@@ -53,7 +54,7 @@ function Shop({ home, coins }: { home: Home; coins: number | undefined }) {
     <div className={styles.shop}>
       <div className={styles.window}>
         <div className={cx('tile', styles.place)} data-here>
-          {water ? <Scene pets={here} tank={tank} moment={moment} onPick={setChosen} /> : <Scene pets={here} home={homeIn(home)} moment={moment} onPick={setChosen} />}
+          {water ? <Scene pets={here} tank={tank} moment={moment} chosen={pet.id} onPick={setChosen} /> : <Scene pets={here} home={homeIn(home)} moment={moment} chosen={pet.id} onPick={setChosen} />}
         </div>
       </div>
       <div className={styles.shelves}>
@@ -81,7 +82,7 @@ function Shop({ home, coins }: { home: Home; coins: number | undefined }) {
         {shelf === 'foods' && (
           <Group title={`A treat for ${pet.name}`} note="A special food fills a pet up and makes it happy at once. Everyday food is always free.">
             {keys(FOODS).map((id) => <Item key={id} label={FOODS[id].label} price={home.prices[`food:${id}`]} state={null} picture={<FoodPicture id={id} size={52} />}
-              onPress={() => setWanted({ id: `food:${id}`, label: FOODS[id].label, picture: <FoodPicture id={id} size={96} />, use: () => setMoment({ id: pet.id, how: 'feed', food: id, at: Date.now() }) })} />)}
+              onPress={() => setWanted({ id: `food:${id}`, label: FOODS[id].label, picture: <FoodPicture id={id} size={96} />, use: () => { wakeSounds(); setMoment({ id: pet.id, how: 'feed', food: id, at: Date.now() }) } })} />)}
           </Group>
         )}
         {shelf === 'home' && (

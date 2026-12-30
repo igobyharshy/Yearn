@@ -45,7 +45,7 @@ It stays quiet when you are in the app, when you have already seen it, at night 
 
 ## Pets and coins
 
-A couple can keep up to ten pets, at home or in a tank. Feeding, petting and cleaning are always free, and so is the first pet. Another pet costs 60 coins, and the tank 80. Coins come from answering: 5 for an answer in your own words, 1 for a pick in a quiz or game. They cannot be bought. In the pet shop they pay for outfits, homes and tank decorations, which stay with the couple and fit every pet, and for special foods, which are eaten at once. The prices are in the table `pet_shop`, and the rules in `adopt_pet`.
+A couple can keep up to ten pets, at home or in a tank. Feeding, petting and cleaning are always free, and so is the first pet. Another pet costs 60 coins, and the tank 80. Coins come from answering: 5 for an answer in your own words, 1 for a pick in a quiz or game. They cannot be bought. Each kind has two or three activities of its own, such as a walk for a dog and a wheel for a hamster. They are free, only for fun, and nothing about them is kept. In the pet shop they pay for outfits, homes and tank decorations, which stay with the couple and fit every pet, and for special foods, which are eaten at once. The prices are in the table `pet_shop`, and the rules in `adopt_pet`.
 
 ## Not doing
 

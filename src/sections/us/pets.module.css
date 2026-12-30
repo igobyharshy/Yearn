@@ -20,6 +20,11 @@
 .one[data-selected], .option[data-selected] { outline-color: var(--md-sys-color-primary); }
 .one[data-focus-visible], .option[data-focus-visible] { outline: 3px solid var(--md-sys-color-primary); outline-offset: 0; }
 
+/* On a phone one row, so that the pet stays in sight while you choose. */
+.play { display: flex; gap: 8px; overflow-x: auto; padding: 3px; margin: -3px; scrollbar-width: none; }
+.play > * { flex: none; }
+@container (min-width: 720px) { .play { flex-wrap: wrap; overflow: visible; } }
+
 .card { display: grid; gap: 16px; align-content: start; }
 .card header { display: flex; align-items: center; gap: 14px; }
 .card header > canvas { flex: none; }
