@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Radio, RadioGroup, type RadioGroupProps, Switch as AriaSwitch, type SwitchProps } from 'react-aria-components'
+import { Checkbox, CheckboxGroup, Radio, RadioGroup, type RadioGroupProps, Switch as AriaSwitch, type SwitchProps } from 'react-aria-components'
 import Check from '~icons/material-symbols/check-rounded'
 import { haptic } from '@/lib/haptics'
 import styles from './Choice.module.css'
@@ -28,6 +28,26 @@ export function Choice<T extends string>({ label, hideLabel, options, look = 'se
         ))}
       </div>
     </RadioGroup>
+  )
+}
+
+/** Pick as many as fit. The same cards as `Choice`, with square ticks. */
+export function Choices<T extends string>({ label, hideLabel, note, options, value, onChange, className }: {
+  label: string; hideLabel?: boolean; note?: string; className?: string; options: { id: T; label: ReactNode }[]; value: T[]; onChange: (toggled: T) => void
+}) {
+  return (
+    <CheckboxGroup aria-label={note ? `${label}. ${note}` : label} value={value} className={cx(styles.group, className)}
+      onChange={(next) => { haptic.select(); const hit = [...next, ...value].find((id) => next.includes(id) !== value.includes(id as T)); if (hit) onChange(hit as T) }}>
+      {!hideLabel && <span className={cx('title-s', styles.groupLabel)} aria-hidden>{label}</span>}
+      {note && <span className="body-m quiet" aria-hidden>{note}</span>}
+      <div className={styles.cards}>
+        {options.map((o) => (
+          <Checkbox key={o.id} value={o.id} className={styles.option!}>
+            {({ isSelected }) => <><span className={cx(styles.tick, styles.square)} data-on={isSelected || undefined}><Check /></span><span className={styles.optionText}>{o.label}</span></>}
+          </Checkbox>
+        ))}
+      </div>
+    </CheckboxGroup>
   )
 }
 

@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "answers": {
                   Row: {
-                    "answered_at": string,"author_id": string,"body": string | null,"choice": string | null,"edited_at": string | null,"id": string,"media_kind": string | null,"media_path": string | null,"on_time": boolean,"passed": boolean,"saved_at": string,"thread_id": string
+                    "answered_at": string,"author_id": string,"body": string | null,"choice": string | null,"choices": string[] | null,"edited_at": string | null,"id": string,"media_kind": string | null,"media_path": string | null,"on_time": boolean,"passed": boolean,"saved_at": string,"thread_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answered_at": string,"author_id": string,"body"?: string | null,"choice"?: string | null,"edited_at"?: string | null,"id": string,"media_kind"?: string | null,"media_path"?: string | null,"on_time"?: boolean,"passed"?: boolean,"saved_at"?: string,"thread_id": string
+                    "answered_at": string,"author_id": string,"body"?: string | null,"choice"?: string | null,"choices"?: string[] | null,"edited_at"?: string | null,"id": string,"media_kind"?: string | null,"media_path"?: string | null,"on_time"?: boolean,"passed"?: boolean,"saved_at"?: string,"thread_id": string
                   }
                   Update: {
-                    "answered_at"?: string,"author_id"?: string,"body"?: string | null,"choice"?: string | null,"edited_at"?: string | null,"id"?: string,"media_kind"?: string | null,"media_path"?: string | null,"on_time"?: boolean,"passed"?: boolean,"saved_at"?: string,"thread_id"?: string
+                    "answered_at"?: string,"author_id"?: string,"body"?: string | null,"choice"?: string | null,"choices"?: string[] | null,"edited_at"?: string | null,"id"?: string,"media_kind"?: string | null,"media_path"?: string | null,"on_time"?: boolean,"passed"?: boolean,"saved_at"?: string,"thread_id"?: string
                   }
                   Relationships: [
                     {
@@ -693,11 +693,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "submit_answer":
-{ Args: { "p_answered_at"?: string,"p_body"?: string,"p_choice"?: string,"p_id": string,"p_media_kind"?: string,"p_media_path"?: string,"p_passed"?: boolean,"p_prompt"?: string,"p_thread": string,"p_timezone"?: string }; Returns: {
+{ Args: { "p_answered_at"?: string,"p_body"?: string,"p_choice"?: string,"p_choices"?: string[],"p_id": string,"p_media_kind"?: string,"p_media_path"?: string,"p_passed"?: boolean,"p_prompt"?: string,"p_thread": string,"p_timezone"?: string }; Returns: {
               "answered_at": string,
 "author_id": string,
 "body": string | null,
 "choice": string | null,
+"choices": string[] | null,
 "edited_at": string | null,
 "id": string,
 "media_kind": string | null,

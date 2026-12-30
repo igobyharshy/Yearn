@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(61);
+select plan(74);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000000', 'ana@test.dev', '{"name":"Ana"}'),
@@ -26,6 +26,8 @@ end $$;
 grant execute on function public.act_as(text) to public;
 create function public.step(p_pack text, n int) returns text language sql security definer as $$ select id from public.prompts where pack_id = p_pack and pack_position = n $$;
 grant execute on function public.step(text, int) to public;
+create function public.care(n int) returns uuid language sql security definer as $$ select t.id from public.threads t where t.prompt_id = public.step('pack-care-quiz', n) $$;
+grant execute on function public.care(int) to public;
 
 -- Explore: games open at once, journeys one step at a time ----------------------
 select act_as('a');
@@ -45,6 +47,26 @@ select isnt(open_thread(step('journey-listen', 2)), null, 'then step two opens')
 select act_as('d');
 select is((select count(*)::int from search_talk('trains')), 0, 'a stranger finds nothing');
 select throws_like($$ select open_thread(step('pack-desire', 1)) $$, '%not on for both%', 'a sensitive topic stays shut until both turn it on');
+
+-- A question with several options takes more than one -----------------------------
+select act_as('a');
+select open_pack('pack-care-quiz');
+select lives_ok($$ select submit_answer(gen_random_uuid(), care(1), null, 'both', p_choices => array['c', 'a']) $$, 'Ana picks two');
+select is((select choices from answers where thread_id = care(1)), array['a', 'c'], 'both are kept, in the order of the question');
+select lives_ok($$ select submit_answer(gen_random_uuid(), care(1), null, 'both', p_choices => array['a', 'c']) $$, 'sending it twice is harmless');
+select is((select edited_at from answers where thread_id = care(1)), null, 'and is not an edit');
+select throws_like($$ select submit_answer(gen_random_uuid(), care(2), null, 'both', p_choices => array['a', 'z']) $$, '%Pick from the answers%', 'only answers to this question');
+select throws_like($$ select submit_answer(gen_random_uuid(), care(2), null, 'both', p_choices => array['a', 'a']) $$, '%Pick from the answers%', 'the same one twice is not several');
+select throws_like($$ select submit_answer(gen_random_uuid(), care(2), null, 'a', p_choices => array['a', 'b']) $$, '%Pick from the answers%', 'and it has to say so');
+select lives_ok($$ select submit_answer(gen_random_uuid(), care(2), null, 'both') $$, 'an app from before can still send more than one without saying which');
+select act_as('b');
+select is((select count(*)::int from answers where thread_id = care(1)), 0, 'Ben cannot see what Ana picked before he has');
+select submit_answer(gen_random_uuid(), care(1), null, 'b');
+select is((select choices from answers where thread_id = care(1) and author_id::text like 'a%'), array['a', 'c'], 'and sees every pick after');
+select act_as('a');
+select throws_like($$ select submit_answer(gen_random_uuid(), care(1), null, 'both', p_choices => array['a', 'b']) $$, '%locked in%', 'then picks stay as they are');
+select lives_ok($$ select submit_answer(gen_random_uuid(), care(2), null, 'b') $$, 'until then they can change');
+select is((select choices from answers where thread_id = care(2)), null, 'and one pick leaves no list behind');
 
 -- Repair -----------------------------------------------------------------------
 select act_as('a');

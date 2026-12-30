@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { useOutbox } from './outbox'
 import { problemOf } from './query'
 import { useSpace } from './space'
 import { must, supabase, type Tables, type Topic } from './supabase'
-import { type InboxItem, packStatus, type Status, useInbox } from './talk'
+import { type AnswerDraft, type InboxItem, packStatus, type Status, useInbox } from './talk'
 
 export type Pack = Tables['packs']['Row'] & { kind: 'conversation' | 'quiz' | 'game' | 'journey' }
 export type Prompt = Pick<Tables['prompts']['Row'], 'id' | 'kind' | 'topic' | 'depth' | 'body' | 'stages' | 'living' | 'daily' | 'pack_id' | 'pack_position' | 'intro'>
@@ -116,27 +117,37 @@ export function useMarkPackRead() {
   })
 }
 
-export interface Picks { mine: string | null; theirs: string | null }
+/** Both people's answers to one question, short enough to read in a list. */
+export type Said = Pick<Tables['answers']['Row'], 'choice' | 'choices' | 'body' | 'passed' | 'media_kind'>
+export interface BothSaid { mine: Said | null; theirs: Said | null }
 
-/** Both people's picks in a finished game. The database only returns a partner's pick to a question you have answered. */
-export function usePicks(packId: string, threadIds: string[], enabled: boolean) {
+/** What you both said in one pack. The database only returns a partner's answer to a question you have answered. */
+export function usePackAnswers(card: Pick<PackCard, 'pack' | 'items'>) {
   const { me, couple } = useSpace()
-  return useQuery({
-    queryKey: ['talk', couple?.id, 'picks', packId, threadIds.length],
+  const outbox = useOutbox()
+  const ids = card.items.map((i) => i.thread_id)
+  const query = useQuery({
+    queryKey: ['talk', couple?.id, 'pack-answers', card.pack.id, ids.length],
     queryFn: async () => {
-      const rows = must(await supabase.from('answers').select('thread_id, author_id, choice').in('thread_id', threadIds))
-      const picks: Record<string, Picks> = {}
-      for (const id of threadIds) picks[id] = { mine: null, theirs: null }
-      for (const r of rows) picks[r.thread_id]![r.author_id === me.id ? 'mine' : 'theirs'] = r.choice
-      return picks
+      const rows = must(await supabase.from('answers').select('thread_id, author_id, choice, choices, body, passed, media_kind').in('thread_id', ids))
+      const said: Record<string, BothSaid> = {}
+      for (const id of ids) said[id] = { mine: null, theirs: null }
+      for (const { thread_id, author_id, ...r } of rows) said[thread_id]![author_id === me.id ? 'mine' : 'theirs'] = r
+      return said
     },
-    enabled: enabled && threadIds.length > 0,
+    enabled: !!couple && ids.length > 0,
   })
-}
-
-/** "Me" and "you" are saved from the writer's side, so one of the two is turned around before they are compared. */
-export function agree(kind: Prompt['kind'] | string, p: Picks): boolean {
-  if (!p.mine || !p.theirs) return false
-  const theirs = kind === 'most_likely' ? ({ me: 'you', you: 'me' } as Record<string, string>)[p.theirs] ?? p.theirs : p.theirs
-  return p.mine === theirs
+  // What is still on its way from this device counts as said.
+  const data = useMemo(() => {
+    if (!query.data) return undefined
+    const all = { ...query.data }
+    for (const j of outbox) {
+      if (j.kind !== 'answer') continue
+      const d = j.payload as AnswerDraft
+      const there = all[d.threadId]
+      if (there) all[d.threadId] = { ...there, mine: { choice: d.choice ?? null, choices: d.choices ?? null, body: d.body ?? null, passed: d.passed ?? false, media_kind: d.mediaKind ?? null } }
+    }
+    return all
+  }, [query.data, outbox])
+  return { data, error: data ? null : problemOf(query), refetch: query.refetch }
 }

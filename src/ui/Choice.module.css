@@ -39,6 +39,8 @@
 .tick[data-on] { background: var(--md-sys-color-primary); box-shadow: none; }
 .tick[data-on] svg { transform: scale(1); }
 
+.square { border-radius: 7px; }
+
 .switchRow { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 0; cursor: pointer; }
 .switchText { flex: 1; display: grid; }
 .track {
