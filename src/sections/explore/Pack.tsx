@@ -273,7 +273,7 @@ function Play({ card, onClose }: { card: PackCard; onClose: () => void }) {
           <h2 ref={heading} tabIndex={-1} data-tone="deep" className={cx('tile', item.body.length > 110 ? 'title-l' : 'display-s', styles.playQuestion, item.body.length > 110 && styles.story)}
             onKeyDown={(e) => { if (waits && canGo && e.key === 'Enter') go(at + 1) }}>{item.body}</h2>
           {several && !locked && <p className={cx('body-m quiet', styles.hint)}>Pick as many as you like.</p>}
-          <div className={cx(several ? styles.answers : styles.halves, item.kind === 'most_likely' && styles.people)} role="group" aria-label="Your answer">
+          <div className={cx(several ? styles.answers : styles.halves, roomy && styles.short, item.kind === 'most_likely' && styles.people)} role="group" aria-label="Your answer">
             {options.map((o, i) => (
               <Plain key={o.id} className={styles.half} aria-pressed={chosen(o.id)} data-chosen={chosen(o.id) || undefined} data-side={i % 2 ? 'b' : 'a'} isDisabled={waits && locked} onPress={() => pick(o.id)}>
                 {item.kind === 'most_likely' && <Person profile={o.id === 'me' ? me : partner} size={88} />}
