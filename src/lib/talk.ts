@@ -29,6 +29,8 @@ export interface AnswerDraft {
   promptId: string
   body?: string | null
   choice?: string | null
+  /** Which ones, when a question with several options got more than one. */
+  choices?: string[] | null
   mediaPath?: string | null
   mediaKind?: 'photo' | 'voice' | null
   passed?: boolean
@@ -51,6 +53,7 @@ registerSender<AnswerDraft>('answer', async ({ id, coupleId, payload: p, created
     p_prompt: p.promptId,
     p_body: p.body ?? undefined,
     p_choice: p.choice ?? undefined,
+    ...(p.choices ? { p_choices: p.choices } : {}),
     p_media_path: p.mediaPath ?? undefined,
     p_media_kind: p.mediaKind ?? undefined,
     p_passed: p.passed ?? false,
@@ -245,7 +248,7 @@ export function useExchange(threadId: string | undefined): Exchange & { isPendin
     const saved = answers.find((a) => a.author_id === me.id) ?? null
     const mine: Answer | null = job && draft
       ? {
-          id: job.id, thread_id: threadId!, author_id: me.id, body: draft.body ?? null, choice: draft.choice ?? null,
+          id: job.id, thread_id: threadId!, author_id: me.id, body: draft.body ?? null, choice: draft.choice ?? null, choices: draft.choices ?? null,
           media_path: draft.mediaPath ?? null, media_kind: draft.mediaKind ?? null, passed: draft.passed ?? false,
           answered_at: job.createdAt, saved_at: job.createdAt, edited_at: null, on_time: true,
         }

@@ -3,9 +3,11 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import { buildExport, type Section } from './export'
 import { forgetOtherDevices } from './nudges'
+import { pickLabels } from './picks'
 import { isNative } from './platform'
 import { refreshSpace, useSession, useSpace } from './space'
 import { type Couple, must, type Profile, supabase, toYearnError, YearnError } from './supabase'
+import type { InboxItem } from './talk'
 
 const nothing = { data: true as const }
 
@@ -137,7 +139,7 @@ export function useDownload() {
   return useMutation({
     mutationFn: async () => {
       const found = await Promise.all([
-        supabase.from('answers').select('body, choice, passed, media_path, media_kind, answered_at, threads(prompts(body, options))').eq('author_id', me.id).order('answered_at'),
+        supabase.from('answers').select('body, choice, choices, passed, media_path, media_kind, answered_at, threads(prompts(kind, body, options))').eq('author_id', me.id).order('answered_at'),
         supabase.from('messages').select('body, created_at, threads(prompts(body))').eq('author_id', me.id).order('created_at'),
         supabase.from('repair_sides').select('happened, feelings, need, own_part, reflection, repairs(title, created_at)').eq('user_id', me.id),
         supabase.from('checkins').select('*').eq('user_id', me.id).order('week'),
@@ -163,8 +165,8 @@ export function useDownload() {
       ]
       // One file at a time, so a long history does not have to fit in memory twice.
       for (const a of answers) {
-        const options = (a.threads?.prompts?.options ?? []) as { id: string; label: string }[]
-        const picked = a.choice && (({ me: 'Me', you: 'My partner', both: 'Both', neither: 'Neither' } as Record<string, string>)[a.choice] ?? options.find((o) => o.id === a.choice)?.label)
+        const question = { kind: a.threads?.prompts?.kind ?? 'choice', options: a.threads?.prompts?.options ?? [] } as unknown as Pick<InboxItem, 'kind' | 'options'>
+        const picked = pickLabels(question, a, { author: 'Me', other: 'My partner' }).join('\n')
         sections[0]!.entries.push({ when: a.answered_at, title: a.threads?.prompts?.body, text: a.passed ? 'Passed' : [picked, a.body].filter(Boolean).join('\n'), media: await file(a.media_path), mediaKind: a.media_kind })
       }
       for (const m of memories) sections[4]!.entries.push({ when: m.happened_on, title: m.title, text: m.body, media: await file(m.media_path), mediaKind: 'photo' })

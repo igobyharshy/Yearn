@@ -183,3 +183,69 @@ test('settings keep, share and forget', async ({ browser }) => {
   expect(errors.filter((e) => !e.includes('/logout'))).toEqual([])
   await leave(ben)
 })
+
+test('several answers to one question, and reading them back', async ({ browser }) => {
+  const [ana, ben] = await couple(browser, { ...frames.desktop, ...calm }, { ...frames.phone, ...calm })
+  const errors = watch(ana, ben)
+  const a = ana.page
+  const b = ben.page
+  const group = (page: Page) => page.getByRole('group', { name: 'Your answer' }).getByRole('button')
+  const progress = (page: Page) => page.getByRole('progressbar', { name: 'Progress' })
+  /** Ticks the given options of every question. Returns the words of the first question's picks. */
+  const play = async (page: Page, picks: number[]) => {
+    await page.getByRole('button', { name: /^Play$|left$/ }).click()
+    const all = Number(await progress(page).getAttribute('aria-valuemax'))
+    let words: string[] = []
+    for (let n = 1; n <= all; n++) {
+      await expect(progress(page)).toHaveAttribute('aria-valuenow', String(n))
+      for (const i of picks) await group(page).nth(i).click()
+      for (const i of picks) await expect(group(page).nth(i), 'every pick stays ticked').toHaveAttribute('aria-pressed', 'true')
+      if (n === 1) words = await group(page).locator('span.body-l').allInnerTexts().then((t) => picks.map((i) => t[i]!))
+      if (n === 2) {
+        await page.getByRole('button', { name: 'Previous question' }).click()
+        for (const i of picks) await expect(group(page).nth(i), 'going back shows them').toHaveAttribute('aria-pressed', 'true')
+        await page.getByRole('button', { name: 'Next', exact: true }).click()
+        await expect(progress(page)).toHaveAttribute('aria-valuenow', '2')
+      }
+      await page.getByRole('button', { name: n === all ? 'Done' : 'Next', exact: true }).click()
+    }
+    await expect(progress(page)).toHaveCount(0)
+    return words
+  }
+
+  await a.goto('/explore/pack-care-quiz')
+  const anas = await play(a, [0, 2])
+  const mine = a.locator('section').filter({ has: a.getByRole('heading', { name: 'Your picks' }) }).getByRole('listitem').first()
+  for (const w of anas) await expect(mine, 'her picks are there to read while she waits').toContainText(w)
+  await a.reload()
+  for (const w of anas) await expect(mine, 'and later').toContainText(w)
+
+  await b.goto('/explore/pack-care-quiz')
+  const bens = await play(b, [1, 2])
+  for (const page of [a, b]) for (const w of [...anas, ...bens]) await expect(page.getByRole('main').getByText(w, { exact: true }).first(), 'afterwards each reads both').toBeVisible()
+
+  // The same question on its own page.
+  await a.getByRole('main').locator('a[href^="/explore/question/"]').first().click()
+  await expect(a.getByRole('region', { name: 'Your answer' }).getByRole('listitem')).toHaveCount(2)
+  await a.getByRole('button', { name: 'More for your answer' }).click()
+  await a.getByRole('menuitem', { name: 'Delete your answer' }).click()
+  await a.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  const tick = (i: number) => a.locator('label').filter({ has: a.getByRole('checkbox') }).nth(i)
+  await tick(4).click() // none of these, which goes when another is ticked
+  for (const i of [0, 1, 3]) await tick(i).click()
+  await expect(a.getByRole('checkbox', { checked: true })).toHaveCount(3)
+  await a.getByRole('button', { name: 'Send answer' }).click()
+  await expect(a.getByRole('region', { name: 'Your answer' }).getByRole('listitem')).toHaveCount(3)
+
+  // A conversation: what was said is on the page of the pack too.
+  await a.goto('/explore/pack-gratitude')
+  await a.getByRole('button', { name: 'Start with the first' }).click()
+  await a.getByLabel('Your answer').fill('That you make the coffee')
+  await a.getByRole('button', { name: 'Send answer' }).click()
+  await expect(a.getByText('Your answer is in')).toBeVisible()
+  await a.goto('/explore/pack-gratitude')
+  await expect(a.getByRole('heading', { name: 'What you said' })).toBeVisible()
+  await expect(a.getByText('That you make the coffee')).toBeVisible()
+  expect(errors).toEqual([])
+  await leave(ana, ben)
+})

@@ -80,3 +80,7 @@
 .messageBox:focus-within { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary); }
 .messageBox textarea { flex: 1; min-width: 0; field-sizing: content; max-height: 160px; min-height: 44px; padding: 10px 14px; border: 0; background: none; outline: 0; resize: none; line-height: 1.5rem; }
 .messageBox textarea::placeholder { color: var(--md-sys-color-on-surface-variant); }
+
+.marked { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.marked li { display: flex; align-items: start; gap: 8px; }
+.marked svg { width: 20px !important; height: 20px !important; flex: none; margin-top: 2px; }

@@ -109,6 +109,13 @@
 .answers { display: grid; gap: 8px; }
 .answers .half { min-height: 64px; grid-auto-flow: column; justify-content: start; text-align: start; padding: 14px 56px 14px 20px; border-radius: var(--r-row); }
 .answers .half kbd { top: 50%; translate: 0 -50%; }
+.box { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--md-sys-color-outline); }
+.box svg { width: 18px !important; height: 18px !important; transform: scale(0); transition: transform var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
+.half[data-chosen] .box { box-shadow: inset 0 0 0 2px currentColor; }
+.half[data-chosen] .box svg { transform: scale(1); }
+.half[data-disabled] { cursor: default; }
+.hint { text-align: center; }
+.onward { justify-self: center; min-width: 200px; }
 .fair { display: flex; justify-content: center; gap: 8px; }
 .key { font: inherit; font-size: 0.8125rem; opacity: 0.6; }
 
@@ -117,10 +124,13 @@
 .outcomes { display: grid; gap: var(--gap); }
 .outcomeRow { display: grid; gap: 12px; text-decoration: none; }
 .twoPicks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 16px; }
-.twoPicks > span { display: flex; align-items: center; gap: 10px; }
+.twoPicks > span { display: flex; align-items: start; gap: 10px; }
 .talkGo { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: var(--h-s); margin-top: 4px; padding: 0 16px 0 12px; border-radius: var(--r-control); background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .talkGo svg { width: 20px !important; height: 20px !important; }
 .myPicks { display: grid; gap: 2px; }
-.myPicks li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; padding: 14px 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
-.myPicks li:last-child { border: 0; }
+.myPicks > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; padding: 14px 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.myPicks > li:last-child { border: 0; }
 .samePick { display: flex; align-items: center; gap: 12px; }
+.said { display: flex; align-items: start; gap: 10px; }
+.words { display: grid; gap: 4px; min-width: 0; }
+.excerpt { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }

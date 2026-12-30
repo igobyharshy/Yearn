@@ -1,6 +1,6 @@
 export { Button, ButtonLink, IconButton } from './Button'
 export { Chips, PickChips } from './Chips'
-export { Choice, Switch } from './Choice'
+export { Choice, Choices, Switch } from './Choice'
 export { ContextMenu } from './ContextMenu'
 export { cx } from './cx'
 export { DateField } from './DateField'
