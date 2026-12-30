@@ -3,7 +3,7 @@ import { Link } from 'react-aria-components'
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router'
 import Forward from '~icons/material-symbols/arrow-forward-rounded'
 import { Exchange } from '@/exchange/Exchange'
-import { type PackCard, suggest, useExplore } from '@/lib/explore'
+import { type PackCard, SHELVES, suggest, useExplore } from '@/lib/explore'
 import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
 import type { Topic } from '@/lib/supabase'
@@ -23,6 +23,7 @@ export function Component() {
     <Routes>
       <Route index element={<Explore />} />
       <Route path="topic/:slug" element={<Explore />} />
+      <Route path="shelf/:shelf" element={<Explore />} />
       <Route path="question/:threadId" element={<Explore />} />
       <Route path=":packId" element={<Explore />} />
       <Route path="*" element={<Navigate to="/explore" replace />} />
@@ -31,15 +32,16 @@ export function Component() {
 }
 
 function Explore() {
-  const { slug, packId, threadId } = useParams()
+  const { slug, packId, threadId, shelf: shelfSlug } = useParams()
   const { data, error, isPending, refetch } = useExplore()
   const [search, setSearch] = useState('')
   const desktop = useFrame() === 'desktop'
   const navigate = useNavigate()
-  const inside = slug ?? packId ?? threadId
+  const inside = slug ?? packId ?? threadId ?? shelfSlug
+  const shelf = SHELVES.find((s) => s.slug === shelfSlug)
   const topic = data?.topics.find((t) => t.slug === slug)
   const pack = data?.started.find((p) => p.pack.id === packId)
-  const title = desktop ? 'Explore' : topic?.label ?? pack?.pack.title ?? (threadId ? 'Question' : 'Explore')
+  const title = desktop ? 'Explore' : topic?.label ?? shelf?.title ?? pack?.pack.title ?? (threadId ? 'Question' : 'Explore')
 
   // Typing a search while a topic is open looks through everything, as the box says.
   const find = (v: string) => {
@@ -53,6 +55,7 @@ function Explore() {
   else if (search.trim() && !inside) main = <Results data={data} text={search.trim()} />
   else if (threadId) main = <Question data={data} threadId={threadId} />
   else if (packId) main = pack ? <PackView key={packId} card={pack} /> : <Gone />
+  else if (shelfSlug) main = shelf ? <ShelfView data={data} shelf={shelf} /> : <Gone />
   else if (slug) main = topic ? <TopicView data={data} topic={topic} /> : <Gone />
   else main = <Home data={data} phone={!desktop} />
 
@@ -65,6 +68,9 @@ function Explore() {
             {data && (
               <nav aria-label="Topics" className={styles.topics}>
                 <Link href="/explore" className={styles.topicLink} aria-current={!inside && !search ? 'page' : undefined} onPress={() => setSearch('')}><span>Packs and games</span></Link>
+                {SHELVES.filter((s) => data.packs.some((p) => p.pack.shelf === s.id)).map((s) => (
+                  <Link key={s.id} href={`/explore/shelf/${s.slug}`} className={styles.topicLink} aria-current={s === shelf ? 'page' : undefined} onPress={() => setSearch('')}><span>{s.title}</span></Link>
+                ))}
                 <h2 className="title-s">Questions by topic</h2>
                 {data.topics.map((t) => (
                   <Link key={t.slug} href={`/explore/topic/${t.slug}`} className={styles.topicLink} aria-current={t.slug === slug ? 'page' : undefined} onPress={() => setSearch('')}>
@@ -110,7 +116,7 @@ function Home({ data, phone }: { data: Data; phone: boolean }) {
   const name = partner?.display_name ?? 'your partner'
   const next = suggest(data.packs)
   const hero = useHero(`/explore/${next?.pack.id}`)
-  const of = (...kinds: string[]) => data.packs.filter((p) => kinds.includes(p.pack.kind))
+  const of = (...kinds: string[]) => data.packs.filter((p) => !p.pack.shelf && kinds.includes(p.pack.kind))
   return (
     <>
       {next && (
@@ -123,6 +129,10 @@ function Home({ data, phone }: { data: Data; phone: boolean }) {
           <span className={styles.nextArt} style={hero}><PackArt pack={next.pack} /></span>
         </Link>
       )}
+      {SHELVES.map((s) => {
+        const cards = data.packs.filter((p) => p.pack.shelf === s.id)
+        return <PackList key={s.id} title={s.title} note={s.note} cards={cards.slice(0, 4)} next={next} name={name} more={cards.length > 4 ? { href: `/explore/shelf/${s.slug}`, label: `All ${cards.length} sets` } : undefined} />
+      })}
       <PackList title="Games" note="Quick picks. Both and neither are always fair answers." cards={of('game')} next={next} name={name} />
       <PackList title="Quizzes" note="Find out what the other one needs, then see it side by side." cards={of('quiz')} next={next} name={name} />
       <section className={styles.section}>
@@ -153,12 +163,13 @@ function Home({ data, phone }: { data: Data; phone: boolean }) {
   )
 }
 
-function PackList({ title, note, cards, next, name }: { title: string; note: string; cards: PackCard[]; next?: PackCard | null; name: string }) {
+function PackList({ title, note, cards, next, name, more }: { title: string; note: string; cards: PackCard[]; next?: PackCard | null; name: string; more?: { href: string; label: string } }) {
   if (!cards.length) return null
   return (
     <section className={styles.section}>
       <header><h2 className="title-l">{title}</h2><p className="body-m quiet">{note}</p></header>
       <ul className={styles.packs} data-board>{cards.map((c) => <PackRow key={c.pack.id} card={c} name={name} still={c === next} />)}</ul>
+      {more && <ButtonLink look="text" href={more.href} className={styles.more}>{more.label}</ButtonLink>}
     </section>
   )
 }
@@ -187,6 +198,20 @@ export function Steps({ card }: { card: PackCard }) {
     <span className={styles.steps} aria-hidden>
       {card.prompts.map((p, i) => <i key={p.id} data-done={i < card.both || undefined} data-now={i === card.both || undefined} />)}
     </span>
+  )
+}
+
+/** Every set of one kind, the ones that wait for you first. */
+function ShelfView({ data, shelf }: { data: Data; shelf: (typeof SHELVES)[number] }) {
+  const { partner } = useSpace()
+  const cards = data.packs.filter((p) => p.pack.shelf === shelf.id)
+  const sorted = [...cards].sort((a, b) => Number(LOUD.includes(b.status)) - Number(LOUD.includes(a.status)))
+  return (
+    <>
+      <header className={cx('tile', styles.topicHead)} data-tone="deep"><PageName className="headline-l">{shelf.title}</PageName><p className="body-l quiet">{shelf.note}</p></header>
+      <ul className={styles.packs} data-board>{sorted.map((c) => <PackRow key={c.pack.id} card={c} name={partner?.display_name ?? 'your partner'} />)}</ul>
+      <p className="body-m quiet">Sets about politics, parenting or intimacy appear when you both have that topic on. <Link href="/settings/topics">Choose topics</Link></p>
+    </>
   )
 }
 

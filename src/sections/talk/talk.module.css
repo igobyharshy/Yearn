@@ -1,4 +1,9 @@
 .browse { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); --bleed: var(--page-gutter); }
+.starters { display: flex; flex-wrap: wrap; gap: 8px; }
+.first { display: grid; gap: 16px; justify-items: center; }
+.first .starters { justify-content: center; }
+.starter { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; border-radius: var(--r-control); text-decoration: none; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font-size: 0.9375rem; font-weight: 500; }
+.starter[data-pressed] { scale: 0.98; }
 .none { padding: 24px 4px; }
 .list { display: grid; gap: 2px; }
 .finder { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
@@ -21,6 +26,8 @@
 .next > svg { flex: none; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .browse { padding: 0 10px 10px; --bleed: 10px; gap: 0; }
+  .starters { padding-top: 12px; }
+  .starter { min-height: 36px; padding: 0 12px; }
   .finder { position: sticky; top: 0; z-index: 3; margin-inline: -10px; padding: 12px 10px 10px; background: var(--pane); }
   .filters { flex-wrap: wrap; overflow: visible; }
   .row { min-height: 52px; padding: 8px 10px; }

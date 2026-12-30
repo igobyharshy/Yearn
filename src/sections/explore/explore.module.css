@@ -29,6 +29,7 @@
 
 .section { display: grid; gap: 10px; }
 .section > header { display: grid; gap: 2px; padding: 20px 4px 2px; }
+.more { justify-self: start; }
 /* Tiles of two in a row on a phone, and as many as fit on a computer. */
 .packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 208px), 1fr)); gap: var(--gap); }
 .packs li { display: grid; }
@@ -97,6 +98,7 @@
 .progress i[data-on] { background: var(--md-sys-color-primary); }
 .card { display: grid; gap: var(--gap); justify-items: stretch; }
 .playQuestion { text-align: center; min-height: 9rem; display: grid; align-content: center; outline: 0; }
+.story { text-align: start; text-wrap: pretty; line-height: 1.45; }
 .halves { display: grid; grid-template-columns: 1fr; gap: var(--gap); }
 @media (min-width: 640px) { .halves { grid-template-columns: 1fr 1fr; } }
 .people { grid-template-columns: 1fr 1fr; }

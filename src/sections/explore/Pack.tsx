@@ -253,7 +253,7 @@ function Play({ card, onClose }: { card: PackCard; onClose: () => void }) {
       <AnimatePresence mode="wait" initial={false} custom={way}>
         <motion.div key={item.thread_id} className={styles.card} initial={{ opacity: 0, x: 48 * way }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -48 * way }}
           transition={{ x: springs.spatialFast, opacity: springs.effects }}>
-          <h2 ref={heading} tabIndex={-1} data-tone="deep" className={cx('tile display-s', styles.playQuestion)}
+          <h2 ref={heading} tabIndex={-1} data-tone="deep" className={cx('tile', item.body.length > 110 ? 'title-l' : 'display-s', styles.playQuestion, item.body.length > 110 && styles.story)}
             onKeyDown={(e) => { if (several && canGo && e.key === 'Enter') go(at + 1) }}>{item.body}</h2>
           {several && !locked && <p className={cx('body-m quiet', styles.hint)}>Pick as many as you like.</p>}
           <div className={cx(several ? styles.answers : styles.halves, item.kind === 'most_likely' && styles.people)} role="group" aria-label="Your answer">

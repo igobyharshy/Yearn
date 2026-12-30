@@ -249,3 +249,38 @@ test('several answers to one question, and reading them back', async ({ browser 
   expect(errors).toEqual([])
   await leave(ana, ben)
 })
+
+test('sets that start an argument', async ({ browser }) => {
+  const [ana, ben] = await couple(browser, { ...frames.desktop, ...calm }, { ...frames.phone, ...calm })
+  const errors = watch(ana, ben)
+  const a = ana.page
+  const b = ben.page
+
+  // From Talk to every set of one kind, and into one.
+  await b.goto('/talk')
+  await b.getByRole('link', { name: 'Would you rather' }).click()
+  await expect(b.getByRole('link', { name: /Both are terrible/ })).toBeVisible()
+  await expect(b.getByRole('link', { name: /Politics at the table/ }), 'politics is off until both turn it on').toHaveCount(0)
+  for (const p of [ana, ben]) await p.call('topic_preferences', { user_id: p.id, topic: 'politics', enabled: true })
+  await b.reload()
+  await expect(b.getByRole('link', { name: /Politics at the table/ })).toBeVisible()
+
+  // A story takes one of two names, both or neither, and both people see the verdicts.
+  for (const [page, verdict] of [[a, 'Imran'], [b, 'Beth']] as const) {
+    await page.goto('/explore/pack-wrong-split')
+    await page.getByRole('button', { name: /^Play$|left$/ }).click()
+    const progress = page.getByRole('progressbar', { name: 'Progress' })
+    const all = Number(await progress.getAttribute('aria-valuemax'))
+    await page.getByRole('group', { name: 'Your answer' }).getByRole('button', { name: verdict }).click()
+    for (let n = 2; n <= all; n++) {
+      await expect(progress).toHaveAttribute('aria-valuenow', String(n))
+      await page.getByRole('button', { name: 'Both' }).click()
+    }
+    await expect(progress).toHaveCount(0)
+  }
+  for (const page of [a, b]) for (const name of ['Imran', 'Beth']) await expect(page.getByRole('main').getByText(name, { exact: true }).first()).toBeVisible()
+  await a.getByRole('main').locator('a[href^="/explore/question/"]').first().click()
+  await expect(a.getByText('Go further')).toBeVisible()
+  expect(errors).toEqual([])
+  await leave(ana, ben)
+})

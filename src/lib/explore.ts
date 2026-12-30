@@ -6,7 +6,14 @@ import { useSpace } from './space'
 import { must, supabase, type Tables, type Topic } from './supabase'
 import { type AnswerDraft, type InboxItem, packStatus, type Status, useInbox } from './talk'
 
-export type Pack = Tables['packs']['Row'] & { kind: 'conversation' | 'quiz' | 'game' | 'journey' }
+export type Pack = Omit<Tables['packs']['Row'], 'kind' | 'shelf'> & { kind: 'conversation' | 'quiz' | 'game' | 'journey'; shelf: ShelfId | null }
+export type ShelfId = 'rather' | 'wrong' | 'what_do'
+/** Packs that belong together, and what they are called. The order is the order on the page. */
+export const SHELVES: { id: ShelfId; slug: string; title: string; note: string }[] = [
+  { id: 'rather', slug: 'would-you-rather', title: 'Would you rather', note: 'Two options, equally good or equally bad. Pick one, then defend it.' },
+  { id: 'wrong', slug: 'who-is-in-the-wrong', title: 'Who is in the wrong?', note: 'Short stories where both people have a point. You each give a verdict.' },
+  { id: 'what_do', slug: 'what-would-you-do', title: 'What would you do?', note: 'Situations you may meet one day. Pick everything you would do.' },
+]
 export type Prompt = Pick<Tables['prompts']['Row'], 'id' | 'kind' | 'topic' | 'depth' | 'body' | 'stages' | 'living' | 'daily' | 'pack_id' | 'pack_position' | 'intro'>
 export interface PackCard { pack: Pack; prompts: Prompt[]; items: InboxItem[]; done: number; theirs: number; both: number; status: Status }
 
@@ -15,7 +22,7 @@ const DAY = 24 * 3600_000
 /** The whole library, kept on the device. It only changes with a release. */
 function useLibrary() {
   return useQuery({
-    queryKey: ['library', 'v2'],
+    queryKey: ['library', 'v3'],
     queryFn: async () => {
       const [topics, packs, prompts] = await Promise.all([
         supabase.from('topics').select('*').order('position'),
