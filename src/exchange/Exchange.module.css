@@ -10,7 +10,7 @@
 .hero .foot { margin-top: 8px; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .composer.roomy textarea { min-height: clamp(112px, 18vh, 200px); }
-  .hero { --hearts-size: 380px; --hearts-at: right -70px top -70px; }
+  .hero { --hearts-scale: 1.4; }
   /* Today's question has the room, so it takes it: the words at the top, the two of you at the bottom. */
   .hero { display: flex; flex-direction: column; min-height: clamp(260px, 42vh, 460px); padding: 24px 28px 28px; }
   .hero .prompt { font-size: 1.75rem; line-height: 2.25rem; }

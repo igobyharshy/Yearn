@@ -176,7 +176,7 @@ p { text-wrap: pretty; }
   --md-sys-color-surface-container-low: var(--md-sys-color-surface-container-high); --md-sys-color-surface-container: var(--md-sys-color-surface-container-high);
 }
 /* A gradient on a tile, with hearts drawn on it. Said again on every tone, so a tile on a tile starts afresh. */
-:root[data-style='playful'] [data-tone] { --tile-fill: var(--hearts) var(--hearts-at, right -46px top -44px) / var(--hearts-size, 220px) no-repeat, var(--tile-gradient, var(--tile)); }
+:root[data-style='playful'] [data-tone] { --tile-fill: var(--hearts) var(--hearts-at, right calc(70px - 560px * var(--hearts-scale, 1)) top 65%) / calc(1120px * var(--hearts-scale, 1)) no-repeat, var(--tile-gradient, var(--tile)); }
 :root { --tile-plain: var(--md-sys-color-surface-container-low); }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { :root[data-theme='dark'] { --tile-plain: var(--md-sys-color-surface-container); } }
 :root[data-style='playful'], :root[data-style='playful'][data-theme='dark'] { --tile-plain: var(--pane-tile); }
