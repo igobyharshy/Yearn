@@ -1,7 +1,7 @@
 {
   "name": "yearn",
   "private": true,
-  "version": "0.7.1",
+  "version": "0.8.0",
   "type": "module",
   "description": "A shared space for two: web, Android and desktop.",
   "author": "Yearn",
