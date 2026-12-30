@@ -6,12 +6,14 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
 import { router } from './App'
 import './design/base.css'
+import { startFresh } from './lib/fresh'
 import { listenForTaps } from './lib/nudges'
 import { isNative } from './lib/platform'
 import { keepBetweenVisits, persister, queryClient } from './lib/query'
 import { startTheme } from './lib/theme'
 
 startTheme()
+startFresh(router)
 listenForTaps((path) => void router.navigate(path))
 
 if (isNative) {

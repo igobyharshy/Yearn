@@ -18,6 +18,7 @@ export default defineConfig(({ mode }) => ({
     icons({ compiler: 'jsx', jsx: 'react', scale: 1, defaultStyle: 'width:1.5rem;height:1.5rem' }),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // `src/lib/fresh.ts` does it, and moves open pages to the new version
       // Native apps ship their own files. Only the browser app needs a service worker.
       disable: mode === 'native',
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'theme.js'],
@@ -38,7 +39,7 @@ export default defineConfig(({ mode }) => ({
           { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallback: '/index.html', importScripts: ['/push.js'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallback: '/index.html', importScripts: ['/push.js'], skipWaiting: true, clientsClaim: true, cleanupOutdatedCaches: true },
     }),
   ],
   build: {

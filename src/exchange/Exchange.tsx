@@ -259,7 +259,7 @@ function Composer({ item, saved, savedFor, partnerName, roomy, onSend, onCancel 
   }
 
   return (
-    <form className={cx('tile', styles.composer)} onSubmit={submit}
+    <form className={cx('tile', styles.composer, roomy && isOpen && styles.roomy)} onSubmit={submit}
       onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit() } }}>
       {swapped && (body || media) && (
         <div className={styles.swapped} role="status">

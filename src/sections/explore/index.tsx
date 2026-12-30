@@ -53,7 +53,7 @@ function Explore() {
   else if (error || !data) main = <Problem error={error} retry={refetch} />
   else if (search.trim() && !inside) main = <Results data={data} text={search.trim()} />
   else if (threadId) main = <Question data={data} threadId={threadId} />
-  else if (packId) main = pack ? <PackView key={packId} card={pack} /> : <Gone />
+  else if (packId) main = pack ? <><PackView key={packId} card={pack} />{desktop && <Others data={data} card={pack} />}</> : <Gone />
   else if (shelfSlug) main = shelf ? <ShelfView data={data} shelf={shelf} /> : <Gone />
   else if (slug) main = topic ? <TopicView data={data} topic={topic} /> : <Gone />
   else main = <Home data={data} phone={!desktop} />
@@ -96,7 +96,7 @@ function Explore() {
 const left = (data: Data, slug: string) =>
   data.packs.filter((c) => c.pack.topic === slug && !['caught_up', 'new'].includes(c.status)).length
 
-const Gone = () => <Empty title="This one is not here" shape="gem" action={<ButtonLink href="/explore" look="tonal">Back to Explore</ButtonLink>}>It may have been taken out, or be in a topic that is not on for both of you. What you have already said is in Talk.</Empty>
+const Gone = () => <Empty title="This one is not here" action={<ButtonLink href="/explore" look="tonal">Back to Explore</ButtonLink>}>It may have been taken out, or be in a topic that is not on for both of you. What you have already said is in Talk.</Empty>
 
 export function packLine(card: PackCard, partner: string): string {
   const { pack, prompts, done, status } = card
@@ -147,15 +147,22 @@ function Home({ data, phone }: { data: Data; phone: boolean }) {
   )
 }
 
-function PackList({ title, note, cards, next, name, more }: { title: string; note: string; cards: PackCard[]; next?: PackCard | null; name: string; more?: { href: string; label: string } }) {
+function PackList({ title, note, cards, next, name, more }: { title: string; note?: string; cards: PackCard[]; next?: PackCard | null; name: string; more?: { href: string; label: string } }) {
   if (!cards.length) return null
   return (
     <section className={styles.section}>
-      <header><h2 className="title-l">{title}</h2><p className="body-m quiet">{note}</p></header>
+      <header><h2 className="title-l">{title}</h2>{note && <p className="body-m quiet">{note}</p>}</header>
       <ul className={styles.packs} data-board>{cards.map((c) => <PackRow key={c.pack.id} card={c} name={name} still={c === next} />)}</ul>
       {more && <ButtonLink look="text" href={more.href} className={styles.more}>{more.label}</ButtonLink>}
     </section>
   )
+}
+
+/** On a computer there is room below a pack for the ones like it. */
+function Others({ data, card }: { data: Data; card: PackCard }) {
+  const { partner } = useSpace()
+  const like = data.packs.filter((p) => p !== card && p.pack.kind === card.pack.kind && p.pack.shelf === card.pack.shelf).slice(0, 4)
+  return <PackList title="More like this" cards={like} name={partner?.display_name ?? 'your partner'} />
 }
 
 const LOUD: Status[] = ['your_turn', 'new']
@@ -207,7 +214,7 @@ function Results({ data, text }: { data: Data; text: string }) {
   const words = text.toLocaleLowerCase().split(/\s+/)
   const hit = (s: string) => words.every((w) => s.toLocaleLowerCase().includes(w))
   const packs = data.packs.filter((c) => hit(`${c.pack.title} ${c.pack.description}`) || c.prompts.some((p) => hit(p.body)))
-  if (!packs.length) return <Empty title={`Nothing about “${text}”`} shape="gem">Try one plain word, such as “holiday” or “sleep”.</Empty>
+  if (!packs.length) return <Empty title={`Nothing about “${text}”`}>Try one plain word, such as “holiday” or “sleep”.</Empty>
   return (
     <>
       <p className="visually-hidden" role="status">{packs.length} found</p>

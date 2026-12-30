@@ -24,7 +24,7 @@ export function Timeline({ onAdd, onEdit }: { onAdd: () => void; onEdit: (m: Mem
   if (error) return <Problem error={error} retry={() => void refetch()} />
   if (!months.length) {
     return (
-      <Empty title="Your story, as you go" shape="heart" action={<Button icon={<AddPhoto />} onPress={onAdd}>Add your first memory</Button>}>
+      <Empty title="Your story, as you go" action={<Button icon={<AddPhoto />} onPress={onAdd}>Add your first memory</Button>}>
         A photo, a sentence, the day it happened. You can also keep any answer from Talk, and every wish you tick off.
       </Empty>
     )
@@ -77,7 +77,7 @@ export function MemoryView({ id, onEdit }: { id: string; onEdit: (m: MemoryDraft
   const m = items.find((x) => x.id === id)
   if (isPending) return <Skeleton height={420} radius={28} />
   if (error) return <Problem error={error} retry={() => void refetch()} />
-  if (!m) return <Empty title="This memory is not here any more" shape="heart" action={<ButtonLink href="/us" look="tonal">All memories</ButtonLink>} />
+  if (!m) return <Empty title="This memory is not here any more" action={<ButtonLink href="/us" look="tonal">All memories</ButtonLink>} />
   const mine = m.created_by === me.id
   return (
     <article className={cx('tile', styles.memory)}>
