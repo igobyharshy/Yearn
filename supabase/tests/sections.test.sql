@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(74);
+select plan(80);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000000', 'ana@test.dev', '{"name":"Ana"}'),
@@ -47,6 +47,15 @@ select isnt(open_thread(step('journey-listen', 2)), null, 'then step two opens')
 select act_as('d');
 select is((select count(*)::int from search_talk('trains')), 0, 'a stranger finds nothing');
 select throws_like($$ select open_thread(step('pack-desire', 1)) $$, '%not on for both%', 'a sensitive topic stays shut until both turn it on');
+
+-- Sets on a shelf ---------------------------------------------------------------
+select act_as('a');
+select is((select count(*)::int from packs where shelf is not null), 31, 'the shelves are filled');
+select is((select count(*)::int from packs k where shelf is not null and not exists (select 1 from prompts p where p.pack_id = k.id)), 0, 'no set is empty');
+select is((select count(*)::int from prompts p join packs k on k.id = p.pack_id where k.shelf in ('rather', 'wrong') and (p.kind <> 'this_or_that' or jsonb_array_length(p.options) <> 2)), 0, 'a choice between two has two sides');
+select lives_ok($$ select open_pack('pack-wyr-terrible') $$, 'a set opens like any game');
+select is((select count(*)::int from inbox() where pack_id = 'pack-wyr-terrible'), 12, 'with all of its questions');
+select throws_like($$ select open_pack('pack-wyr-politics') $$, '%not on for both%', 'politics stays shut until both turn it on');
 
 -- A question with several options takes more than one -----------------------------
 select act_as('a');

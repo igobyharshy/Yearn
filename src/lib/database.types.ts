@@ -261,14 +261,14 @@ isOneToOne: false
                   ]
                 },"packs": {
                   Row: {
-                    "active": boolean,"description": string,"id": string,"kind": string,"position": number,"title": string,"topic": string
+                    "active": boolean,"description": string,"id": string,"kind": string,"position": number,"shelf": string | null,"title": string,"topic": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"description": string,"id": string,"kind": string,"position"?: number,"title": string,"topic": string
+                    "active"?: boolean,"description": string,"id": string,"kind": string,"position"?: number,"shelf"?: string | null,"title": string,"topic": string
                   }
                   Update: {
-                    "active"?: boolean,"description"?: string,"id"?: string,"kind"?: string,"position"?: number,"title"?: string,"topic"?: string
+                    "active"?: boolean,"description"?: string,"id"?: string,"kind"?: string,"position"?: number,"shelf"?: string | null,"title"?: string,"topic"?: string
                   }
                   Relationships: [
                     {

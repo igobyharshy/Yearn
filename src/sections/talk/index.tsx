@@ -11,6 +11,7 @@ import { Duet } from '@/exchange/Meeting'
 import { ago, today } from '@/lib/dates'
 import { useFrame } from '@/lib/platform'
 import { useSpace } from '@/lib/space'
+import { SHELVES } from '@/lib/explore'
 import { type Conversation, conversations, newWords, type Status, threadQuery, useInbox, useMarkRead, useSearchTalk, waitingForYou } from '@/lib/talk'
 import { type Command, useCommands } from '@/shell/commands'
 import { Page, Panes } from '@/shell/Page'
@@ -98,8 +99,9 @@ function Talk() {
         list={
           inbox.isPending ? <div className={styles.browse}><Skeleton height={56} radius={28} /><Skeleton height={320} /></div>
             : inbox.error && !all.length ? <Problem error={inbox.error} retry={() => void inbox.refetch()} />
-              : all.length === 0 ? <Empty title="No conversations yet" shape="cookie" action={<ButtonLink href="/today" look="tonal">Today's question</ButtonLink>}>Answer today's question and it will show up here.</Empty> : (
+              : all.length === 0 ? <Empty title="No conversations yet" shape="cookie" action={<div className={styles.first}><ButtonLink href="/today" look="tonal">Today's question</ButtonLink><Starters /></div>}>Answer today's question and it will show up here. Or start with one of the sets below.</Empty> : (
                 <div className={styles.browse}>
+                  <Starters />
                   <div className={styles.finder}>
                     <SearchBox id="talk-search" label="Search what you said" value={search} onChange={(v) => { setSearch(v); setShown(PAGE) }} />
                     <Chips label="Show" options={filters} value={filter} onChange={(f) => { setFilter(f); setShown(PAGE) }} className={styles.filters} />
@@ -122,6 +124,13 @@ function Talk() {
     </Page>
   )
 }
+
+/** Something to talk about when nothing is waiting. */
+const Starters = () => (
+  <nav aria-label="Start something" className={styles.starters}>
+    {SHELVES.map((s) => <Link key={s.id} href={`/explore/shelf/${s.slug}`} className={styles.starter}>{s.title}</Link>)}
+  </nav>
+)
 
 /** You have done your part here. What is waiting for you elsewhere is one press away. */
 function NextUp({ waiting: [next, ...more] }: { waiting: Conversation[] }) {
