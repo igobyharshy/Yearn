@@ -1,94 +1,105 @@
-// Draws the app icon from the same shapes the app uses, and writes every size each platform needs.
-// Run with `npm run icons` after changing the mark.
+// Draws the app icon, a strawberry and a blueberry side by side, and writes every size each platform needs.
+// It is one fixed picture: it does not follow the colours or the fruits people choose in the app.
+// Run with `npm run icons` after changing it.
 import { mkdir, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
-import { shapePath } from '../src/design/shapes.ts'
 
-const YOU = '#2049ed'
-const THEM = '#f4663a'
-const BOTH = '#3b1470' // where the two overlap
-const PAPER = '#fbf8fe'
+// The picture is drawn on a square of 120.
+const SIZE = 120
+const LIGHT = '#fff0f4'
+const DEEP = '#f09ab5'
+const FROM = [12, 0]
+const TO = [108, 120]
 
-const left = shapePath('flower')
-const right = shapePath('cookie')
+/** Changes every point of a path. The paths here only use M, C, L and Z, so their numbers are always pairs. */
+const move = (d, place) => d.replace(/(-?[\d.]+),(-?[\d.]+)/g, (_, x, y) => place([Number(x), Number(y)]).map((n) => Number(n.toFixed(2))).join(','))
 
-const STEP = 0.42 // how far the second shape sits down and to the right, in shape widths
+// Each fruit is drawn on a square of 100, then made smaller, tilted and put in its place. Back to front.
+// `flat` is how solid a part is where a phone shows the icon in one colour.
+const PARTS = [
+  { at: [80, 62], tilt: 9, parts: [
+    { fill: '#5f86e0', flat: 0.45, d: 'M50,17C73,17,90,34,90,56C90,79,73,95,50,95C27,95,10,79,10,56C10,34,27,17,50,17Z' },
+    { fill: '#2b3f8a', opacity: 0.32, flat: 0.45, d: 'M50,36L40,33L33,37L35,28L30,20L41,20L50,13L59,20L70,20L65,28L67,37L60,33Z' },
+  ] },
+  { at: [41, 63], tilt: -7, parts: [
+    { fill: '#ee5f7d', flat: 0.8, d: 'M50,24C70,14,94,26,88,48C82,72,62,92,50,95C38,92,18,72,12,48C6,26,30,14,50,24Z' },
+    { fill: '#6fb37c', flat: 1, d: 'M50,30L38,36L36,26L22,25L36,16L50,18L64,16L78,25L64,26L62,36Z' },
+  ] },
+].flatMap(({ at, tilt, parts }) => {
+  const [sin, cos] = [Math.sin((tilt * Math.PI) / 180), Math.cos((tilt * Math.PI) / 180)]
+  const place = ([px, py]) => {
+    const [x, y] = [(px - 50) * 0.6, (py - 56) * 0.6]
+    return [at[0] + x * cos - y * sin, at[1] + x * sin + y * cos]
+  }
+  return parts.map((part) => ({ opacity: 1, ...part, d: move(part.d, place) }))
+})
+// Where the two fruits are in the picture, for the sizes that show nothing else.
+const BOX = { x: 60.3, y: 61.5, width: 87.4 }
 
-/** Where each shape goes in a square of `size`. `width` is how much of the square the pair spans. */
-function mark(size, width) {
-  const span = width * size
-  const one = span / (1 + STEP)
-  const start = (size - span) / 2
-  return { k: (one / 100).toFixed(4), p1: start.toFixed(2), p2: (start + one * STEP).toFixed(2) }
+/** Puts the whole picture in a square of `size`, starting at `inset` from its edges. */
+const whole = (size, inset = 0) => {
+  const k = (size - 2 * inset) / SIZE
+  return ([x, y]) => [inset + x * k, inset + y * k]
+}
+/** Puts only the fruits in the middle of a square of `size`, `width` of it wide. */
+const close = (size, width) => {
+  const k = (size * width) / BOX.width
+  return ([x, y]) => [size / 2 + (x - BOX.x) * k, size / 2 + (y - BOX.y) * k]
 }
 
-function svg({ size = 512, width = 0.68, background, corner = 0 }) {
-  const m = mark(size, width)
-  const at = (x) => `translate(${x} ${x}) scale(${m.k})`
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}">
-  <defs><clipPath id="a"><path transform="${at(m.p1)}" d="${left}"/></clipPath></defs>
-  ${background ? `<rect width="${size}" height="${size}" rx="${corner}" fill="${background}"/>` : ''}
-  <path transform="${at(m.p1)}" d="${left}" fill="${YOU}"/>
-  <path transform="${at(m.p2)}" d="${right}" fill="${THEM}"/>
-  <g clip-path="url(#a)"><path transform="${at(m.p2)}" d="${right}" fill="${BOTH}"/></g>
+const svgFruits = (place, flat) => PARTS.map((p) => {
+  const opacity = flat ? p.flat : p.opacity
+  return `<path d="${move(p.d, place)}" fill="${flat ?? p.fill}"${opacity < 1 ? ` opacity="${opacity}"` : ''}/>`
+}).join('\n  ')
+
+function svg(corner = 0) {
+  const [[x1, y1], [x2, y2]] = [FROM, TO]
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}">
+  <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop stop-color="${LIGHT}"/><stop offset="1" stop-color="${DEEP}"/></linearGradient>
+  <rect width="${SIZE}" height="${SIZE}" rx="${corner}" fill="url(#g)"/>
+  ${svgFruits(whole(SIZE))}
 </svg>
 `
 }
 
-/** The same mark as an Android vector. Adaptive icons are 108 wide and only the middle 66 is always visible. */
-function vector({ solid, width = 0.5 }) {
-  const m = mark(108, width)
-  const group = (x, d, fill) => `    <group android:translateX="${x}" android:translateY="${x}" android:scaleX="${m.k}" android:scaleY="${m.k}">
-        <path android:pathData="${d}" android:fillColor="${fill}" />
-    </group>
-`
-  const shift = STEP * 100
-  const overlap = `    <group android:translateX="${m.p1}" android:translateY="${m.p1}" android:scaleX="${m.k}" android:scaleY="${m.k}">
-        <clip-path android:pathData="${left}" />
-        <group android:translateX="${shift}" android:translateY="${shift}">
-            <path android:pathData="${right}" android:fillColor="${BOTH}" />
-        </group>
-    </group>
-`
-  return `<?xml version="1.0" encoding="utf-8"?>
+const vector = (size, body) => `<?xml version="1.0" encoding="utf-8"?>
 <!-- Generated by scripts/generate-icons.mjs -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-${group(m.p1, left, solid ?? YOU)}${group(m.p2, right, solid ?? THEM)}${solid ? '' : overlap}</vector>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="${size}dp" android:height="${size}dp" android:viewportWidth="${size}" android:viewportHeight="${size}">
+${body}</vector>
 `
-}
+const vectorFruits = (place, flat) => PARTS.map((p) =>
+  `    <path android:pathData="${move(p.d, place)}" android:fillColor="${flat ?? p.fill}" android:fillAlpha="${flat ? p.flat : p.opacity}" />\n`).join('')
 
-/**
- * One colour, for the status bar, where only the outline survives. Both shapes are one path, so the part where they
- * overlap is left open and the two can still be told apart.
- */
-const both = `${left} ${right.replace(/-?\d+(\.\d+)?/g, (n) => (Number(n) + STEP * 100).toFixed(2))}`
-const badge = mark(96, 0.92)
-const flat = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path transform="translate(${badge.p1} ${badge.p1}) scale(${badge.k})" d="${both}" fill="#fff" fill-rule="evenodd"/></svg>`
-const small = mark(24, 0.92)
-const nudge = `<?xml version="1.0" encoding="utf-8"?>
-<!-- Generated by scripts/generate-icons.mjs -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <group android:translateX="${small.p1}" android:translateY="${small.p1}" android:scaleX="${small.k}" android:scaleY="${small.k}">
-        <path android:pathData="${both}" android:fillColor="#FFFFFF" android:fillType="evenOdd" />
-    </group>
-</vector>
+// An adaptive icon is 108 wide, and a phone shows the middle 72 of it. That part is the whole picture.
+const launcher = whole(108, 18)
+const [[startX, startY], [endX, endY]] = [launcher(FROM), launcher(TO)]
+const background = `    <path android:pathData="M0,0H108V108H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="${startX}" android:startY="${startY}" android:endX="${endX}" android:endY="${endY}" android:startColor="${LIGHT}" android:endColor="${DEEP}" />
+        </aapt:attr>
+    </path>
 `
 
-const png = (options, size, file) => sharp(Buffer.from(svg(options)), { density: 300 }).resize(size, size).png().toFile(file)
+// One colour, for the status bar, where only how solid each part is survives.
+const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${svgFruits(close(96, 0.96), '#fff')}</svg>`
+
+const ROUNDED = 26
+const png = (corner, size, file) => sharp(Buffer.from(svg(corner)), { density: (72 * size) / SIZE }).resize(size, size).png().toFile(file)
 
 const res = 'android/app/src/main/res'
 await Promise.all(['public', 'desktop/build', `${res}/drawable`].map((dir) => mkdir(dir, { recursive: true })))
 await Promise.all([
-  writeFile('public/icon.svg', svg({ width: 0.98 })),
-  png({ background: PAPER, corner: 112 }, 192, 'public/icon-192.png'),
-  png({ background: PAPER, corner: 112 }, 512, 'public/icon-512.png'),
-  png({ background: PAPER, width: 0.56 }, 512, 'public/icon-maskable-512.png'),
-  png({ background: PAPER, width: 0.68 }, 180, 'public/apple-touch-icon.png'),
-  png({ background: PAPER, corner: 112 }, 1024, 'desktop/build/icon.png'),
-  sharp(Buffer.from(flat)).png().toFile('public/badge-96.png'),
-  writeFile(`${res}/drawable/ic_nudge.xml`, nudge),
-  writeFile(`${res}/drawable/ic_launcher_foreground.xml`, vector({})),
-  writeFile(`${res}/drawable/ic_launcher_monochrome.xml`, vector({ solid: '#000000' })),
+  writeFile('public/icon.svg', svg(ROUNDED)),
+  png(ROUNDED, 192, 'public/icon-192.png'),
+  png(ROUNDED, 512, 'public/icon-512.png'),
+  // These two are cut to shape by the phone.
+  png(0, 512, 'public/icon-maskable-512.png'),
+  png(0, 180, 'public/apple-touch-icon.png'),
+  png(ROUNDED, 1024, 'desktop/build/icon.png'),
+  sharp(Buffer.from(badge)).png().toFile('public/badge-96.png'),
+  writeFile(`${res}/drawable/ic_nudge.xml`, vector(24, vectorFruits(close(24, 0.96), '#FFFFFF'))),
+  writeFile(`${res}/drawable/ic_launcher_background.xml`, vector(108, background)),
+  writeFile(`${res}/drawable/ic_launcher_foreground.xml`, vector(108, vectorFruits(launcher))),
+  writeFile(`${res}/drawable/ic_launcher_monochrome.xml`, vector(108, vectorFruits(launcher, '#000000'))),
 ])
