@@ -1,8 +1,7 @@
 import { useEffect } from 'react'
-import { type Area, queryClient } from './query'
+import { type Area, refresh } from './query'
 import { supabase } from './supabase'
 
-const refresh = (area: Area) => void queryClient.invalidateQueries({ queryKey: [area] })
 const everything: Area[] = ['couple', 'talk', 'repair', 'plans', 'us']
 
 /**

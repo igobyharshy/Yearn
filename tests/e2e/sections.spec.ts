@@ -215,9 +215,12 @@ test('several answers to one question, and reading them back', async ({ browser 
   }
 
   // A slow connection: reading the answers back takes longer than saving them.
-  let sending = false
-  a.on('request', (r) => { sending ||= r.url().includes('submit_answer') })
-  await a.route('**/rest/v1/answers?*', async (route) => { if (sending) await new Promise((r) => setTimeout(r, 4000)); await route.continue().catch(() => undefined) })
+  const slow = async (page: Page, ms: number) => {
+    let sending = false
+    page.on('request', (r) => { sending ||= r.url().includes('submit_answer') })
+    await page.route('**/rest/v1/answers?*', async (route) => { if (sending) await new Promise((r) => setTimeout(r, ms)); await route.continue().catch(() => undefined) })
+  }
+  await slow(a, 4000)
   await a.goto('/explore/pack-care-quiz')
   const anas = await play(a, [0, 2])
   const mine = a.locator('section').filter({ has: a.getByRole('heading', { name: 'Your picks' }) }).getByRole('listitem').first()
@@ -228,8 +231,11 @@ test('several answers to one question, and reading them back', async ({ browser 
   await a.reload()
   for (const w of anas) await expect(mine, 'and later').toContainText(w)
 
+  await slow(b, 2500)
   await b.goto('/explore/pack-care-quiz')
   const bens = await play(b, [1, 2])
+  await expect(b.getByRole('heading', { name: /You have both finished|You had a pick in common/ })).toBeVisible()
+  expect(await b.getByText('Passed', { exact: true }).count(), 'nothing is called passed before it is here').toBe(0)
   for (const page of [a, b]) for (const w of [...anas, ...bens]) await expect(page.getByRole('main').getByText(w, { exact: true }).first(), 'afterwards each reads both').toBeVisible()
 
   // The same question on its own page.

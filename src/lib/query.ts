@@ -25,6 +25,27 @@ export const queryClient = new QueryClient({
   },
 })
 
+/** Areas being fetched again. True when something changed after that began. */
+const refreshing = new Map<Area, boolean>()
+
+/**
+ * Fetch everything in an area again. While that is under way, more changes ask for one more round after it, not for a new
+ * start: on a slow connection, a row of changes would otherwise throw away every answer just before it arrives.
+ */
+export function refresh(area: Area) {
+  if (refreshing.has(area)) return void refreshing.set(area, true)
+  refreshing.set(area, false)
+  void queryClient.invalidateQueries({ queryKey: [area] }).finally(() => {
+    const again = refreshing.get(area)
+    refreshing.delete(area)
+    if (again) refresh(area)
+  })
+}
+
+/** Before putting something new in the cache by hand: a fetch that began earlier does not know about it, and may not undo it. */
+export const dropOldFetches = (area: Area) =>
+  queryClient.cancelQueries({ queryKey: [area], predicate: (q) => q.state.data !== undefined })
+
 /** Kept for the next time the app opens. Addresses of photos are not, because they only work in this window, and neither is what you searched for. */
 export const keepBetweenVisits = (query: Query) => defaultShouldDehydrateQuery(query) && query.queryKey[0] !== 'file' && query.queryKey[2] !== 'search'
 
