@@ -67,7 +67,8 @@ for (const theme of ['light', 'dark'] as const) {
       await me.page.waitForLoadState('networkidle')
       for (const accent of ['pink', 'lavender', 'green', 'yellow', 'blue']) {
         await me.page.evaluate((a) => { document.documentElement.dataset.accent = a }, accent)
-        await me.page.waitForTimeout(350) // colours fade
+        await me.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))) // colours start to fade
+        await me.page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)))
         expect(await unreadable(me.page), `${accent} on ${path}`).toEqual([])
       }
     }
