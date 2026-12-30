@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(47);
+select plan(51);
 
 -- Four people: Ana and Ben are a couple. Later Ana pairs with Cy. Dee is a stranger.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -37,6 +37,10 @@ select is((select count(*)::int from profiles), 1, 'before pairing you see only 
 select isnt((select accept_invite(note('code'))), null, 'the partner joins');
 select lives_ok($$ select accept_invite(note('code')) $$, 'a retry after a dropped connection is fine');
 select is((select count(*)::int from profiles), 2, 'after pairing you see each other');
+select lives_ok($$ update profiles set fruit = 'pear', face = 'wink', fruit_color = 'green' where id = auth.uid() $$, 'you choose your own fruit');
+update profiles set fruit = 'lemon' where id <> auth.uid();
+select is((select string_agg(fruit, ' ' order by fruit) from profiles), 'peach pear', 'and never your partner''s');
+select throws_ok($$ update profiles set fruit = 'durian' where id = auth.uid() $$, '23514', null, 'only a fruit Yearn can draw');
 
 select act_as('d');
 select throws_like($$ select accept_invite(note('code')) $$, '%already been used%', 'a code works once');
@@ -108,6 +112,7 @@ select set_config('role', 'anon', true);
 select throws_ok($$ select count(*) from answers $$, '42501', null, 'signed out, there is no way in');
 select throws_ok($$ select * from inbox() $$, '42501', null, 'not through functions either');
 select lives_ok($$ select * from preview_invite('ZZZZZZZZ') $$, 'an invite link can say who it is from');
+select is((select inviter_fruit from preview_invite(note('code'))), 'peach', 'and which fruit they are');
 
 select set_config('role', 'postgres', true);
 select * from finish();

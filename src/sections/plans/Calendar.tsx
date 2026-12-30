@@ -7,10 +7,9 @@ import Edit from '~icons/material-symbols/edit-outline-rounded'
 import Next from '~icons/material-symbols/chevron-right-rounded'
 import Previous from '~icons/material-symbols/chevron-left-rounded'
 import { fromIsoDate, isoDate, today, useToday } from '@/lib/dates'
-import type { ShapeName } from '@/design/shapes'
 import { type Dated, type Interval, movedTo, type Task, useBusy, useDates, useTasks } from '@/lib/plans'
 import { useSpace } from '@/lib/space'
-import { Button, Choice, ContextMenu, cx, IconButton, Shape, snack } from '@/ui'
+import { Button, Choice, ContextMenu, cx, IconButton, Person, snack } from '@/ui'
 import type { EventDraft, TaskDraft } from './dialogs'
 import { DRAG_EVENT, DRAG_TASK } from './drag'
 import { titleOf } from './words'
@@ -178,14 +177,14 @@ function EventPill({ d, onOpen }: { d: Dated; onOpen: (e: EventDraft) => void })
   )
 }
 
-/** A to-do on the day it is due, with the shape of whoever it belongs to. */
+/** A to-do on the day it is due, with the fruit of whoever it belongs to. */
 function TaskPill({ task: t, onOpen }: { task: Task; onOpen: (t: TaskDraft) => void }) {
   const { me, partner } = useSpace()
   const mine = t.owner_id === me.id
   return (
     <button type="button" className={cx(styles.pill, styles.pillTask)} onClick={() => onOpen(t)}
       draggable onDragStart={(e) => { e.dataTransfer.setData(DRAG_TASK, t.id); e.dataTransfer.effectAllowed = 'move' }}>
-      <span className={styles.pillWords}>{t.owner_id && <span className={cx(styles.owner, mine ? styles.ownerYou : styles.ownerThem)}><Shape shape={((mine ? me : partner)?.shape as ShapeName) ?? 'circle'} size={12} /><span className="visually-hidden">{mine ? 'Yours: ' : `${partner?.display_name}: `}</span></span>}
+      <span className={styles.pillWords}>{t.owner_id && <span className={styles.owner}><Person profile={mine ? me : partner} size={14} /><span className="visually-hidden">{mine ? 'Yours: ' : `${partner?.display_name}: `}</span></span>}
       {t.title}</span>
     </button>
   )

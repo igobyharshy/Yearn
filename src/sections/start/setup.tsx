@@ -1,13 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Radio, RadioGroup } from 'react-aria-components'
 import { Navigate, useNavigate } from 'react-router'
-import { SHAPE_LABELS, SHAPES, type ShapeName } from '@/design/shapes'
+import { asProfile, type FruitLook, fruitOf, suggestFruit } from '@/design/fruits'
 import { calendarDay, timezone } from '@/lib/dates'
-import { haptic } from '@/lib/haptics'
 import { refreshSpace, useSpace } from '@/lib/space'
-import { must, supabase } from '@/lib/supabase'
-import { Button, Choice, DateField, Person, Problem, Shape, Skeleton, Switch } from '@/ui'
+import { must, type Profile, supabase } from '@/lib/supabase'
+import { Button, Choice, DateField, Fruit, FruitPicker, Problem, Skeleton, Switch } from '@/ui'
 import { Frame } from './Frame'
 import { pendingInvite } from './invite'
 import styles from './start.module.css'
@@ -15,29 +13,27 @@ import styles from './start.module.css'
 const stepsFor = () => (pendingInvite.get() ? ['you', 'topics'] : ['you', 'us', 'topics'])
 const at = (step: string): [number, number] => [stepsFor().indexOf(step) + 1, stepsFor().length]
 
-/** Everyone starts out as a clover in the database. Suggest one that is less likely to be your partner's too. */
-const suggested = (me: { id: string; shape: string }) =>
-  (me.shape === SHAPES[0] ? SHAPES[parseInt(me.id.slice(0, 8), 16) % SHAPES.length]! : me.shape) as (typeof SHAPES)[number]
+/** Everyone starts out as the same peach in the database. Suggest one that is less likely to be your partner's too. */
+const suggested = (me: Profile): FruitLook => {
+  const now = fruitOf(me)
+  return now.fruit === 'peach' && now.color === 'peach' && now.face === 'happy' ? suggestFruit(me.id) : now
+}
 
 export function You() {
   const { me } = useSpace()
   const navigate = useNavigate()
-  const [shape, setShape] = useState(() => suggested(me))
+  const [look, setLook] = useState(() => suggested(me))
   const save = useMutation({
-    mutationFn: async () => must({ ...(await supabase.from('profiles').update({ shape, timezone: timezone() }).eq('id', me.id)), data: true }),
+    mutationFn: async () => must({ ...(await supabase.from('profiles').update({ ...asProfile(look), timezone: timezone() }).eq('id', me.id)), data: true }),
     onSuccess: async () => {
       await refreshSpace()
       void navigate(`/start/${stepsFor()[1]}`, { viewTransition: true })
     },
   })
   return (
-    <Frame step={at('you')} title={`Hi ${me.display_name}. Pick your shape`} intro="It stands for you everywhere in Yearn. When you have both answered something, your two shapes meet.">
-      <div className={styles.preview}><Person profile={{ ...me, shape }} who="you" size={132} /></div>
-      <RadioGroup aria-label="Your shape" value={shape} onChange={(v) => { haptic.select(); setShape(v as typeof shape) }} className={styles.shapes} orientation="horizontal">
-        {SHAPES.map((s) => (
-          <Radio key={s} value={s} aria-label={SHAPE_LABELS[s]} className={styles.shapeOption!}><Shape shape={s as ShapeName} size={48} /></Radio>
-        ))}
-      </RadioGroup>
+    <Frame step={at('you')} title={`Hi ${me.display_name}. Pick your fruit`} intro="It stands for you everywhere in Yearn. You can change it whenever you like, in Settings.">
+      <div className={styles.preview}><Fruit look={look} size={132} /></div>
+      <FruitPicker look={look} onChange={setLook} />
       {save.error && <p className={styles.error} role="alert">{save.error.message}</p>}
       <Button size="l" wide busy={save.isPending} onPress={() => save.mutate()}>Continue</Button>
     </Frame>

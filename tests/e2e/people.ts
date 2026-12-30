@@ -22,13 +22,13 @@ export async function newPerson(browser: Browser, options: BrowserContextOptions
 
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
-/** Fills in the sign-up form that is on screen, then picks the first shape. */
+/** Fills in the sign-up form that is on screen, then keeps the fruit it suggests. */
 async function signUp(page: Page, name: string) {
   await page.getByLabel('Your first name').fill(name)
   await page.getByLabel('Email').fill(`e2e-${name.toLowerCase()}-${unique()}@example.com`)
   await page.getByRole('textbox', { name: 'Password' }).fill('a long password')
   await page.getByRole('button', { name: 'Create account' }).click()
-  await expect(page.getByText('Pick your shape')).toBeVisible()
+  await expect(page.getByText('Pick your fruit')).toBeVisible()
   await page.getByRole('button', { name: 'Continue' }).click()
 }
 

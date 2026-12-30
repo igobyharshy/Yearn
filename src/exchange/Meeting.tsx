@@ -1,37 +1,33 @@
 import { animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { springs } from '@/design/motion'
-import { morph, radii, type ShapeName, toPath } from '@/design/shapes'
+import { BODIES, fruitOf, type FruitLook, type HasFruit, hexOf, placeOf } from '@/design/fruits'
 import { haptic } from '@/lib/haptics'
 import { useReducedMotion } from '@/lib/platform'
-import type { Profile } from '@/lib/supabase'
+import { Fruit, FruitDrawing } from '@/ui/Fruit'
 import styles from './Meeting.module.css'
 
 /**
- * Yearn's signature. Two shapes stand apart until both people have answered, then slide together and overlap.
- * Each fills with its person's colour once they have answered, so whose turn it is reads at a glance. The words
- * beside it always say the same thing.
+ * Yearn's signature. Two fruits stand apart until both people have answered, then slide together until they touch. Each is a
+ * dashed outline until its person has answered, so whose turn it is reads at a glance. The words beside it always say
+ * the same thing.
  */
 export function Meeting({ me, partner, mine, theirs, size = 72 }: {
-  me: Pick<Profile, 'shape'>; partner: Pick<Profile, 'shape'> | null; mine: boolean; theirs: boolean; size?: number
+  me: HasFruit; partner: HasFruit | null; mine: boolean; theirs: boolean; size?: number
 }) {
   const together = mine && theirs
   const reduced = useReducedMotion()
   const near = useMotionValue(together ? 1 : 0)
   const wasTogether = useRef(together)
   const [met, setMet] = useState(false)
-  const mineR = radii(me.shape as ShapeName)
-  const theirsR = radii((partner?.shape as ShapeName) ?? 'circle')
-  const round = radii('circle')
+  const my = fruitOf(me)
+  const their = partner && fruitOf(partner)
 
-  // Passing through a circle on the way in makes the two shapes feel soft as they meet.
-  const softness = useTransform(near, (n) => Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, n)))) * 0.7)
-  const leftPath = useTransform(softness, (s) => toPath(morph(mineR, round, s)))
-  const rightPath = useTransform(softness, (s) => toPath(morph(theirsR, round, s)))
-  const leftX = useTransform(near, [0, 1], [0, size * 0.03])
-  const rightX = useTransform(near, [0, 1], [size * 1.2, size * 0.7])
-  const turn = useTransform(near, [0, 1], [0, 20])
-  const turnBack = useTransform(near, [0, 1], [0, -20])
+  // They stand on one line. Once together they lean towards each other.
+  const leftX = useTransform(near, [0, 1], [0, size * 0.18])
+  const rightX = useTransform(near, [0, 1], [size * 1.2, size * 1.02])
+  const turn = useTransform(near, [0, 1], [0, 7])
+  const turnBack = useTransform(near, [0, 1], [0, -7])
 
   useEffect(() => {
     const target = together ? 1 : 0
@@ -48,32 +44,41 @@ export function Meeting({ me, partner, mine, theirs, size = 72 }: {
     initial: { x, rotate: turn, scale: 1, opacity: 0.9 }, animate: { x, rotate: turn, scale: 1.45, opacity: 0 },
     transition: springs.ripple,
   })
+  const box = { viewBox: '0 0 100 100', width: size, height: size }
   return (
     <div className={styles.meeting} style={{ height: size, width: size * 2.2 }} aria-hidden>
-      {met && (
+      {met && their && (
         <>
-          <motion.svg viewBox="0 0 100 100" width={size} height={size} className={styles.ringYou} {...ring(size * 0.03, 20)}><path d={toPath(mineR)} /></motion.svg>
-          <motion.svg viewBox="0 0 100 100" width={size} height={size} className={styles.ringThem} {...ring(size * 0.7, -20)}><path d={toPath(theirsR)} /></motion.svg>
+          <motion.svg {...box} className={styles.ring} {...ring(size * 0.18, 7)}><Ring look={my} /></motion.svg>
+          <motion.svg {...box} className={styles.ring} {...ring(size * 1.02, -7)}><Ring look={their} /></motion.svg>
         </>
       )}
-      <motion.svg viewBox="0 0 100 100" width={size} height={size} className={styles.you} data-on={mine || undefined} style={{ x: leftX, rotate: turn }}>
-        <motion.path d={leftPath} />
-      </motion.svg>
-      <motion.svg viewBox="0 0 100 100" width={size} height={size} className={styles.them} data-on={theirs || undefined} style={{ x: rightX, rotate: turnBack }}>
-        <motion.path d={rightPath} />
-      </motion.svg>
+      <motion.svg {...box} data-on={mine || undefined} style={{ x: leftX, rotate: turn }}><Answered look={my} /></motion.svg>
+      <motion.svg {...box} data-on={theirs || undefined} style={{ x: rightX, rotate: turnBack }}><Answered look={their} /></motion.svg>
     </div>
   )
 }
 
-/** The same two shapes in small, for a list: filled for whoever has answered, an outline for whoever has not. */
-export function Duet({ me, partner, mine, theirs, size = 22 }: Parameters<typeof Meeting>[0]) {
-  const shapes = [{ who: 'you', shape: me.shape, on: mine }, { who: 'them', shape: partner?.shape ?? 'circle', on: theirs }] as const
+const Ring = ({ look }: { look: FruitLook }) => <path d={BODIES[look.fruit].d} transform={placeOf(look.fruit)} stroke={hexOf(look.color)} />
+
+/** The outline of someone's fruit, and the fruit itself over it once they have answered. */
+function Answered({ look }: { look: FruitLook | null }) {
+  if (!look) return <circle cx="50" cy="56" r="38" className={styles.outline} />
+  return (
+    <>
+      <path d={BODIES[look.fruit].d} transform={placeOf(look.fruit)} className={styles.outline} />
+      <g className={styles.fruit}><FruitDrawing look={look} /></g>
+    </>
+  )
+}
+
+/** The same two in small, for a list: the fruit of whoever has answered, an outline for whoever has not. */
+export function Duet({ me, partner, mine, theirs, size = 24 }: Parameters<typeof Meeting>[0]) {
+  const people = [{ who: 'you', look: fruitOf(me), on: mine }, { who: 'them', look: partner && fruitOf(partner), on: theirs }]
   return (
     <span className={styles.duet} aria-hidden>
-      {shapes.map(({ who, shape, on }) => (
-        <svg key={who} viewBox="-4 -4 108 108" width={size} height={size} className={styles[who]} data-on={on || undefined}><path d={toPath(radii(shape as ShapeName))} /></svg>
-      ))}
+      {people.map(({ who, look, on }) => (on && look ? <Fruit key={who} look={look} size={size} />
+        : <svg key={who} viewBox="0 0 100 100" width={size} height={size}><Answered look={look} /></svg>))}
     </span>
   )
 }

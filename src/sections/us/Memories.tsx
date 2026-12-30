@@ -89,7 +89,7 @@ export function MemoryView({ id, onEdit }: { id: string; onEdit: (m: MemoryDraft
           { id: 'delete', label: 'Delete', icon: <Delete />, danger: true, run: () => setDeleting(true) },
         ]} />
       </header>
-      <p className={cx('body-l quiet', styles.byline)}><Person profile={mine ? me : partner} who={mine ? 'you' : 'them'} size={24} />{longDay(m.happened_on)}, added by {mine ? 'you' : partner?.display_name ?? 'your partner'}</p>
+      <p className={cx('body-l quiet', styles.byline)}><Person profile={mine ? me : partner} size={24} />{longDay(m.happened_on)}, added by {mine ? 'you' : partner?.display_name ?? 'your partner'}</p>
       {m.body && <p className={cx('body-l', styles.story)}>{m.body}</p>}
       {m.thread_id && <ButtonLink href={`/talk/${m.thread_id}`} look="tonal" icon={<Talk />} className={styles.start}>Open the conversation</ButtonLink>}
       <Dialog open={deleting} onClose={() => setDeleting(false)} title="Delete this memory?"

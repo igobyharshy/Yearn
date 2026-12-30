@@ -1,7 +1,7 @@
-// Generates src/design/tokens.css: colour roles for the 12 accents in both styles, spring curves, and shapes to clip with.
+// Generates src/design/tokens.css: colour roles for the five colours in both styles, spring curves, and shapes to clip with.
 // Run `npm run tokens` after changing a seed in src/design/accents.ts. Never edit tokens.css by hand.
 import { writeFileSync } from 'node:fs'
-import { DynamicScheme, Hct, MaterialDynamicColors, SchemeFidelity, SchemeMonochrome, SchemeTonalSpot, TonalPalette, Variant, argbFromHex, hexFromArgb }
+import { DynamicScheme, Hct, MaterialDynamicColors, SchemeTonalSpot, TonalPalette, Variant, argbFromHex, hexFromArgb }
   from '@material/material-color-utilities'
 import { ACCENTS, DEFAULT_ACCENT } from '../src/design/accents'
 import { radii } from '../src/design/shapes'
@@ -17,77 +17,87 @@ const tone = (hue, chroma, t) => hexFromArgb(TonalPalette.fromHueAndChroma(hue, 
 const print = (o) => Object.entries(o).map(([k, v]) => `--${k in ROLE ? `md-sys-color-${kebab(k)}` : k}:${v}`).join(';')
 const ROLE = Object.fromEntries(roles.map((r) => [r, 1]))
 
-/** Crimson, or a plain red where crimson would look like you or your partner. */
-const errorHue = (a) => (a.id === 'rose' || a.id === 'blue' ? 27 : 12)
+const hueOf = (hex) => Hct.fromInt(argbFromHex(hex)).hue
+const blend = (a, b, share) => `#${[1, 3, 5].map((i) => Math.round(Number.parseInt(a.slice(i, i + 2), 16) * (1 - share) + Number.parseInt(b.slice(i, i + 2), 16) * share).toString(16).padStart(2, '0')).join('')}`
+const gradient = ([from, to], angle = 140) => `linear-gradient(${angle}deg,${from},${to})`
 
-/** Standard: Material 3's own schemes, with your partner's hue in place of the third colour. */
+/** Crimson, or a plain red where crimson would look like you or your partner. */
+const errorHue = (a) => (a.id === 'pink' || a.id === 'blue' || a.id === 'lavender' ? 27 : 12)
+
+/** Standard: Material 3's own schemes, with your partner's hue in place of the third colour. Its fills are plain. */
 function standard(a, isDark, contrast) {
-  const you = Hct.fromInt(argbFromHex(a.you))
-  const Scheme = a.id === 'mono' ? SchemeMonochrome : a.id === 'midnight' ? SchemeFidelity : SchemeTonalSpot
-  const base = new Scheme(you, isDark, contrast)
+  const you = Hct.fromInt(argbFromHex(a.light.accent))
+  const them = hueOf(a.them)
+  const base = new SchemeTonalSpot(you, isDark, contrast)
   const s = new DynamicScheme({
-    sourceColorHct: you, variant: a.id === 'mono' ? Variant.MONOCHROME : Variant.TONAL_SPOT, isDark, contrastLevel: contrast,
+    sourceColorHct: you, variant: Variant.TONAL_SPOT, isDark, contrastLevel: contrast,
     primaryPalette: base.primaryPalette, secondaryPalette: base.secondaryPalette, neutralPalette: base.neutralPalette, neutralVariantPalette: base.neutralVariantPalette,
-    tertiaryPalette: TonalPalette.fromHueAndChroma(a.them, 40), errorPalette: TonalPalette.fromHueAndChroma(errorHue(a), 84),
+    tertiaryPalette: TonalPalette.fromHueAndChroma(them, 40), errorPalette: TonalPalette.fromHueAndChroma(errorHue(a), 84),
   })
-  // Monochrome gives the third role tones of its own, which are made for grey.
-  const t = new DynamicScheme({ sourceColorHct: you, variant: Variant.TONAL_SPOT, isDark, contrastLevel: contrast, primaryPalette: s.tertiaryPalette, secondaryPalette: s.secondaryPalette, tertiaryPalette: s.tertiaryPalette, neutralPalette: s.neutralPalette, neutralVariantPalette: s.neutralVariantPalette })
-  const out = Object.fromEntries(roles.map((r) => [r, hexFromArgb(colors[r]().getArgb(/tertiary/i.test(r) ? t : s))]))
-  const c = a.id === 'mono' ? 0 : 48
-  return { ...out,
-    'you-vivid': tone(you.hue, c, isDark ? 74 : 46), 'on-you-vivid': tone(you.hue, c, isDark ? 14 : 100),
-    'them-vivid': tone(a.them, 56, isDark ? 80 : 70), 'on-them-vivid': tone(a.them, 40, 12),
-    wall: isDark ? out.surface : out.surfaceContainerLow,
+  const out = Object.fromEntries(roles.map((r) => [r, hexFromArgb(colors[r]().getArgb(s))]))
+  const wall = isDark ? out.surface : out.surfaceContainerLow
+  return { ...out, wall, 'wall-end': wall, 'them-vivid': tone(them, 56, isDark ? 80 : 70),
+    'wall-fill': wall, fill: out.primary, 'on-fill': out.onPrimary, 'you-fill': out.primaryContainer, 'them-fill': out.tertiaryContainer, swatch: gradient((isDark ? a.dark : a.light).hero, 135),
   }
 }
 
-/** How strong each hue may be before a whole wall of it is too much. */
-const WALL = { mono: 0, slate: 14, midnight: 20, olive: 34, amber: 42, brown: 28, purple: 34, teal: 26, green: 32 }
+/** Hearts inside hearts, drawn in white on a gradient. One picture, so it never gets in the way of what is on the tile. */
+function hearts(opacity) {
+  const heart = 'M12,20C3,14,3,6,8,6c3,0,4,3,4,3s1,-3,4,-3c5,0,5,8,-4,14z'
+  const lines = [2.2, 4.4, 6.6, 8.8, 11, 13.2].map((s) => `<path vector-effect='non-scaling-stroke' transform='translate(110,110) scale(${s}) translate(-12,-12.5)' d='${heart}'/>`).join('')
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220' fill='none' stroke='#fff' stroke-opacity='${opacity}' stroke-width='1.7'><g transform='rotate(14 110 110)'>${lines}</g></svg>`
+  return `url("data:image/svg+xml,${svg.replace(/[<>#]/g, encodeURIComponent)}")`
+}
 
 /**
- * Playful: flat tiles on a coloured wall. Everything on a tile is a tone of that tile, never grey. The dark set doubles as
- * the deep tile of the light one (`data-tone="deep"`), so anything can be put on a deep tile and still be read.
+ * Playful: soft tiles on a pastel wall, and gradients on what matters. Everything on a tile is a tone of that tile, never
+ * grey.
  */
 function playful(a, isDark) {
-  const { hue: h } = Hct.fromInt(argbFromHex(a.you))
-  const p = a.them
-  const k = a.id === 'mono' ? 0 : 1
-  const wall = WALL[a.id] ?? 38
-  const main = (c, t) => tone(h, c * k, t)
-  const e = errorHue(a)
-  if (!isDark) return {
-    surface: main(wall, 80), surfaceContainerLowest: main(4, 99), surfaceContainerLow: main(9, 96), surfaceContainer: main(9, 96),
-    surfaceContainerHigh: main(14, 90), surfaceContainerHighest: main(16, 86),
-    onSurface: main(22, 12), onSurfaceVariant: main(22, 28), outline: main(20, 46), outlineVariant: main(18, 78),
-    inverseSurface: main(24, 16), inverseOnSurface: main(16, 92), inversePrimary: main(44, 82),
-    primary: main(56, 34), onPrimary: main(6, 98), primaryContainer: main(30, 88), onPrimaryContainer: main(36, 16),
-    secondary: main(40, 34), secondaryContainer: main(24, 86), onSecondaryContainer: main(30, 16),
-    tertiary: tone(p, 50, 34), onTertiary: tone(p, 6, 98), tertiaryContainer: tone(p, 46, 84), onTertiaryContainer: tone(p, 36, 15),
-    error: tone(e, 80, 36), onError: '#ffffff', errorContainer: tone(e, 30, 90), onErrorContainer: tone(e, 60, 18),
-    'you-vivid': main(62, a.id === 'mono' ? 20 : 46), 'on-you-vivid': main(6, 99), 'them-vivid': tone(p, 62, 72), 'on-them-vivid': tone(p, 40, 12),
-    wall: main(wall, 80), 'pane-tile': main(9, 96),
+  const c = isDark ? a.dark : a.light
+  const h = hueOf(a.light.accent), p = hueOf(a.them), e = errorHue(a)
+  const main = (chroma, t) => tone(h, chroma, t)
+  const you = isDark ? [blend(...c.hero, 0.35), c.hero[1]] : [blend(...c.hero, 0.12), blend(...c.hero, 0.6)]
+  const them = isDark ? [tone(p, 26, 38), tone(p, 26, 25)] : [blend(a.them, '#ffffff', 0.55), a.them]
+  const shared = {
+    surface: c.wall[0], surfaceContainerLow: c.card, surfaceContainer: c.card, surfaceContainerHigh: c.chip,
+    onSurface: c.ink, onSurfaceVariant: c.soft, primary: c.accent,
+    wall: c.wall[0], 'wall-end': c.wall[1], 'pane-tile': c.card, 'on-fill': c.onFill,
+    'wall-fill': gradient(c.wall, 170), fill: gradient(c.fill, 135), 'you-fill': gradient(you), 'them-fill': gradient(them),
   }
-  return {
-    surface: main(12, 7), surfaceContainerLowest: main(12, 11), surfaceContainerLow: main(16, 17), surfaceContainer: main(16, 17),
-    surfaceContainerHigh: main(18, 25), surfaceContainerHighest: main(20, 31),
-    onSurface: main(16, 92), onSurfaceVariant: main(20, 77), outline: main(20, 62), outlineVariant: main(18, 36),
+  if (!isDark) return { ...shared,
+    surfaceContainerLowest: '#ffffff', surfaceContainerHighest: blend(c.chip, c.hero[1], 0.28),
+    outline: main(20, 48), outlineVariant: blend(c.chip, c.hero[1], 0.4),
+    inverseSurface: main(24, 16), inverseOnSurface: main(16, 92), inversePrimary: main(44, 82),
+    onPrimary: '#ffffff', primaryContainer: blend(...c.hero, 0.25), onPrimaryContainer: c.ink,
+    secondary: main(40, 34), secondaryContainer: blend(c.chip, c.hero[1], 0.2), onSecondaryContainer: c.ink,
+    tertiary: tone(p, 46, 34), onTertiary: '#ffffff', tertiaryContainer: blend(a.them, '#ffffff', 0.25), onTertiaryContainer: tone(p, 32, 14),
+    error: tone(e, 80, 36), onError: '#ffffff', errorContainer: tone(e, 30, 90), onErrorContainer: tone(e, 60, 18),
+    'them-vivid': a.them,
+  }
+  return { ...shared,
+    surfaceContainerLowest: blend(c.card, '#000000', 0.25), surfaceContainerHighest: blend(c.chip, c.ink, 0.12),
+    outline: main(20, 62), outlineVariant: blend(c.chip, c.ink, 0.12),
     inverseSurface: main(18, 90), inverseOnSurface: main(24, 14), inversePrimary: main(56, 36),
-    primary: main(48, 82), onPrimary: main(40, 16), primaryContainer: main(40, 34), onPrimaryContainer: main(20, 94),
-    secondary: main(36, 80), secondaryContainer: main(28, 32), onSecondaryContainer: main(18, 93),
-    tertiary: tone(p, 46, 82), onTertiary: tone(p, 40, 14), tertiaryContainer: tone(p, 40, 34), onTertiaryContainer: tone(p, 24, 94),
+    onPrimary: c.onFill, primaryContainer: blend(...c.hero, 0.6), onPrimaryContainer: c.ink,
+    secondary: main(36, 80), secondaryContainer: blend(c.chip, c.hero[0], 0.3), onSecondaryContainer: c.ink,
+    tertiary: tone(p, 40, 82), onTertiary: tone(p, 40, 14), tertiaryContainer: tone(p, 26, 32), onTertiaryContainer: tone(p, 20, 94),
     error: tone(e, 50, 80), onError: tone(e, 60, 16), errorContainer: tone(e, 56, 32), onErrorContainer: tone(e, 26, 93),
-    'you-vivid': main(52, 78), 'on-you-vivid': main(40, 12), 'them-vivid': tone(p, 54, 80), 'on-them-vivid': tone(p, 40, 12),
-    wall: main(12, 7), 'pane-tile': main(16, 17),
+    'them-vivid': tone(p, 48, 78),
   }
 }
-/** The deep tile stands out by depth on a light wall, and by strength of colour on a dark one. */
+/** The one tile a page is about: the strongest gradient, with hearts. Its quiet words are full ink, because its far end is strong. */
 function deep(a, isDark) {
-  const { hue: h } = Hct.fromInt(argbFromHex(a.you))
-  const k = a.id === 'mono' ? 0 : 1
-  const main = (c, t) => tone(h, c * k, t)
-  return isDark
-    ? { tile: main(38, 27), surfaceContainerHigh: main(38, 35), surfaceContainerHighest: main(38, 41), onSurfaceVariant: main(24, 84), outline: main(30, 68), outlineVariant: main(30, 46) }
-    : { tile: main(26, 18), surfaceContainerHigh: main(28, 26), surfaceContainerHighest: main(28, 32) }
+  const c = isDark ? a.dark : a.light
+  const middle = blend(...c.hero, 0.5)
+  const h = hueOf(a.light.accent)
+  const chip = (share) => blend(middle, isDark ? '#000000' : '#ffffff', share)
+  return {
+    tile: middle, 'tile-gradient': gradient(c.hero), onSurface: c.ink, onSurfaceVariant: c.ink,
+    primary: isDark ? c.ink : tone(h, 40, 17), onPrimary: isDark ? tone(h, 40, 17) : '#ffffff',
+    surfaceContainerHigh: chip(isDark ? 0.3 : 0.72), surfaceContainerHighest: chip(isDark ? 0.42 : 0.86), outline: c.ink, outlineVariant: chip(isDark ? 0.5 : 0.9),
+    error: tone(errorHue(a), 60, isDark ? 92 : 17),
+  }
 }
 
 /** A spring as a CSS linear() easing, with the time it takes to settle. */
@@ -127,7 +137,7 @@ const accents = ACCENTS.map((a) => [
   `${on('', a.id)}{${print(standard(a, false, 0))}}`,
   `${on(DARK, a.id)}{${print(standard(a, true, 0))}}`,
   `${on(PLAY, a.id)}{${print(playful(a, false))}}`,
-  `${on(PLAY + DARK, a.id)},${on(PLAY, a.id, TILE)}{${print(playful(a, true))}}`,
+  `${on(PLAY + DARK, a.id)}{${print(playful(a, true))}}`,
   `${on(PLAY, a.id, TILE)}{${print(deep(a, false))}}`,
   `${on(PLAY + DARK, a.id, TILE)}{${print(deep(a, true))}}`,
   `${on(MORE, a.id)}{${print(standard(a, false, 1))}}`,
@@ -137,10 +147,11 @@ const accents = ACCENTS.map((a) => [
 writeFileSync('src/design/tokens.css', `/* Generated by scripts/generate-tokens.mjs. Do not edit by hand. */
 :root {
   color-scheme: light;
+  --hearts: ${hearts(0.55)};
 ${springs}
 ${clips}
 }
-:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-theme='dark'] { color-scheme: dark; --hearts: ${hearts(0.22)}; }
 ${accents}
 `)
 
