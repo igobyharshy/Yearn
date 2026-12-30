@@ -1,94 +1,113 @@
-// Draws the app icon from the same shapes the app uses, and writes every size each platform needs.
-// Run with `npm run icons` after changing the mark.
+// Draws the app icon, two hearts leaning on each other, and writes every size each platform needs.
+// Run with `npm run icons` after changing it.
 import { mkdir, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
-import { shapePath } from '../src/design/shapes.ts'
 
-const YOU = '#2049ed'
-const THEM = '#f4663a'
-const BOTH = '#3b1470' // where the two overlap
-const PAPER = '#fbf8fe'
+// The picture is drawn on a square of 120.
+const SIZE = 120
+const LIGHT = '#fdd3df'
+const DEEP = '#e2638e'
+const DEEP_AT = 0.85 // how far along the gradient the deep pink is reached
+const FROM = [12, 0]
+const TO = [108, 120]
 
-const left = shapePath('flower')
-const right = shapePath('cookie')
+// One heart around 0,0: where it starts, then its curves, three points each.
+const HEART = [[0, 8.5], [-10, 2], [-10, -7], [-4.5, -7], [-1.5, -7], [0, -4], [0, -4], [0, -4], [1.5, -7], [4.5, -7], [10, -7], [10, 2], [0, 8.5]]
+const HEARTS = [
+  { tilt: -14, around: [48, 58], at: [47, 57], opacity: 0.5 }, // the see-through one, behind
+  { tilt: 12, around: [72, 64], at: [73, 65], opacity: 1 },
+].map(({ tilt, around, at, opacity }) => {
+  const [sin, cos] = [Math.sin((tilt * Math.PI) / 180), Math.cos((tilt * Math.PI) / 180)]
+  const points = HEART.map(([hx, hy]) => {
+    const [x, y] = [at[0] + hx * 3.3 - around[0], at[1] + hy * 3.3 - around[1]]
+    return [around[0] + x * cos - y * sin, around[1] + x * sin + y * cos]
+  })
+  return { points, opacity }
+})
 
-const STEP = 0.42 // how far the second shape sits down and to the right, in shape widths
+/** The points of a curve, to measure it. */
+const along = (p) => [0, 3, 6, 9].flatMap((i) => Array.from({ length: 41 }, (_, n) => {
+  const t = n / 40
+  return [0, 1].map((axis) => (1 - t) ** 3 * p[i][axis] + 3 * (1 - t) ** 2 * t * p[i + 1][axis] + 3 * (1 - t) * t ** 2 * p[i + 2][axis] + t ** 3 * p[i + 3][axis])
+}))
+const edge = HEARTS.flatMap((h) => along(h.points))
+const [xs, ys] = [0, 1].map((axis) => edge.map((p) => p[axis]))
+const box = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, width: Math.max(...xs) - Math.min(...xs) }
 
-/** Where each shape goes in a square of `size`. `width` is how much of the square the pair spans. */
-function mark(size, width) {
-  const span = width * size
-  const one = span / (1 + STEP)
-  const start = (size - span) / 2
-  return { k: (one / 100).toFixed(4), p1: start.toFixed(2), p2: (start + one * STEP).toFixed(2) }
+/** Puts the whole picture in a square of `size`, starting at `inset` from its edges. */
+const whole = (size, inset = 0) => {
+  const k = (size - 2 * inset) / SIZE
+  return ([x, y]) => [inset + x * k, inset + y * k]
+}
+/** Puts only the hearts in the middle of a square of `size`, `width` of it wide. */
+const close = (size, width) => {
+  const k = (size * width) / box.width
+  return ([x, y]) => [size / 2 + (x - box.x) * k, size / 2 + (y - box.y) * k]
 }
 
-function svg({ size = 512, width = 0.68, background, corner = 0 }) {
-  const m = mark(size, width)
-  const at = (x) => `translate(${x} ${x}) scale(${m.k})`
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}">
-  <defs><clipPath id="a"><path transform="${at(m.p1)}" d="${left}"/></clipPath></defs>
-  ${background ? `<rect width="${size}" height="${size}" rx="${corner}" fill="${background}"/>` : ''}
-  <path transform="${at(m.p1)}" d="${left}" fill="${YOU}"/>
-  <path transform="${at(m.p2)}" d="${right}" fill="${THEM}"/>
-  <g clip-path="url(#a)"><path transform="${at(m.p2)}" d="${right}" fill="${BOTH}"/></g>
+const xy = (p) => p.map((n) => Number(n.toFixed(2))).join(',')
+const path = (points, place) => {
+  const [start, ...rest] = points.map((p) => xy(place(p)))
+  return `M${start}C${rest.join(' ')}Z`
+}
+
+const svgHearts = (place) => HEARTS.map((h) => `<path d="${path(h.points, place)}" fill="#fff"${h.opacity < 1 ? ` opacity="${h.opacity}"` : ''}/>`).join('\n  ')
+
+function svg(corner = 0) {
+  const [[x1, y1], [x2, y2]] = [FROM, TO]
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}">
+  <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop stop-color="${LIGHT}"/><stop offset="${DEEP_AT}" stop-color="${DEEP}"/></linearGradient>
+  <rect width="${SIZE}" height="${SIZE}" rx="${corner}" fill="url(#g)"/>
+  ${svgHearts(whole(SIZE))}
 </svg>
 `
 }
 
-/** The same mark as an Android vector. Adaptive icons are 108 wide and only the middle 66 is always visible. */
-function vector({ solid, width = 0.5 }) {
-  const m = mark(108, width)
-  const group = (x, d, fill) => `    <group android:translateX="${x}" android:translateY="${x}" android:scaleX="${m.k}" android:scaleY="${m.k}">
-        <path android:pathData="${d}" android:fillColor="${fill}" />
-    </group>
-`
-  const shift = STEP * 100
-  const overlap = `    <group android:translateX="${m.p1}" android:translateY="${m.p1}" android:scaleX="${m.k}" android:scaleY="${m.k}">
-        <clip-path android:pathData="${left}" />
-        <group android:translateX="${shift}" android:translateY="${shift}">
-            <path android:pathData="${right}" android:fillColor="${BOTH}" />
-        </group>
-    </group>
-`
-  return `<?xml version="1.0" encoding="utf-8"?>
+const vector = (size, body) => `<?xml version="1.0" encoding="utf-8"?>
 <!-- Generated by scripts/generate-icons.mjs -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-${group(m.p1, left, solid ?? YOU)}${group(m.p2, right, solid ?? THEM)}${solid ? '' : overlap}</vector>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="${size}dp" android:height="${size}dp" android:viewportWidth="${size}" android:viewportHeight="${size}">
+${body}</vector>
+`
+const vectorHearts = (place, colour = '#FFFFFF') => HEARTS.map((h) => `    <path android:pathData="${path(h.points, place)}" android:fillColor="${colour}" android:fillAlpha="${h.opacity}" />\n`).join('')
+
+// An adaptive icon is 108 wide, and a phone shows the middle 72 of it. That part is the whole picture.
+const launcher = whole(108, 18)
+const vectorGradient = (shape) => {
+  const [[x1, y1], [x2, y2]] = [launcher(FROM), launcher(TO)]
+  return `    <path android:pathData="${shape}">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="${x1.toFixed(2)}" android:startY="${y1.toFixed(2)}" android:endX="${x2.toFixed(2)}" android:endY="${y2.toFixed(2)}">
+                <item android:offset="0" android:color="${LIGHT}" />
+                <item android:offset="${DEEP_AT}" android:color="${DEEP}" />
+                <item android:offset="1" android:color="${DEEP}" />
+            </gradient>
+        </aapt:attr>
+    </path>
 `
 }
 
-/**
- * One colour, for the status bar, where only the outline survives. Both shapes are one path, so the part where they
- * overlap is left open and the two can still be told apart.
- */
-const both = `${left} ${right.replace(/-?\d+(\.\d+)?/g, (n) => (Number(n) + STEP * 100).toFixed(2))}`
-const badge = mark(96, 0.92)
-const flat = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path transform="translate(${badge.p1} ${badge.p1}) scale(${badge.k})" d="${both}" fill="#fff" fill-rule="evenodd"/></svg>`
-const small = mark(24, 0.92)
-const nudge = `<?xml version="1.0" encoding="utf-8"?>
-<!-- Generated by scripts/generate-icons.mjs -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <group android:translateX="${small.p1}" android:translateY="${small.p1}" android:scaleX="${small.k}" android:scaleY="${small.k}">
-        <path android:pathData="${both}" android:fillColor="#FFFFFF" android:fillType="evenOdd" />
-    </group>
-</vector>
-`
+// One colour, for the status bar, where only how solid each part is survives.
+const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${svgHearts(close(96, 0.96))}</svg>`
 
-const png = (options, size, file) => sharp(Buffer.from(svg(options)), { density: 300 }).resize(size, size).png().toFile(file)
+const ROUNDED = 26
+const png = (corner, size, file) => sharp(Buffer.from(svg(corner)), { density: (72 * size) / SIZE }).resize(size, size).png().toFile(file)
 
 const res = 'android/app/src/main/res'
 await Promise.all(['public', 'desktop/build', `${res}/drawable`].map((dir) => mkdir(dir, { recursive: true })))
 await Promise.all([
-  writeFile('public/icon.svg', svg({ width: 0.98 })),
-  png({ background: PAPER, corner: 112 }, 192, 'public/icon-192.png'),
-  png({ background: PAPER, corner: 112 }, 512, 'public/icon-512.png'),
-  png({ background: PAPER, width: 0.56 }, 512, 'public/icon-maskable-512.png'),
-  png({ background: PAPER, width: 0.68 }, 180, 'public/apple-touch-icon.png'),
-  png({ background: PAPER, corner: 112 }, 1024, 'desktop/build/icon.png'),
-  sharp(Buffer.from(flat)).png().toFile('public/badge-96.png'),
-  writeFile(`${res}/drawable/ic_nudge.xml`, nudge),
-  writeFile(`${res}/drawable/ic_launcher_foreground.xml`, vector({})),
-  writeFile(`${res}/drawable/ic_launcher_monochrome.xml`, vector({ solid: '#000000' })),
+  writeFile('public/icon.svg', svg(ROUNDED)),
+  png(ROUNDED, 192, 'public/icon-192.png'),
+  png(ROUNDED, 512, 'public/icon-512.png'),
+  // These two are cut to shape by the phone.
+  png(0, 512, 'public/icon-maskable-512.png'),
+  png(0, 180, 'public/apple-touch-icon.png'),
+  png(ROUNDED, 1024, 'desktop/build/icon.png'),
+  sharp(Buffer.from(badge)).png().toFile('public/badge-96.png'),
+  writeFile(`${res}/drawable/ic_nudge.xml`, vector(24, vectorHearts(close(24, 0.96)))),
+  writeFile(`${res}/drawable/ic_launcher_background.xml`, vector(108, vectorGradient('M0,0H108V108H0Z'))),
+  writeFile(`${res}/drawable/ic_launcher_foreground.xml`, vector(108, vectorHearts(launcher))),
+  writeFile(`${res}/drawable/ic_launcher_monochrome.xml`, vector(108, vectorHearts(launcher, '#000000'))),
+  // White hearts would vanish on the pale opening screen, so there they keep their pink, in a circle.
+  writeFile(`${res}/drawable/ic_splash.xml`, vector(108, vectorGradient('M54,18A36,36 0 1 1 54,90A36,36 0 1 1 54,18Z') + vectorHearts(launcher))),
 ])
