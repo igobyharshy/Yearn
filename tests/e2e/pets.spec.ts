@@ -87,11 +87,56 @@ test('a first fish comes with its tank, and nothing is lost offline', async ({ b
   await expect(page.getByText(/You seem to be offline/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Clean Bubbles. Ready for a bath' }), 'it does not claim what did not happen').toBeVisible()
   await page.context().setOffline(false)
-  for (const path of ['/us/pets', '/us/new-pet', '/today']) {
+  for (const path of ['/us/pets', '/us/new-pet', '/us/pet-shop', '/today']) {
     await page.goto(path)
     await expect(page.getByRole('heading').first()).toBeVisible()
     await page.waitForLoadState('networkidle')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true)
   }
   await leave(me)
+})
+
+test('the shop: buy a hat, a treat and something for the tank, and see it at home', async ({ browser }) => {
+  const [ana, ben] = await couple(browser, { ...frames.phone, ...calm }, { ...frames.desktop, ...calm })
+  const errors = watch(ana, ben)
+  const a = ana.page
+  const b = ben.page
+  await ana.call('rpc/adopt_pet', { p_id: crypto.randomUUID(), p_kind: 'octopus', p_type: 'violet', p_name: 'Inky', p_cost: 0 })
+  await a.goto('/us/pets')
+  await a.getByRole('link', { name: 'Pet shop' }).click()
+  await a.getByRole('button', { name: 'Crown, 60 coins' }).click()
+  await expect(a.getByText('This costs 60 coins, and you have 0.')).toBeVisible()
+  await expect(a.getByRole('button', { name: /^Buy/ })).toHaveCount(0)
+  await a.getByRole('button', { name: 'Close' }).click()
+
+  for (const pack of ['pack-wyr-terrible', 'pack-home-habits', 'pack-care-quiz']) { await play(ana, pack); await play(ben, pack) }
+  let left = await ana.call<number>('rpc/our_coins', {})
+  expect(left).toBeGreaterThanOrEqual(48)
+  await b.goto('/us/pet-shop')
+  await expect(a.getByRole('img', { name: 'Inky in the tank' }), 'you see the pet while you choose').toBeVisible()
+  const purse = b.getByText(/^\d+ coins$/).first()
+  await a.getByRole('button', { name: 'Bow, 20 coins' }).click()
+  await a.getByRole('button', { name: 'Buy for 20 coins' }).click()
+  await expect(a.getByRole('button', { name: 'Bow, Wearing' }), 'it goes on straight away').toBeVisible()
+  await expect(b.getByRole('button', { name: 'Bow, Wearing' }), 'Ben sees it').toBeVisible()
+  await expect(purse).toHaveText(`${left -= 20} coins`)
+  await b.getByRole('button', { name: 'Bow, Wearing' }).click()
+  await expect(a.getByRole('button', { name: 'Bow, Yours' }), 'either of them can take it off').toBeVisible()
+
+  await pick(a, 'Foods')
+  await a.getByRole('button', { name: 'Strawberry, 3 coins' }).click()
+  await a.getByRole('button', { name: 'Give it for 3 coins' }).click()
+  await expect(purse).toHaveText(`${left -= 3} coins`)
+
+  await pick(b, 'Tank')
+  await b.getByRole('region', { name: 'On the right' }).getByRole('button', { name: /duck, 25 coins/i }).click()
+  await b.getByRole('button', { name: 'Buy for 25 coins' }).click()
+  await expect(b.getByRole('region', { name: 'On the right' }).getByRole('button', { name: /duck, In the tank/i })).toBeVisible()
+  await expect(purse).toHaveText(`${left - 25} coins`)
+  await pick(a, 'Tank')
+  await expect(a.getByRole('region', { name: 'On the left' }).getByRole('button', { name: /duck, Yours/i }), 'bought once, for either side').toBeVisible()
+  await a.goto('/us/pets')
+  await expect(a.getByRole('button', { name: 'Feed Inky. Full' }), 'the treat counts as a meal').toBeVisible()
+  expect(errors).toEqual([])
+  await leave(ana, ben)
 })

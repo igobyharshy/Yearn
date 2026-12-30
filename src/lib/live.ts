@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { type Area, refresh } from './query'
+import { type Area, queryClient, refresh } from './query'
 import { supabase } from './supabase'
 
 const everything: Area[] = ['couple', 'talk', 'repair', 'plans', 'us', 'pets']
@@ -18,7 +18,12 @@ export function useLiveConnection(userId: string, coupleId: string | null) {
       channel = channel.on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'couple_pulse', filter: `couple_id=eq.${coupleId}` },
-        ({ new: row }) => refresh((row as { area: Area }).area),
+        ({ new: row }) => {
+          const { area } = row as { area: Area }
+          refresh(area)
+          // Coins are counted from answers, so they live in `talk`, and are spent on pets.
+          if (area === 'pets') void queryClient.invalidateQueries({ queryKey: ['talk', coupleId, 'coins'] })
+        },
       )
     }
     // Changes start to arrive from this message on, which is a little later than "subscribed". Whatever happened between

@@ -10,6 +10,7 @@ import { CheckinCard, CheckinPast, CheckinView } from './Checkin'
 import { MemoryDialog, type MemoryDraft, MemoryView, Timeline } from './Memories'
 import { NewPet } from './NewPet'
 import { PetsLink, PetsView } from './Pets'
+import { PetShop } from './PetShop'
 import styles from './us.module.css'
 import { Wishes } from './Wishes'
 
@@ -22,6 +23,7 @@ export function Component() {
       <Route path="check-in" element={<Us tab="check-in" />} />
       <Route path="pets" element={<Us tab="pets" />} />
       <Route path="new-pet" element={<NewPet />} />
+      <Route path="pet-shop" element={<PetShop />} />
       <Route path="*" element={<Navigate to="/us" replace />} />
     </Routes>
   )

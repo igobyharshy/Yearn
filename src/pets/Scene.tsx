@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react'
-import { type Care, type Pet, useNames } from '@/lib/pets'
+import { type Care, type Pet, useNames, wornBy } from '@/lib/pets'
 import { useReducedMotion } from '@/lib/platform'
-import { paintRoom, paintTank, SCENE } from './scenes'
+import { type FoodId, foodPixels, FOODS } from './extras'
+import { type HomeId, paintHome, paintTank, SCENE, type Tank } from './scenes'
 import { SIZE } from './sprites'
-import { sprite } from './Sprite'
+import { HAT, paint, sprite } from './Sprite'
 import styles from './pets.module.css'
 
 /** Something nice that has just happened to a pet. */
-export interface Moment { id: string; how: Care; at: number }
+export interface Moment { id: string; how: Care; at: number; food?: FoodId }
 export const MOMENT_MS = 1600
 
 /** Where a pet is, from its place in the row. Many pets stand closer together. */
@@ -23,14 +24,16 @@ const BUBBLE = ['.##.', '#o.#', '#..#', '.##.']
 function drawing(g: CanvasRenderingContext2D, rows: string[], x: number, y: number, a: string, b: string) {
   rows.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') { g.fillStyle = c === '#' ? a : b; g.fillRect(x + i, y + j, 1, 1) } }))
 }
-function celebrate(g: CanvasRenderingContext2D, how: Care, x: number, y: number, step: number) {
-  if (how === 'pet') { drawing(g, HEART, x + 3, y - 5 - step, '#ee5f82', ''); drawing(g, HEART, x + 19, y - 1 - step * 2, '#f58fae', '') }
-  if (how === 'feed') drawing(g, BOWL, x + 9, y + 23, '#b9743f', '#7a9fe0')
+function celebrate(g: CanvasRenderingContext2D, { how, food }: Moment, x: number, y: number, step: number) {
+  if (food && food in FOODS) { g.save(); g.translate(x + 7, y + 16); paint(g, foodPixels(food)); g.restore() }
+  if (how === 'pet' || food) { drawing(g, HEART, x + 3, y - 5 - step, '#ee5f82', ''); drawing(g, HEART, x + 19, y - 1 - step * 2, '#f58fae', '') }
+  if (how === 'feed' && !food) drawing(g, BOWL, x + 9, y + 23, '#b9743f', '#7a9fe0')
   if (how === 'clean') [[-1, 18], [22, 12], [4, 4], [20, 24], [12, 0]].forEach(([dx, dy], i) => drawing(g, BUBBLE, x + dx!, y + dy! - ((step + i) % 3), '#8ccbee', '#ffffff'))
 }
 
 /** The room, or the tank, with everyone in it. They breathe and swim, unless reduced motion is on. Tap one to choose it. */
-export function Scene({ pets, water, moment, onPick }: { pets: Pet[]; water: boolean; moment: Moment | null; onPick?: (id: string) => void }) {
+export function Scene({ pets, home, tank, moment, onPick }: { pets: Pet[]; moment: Moment | null; onPick?: (id: string) => void } & ({ home: HomeId; tank?: never } | { tank: Tank; home?: never })) {
+  const water = !!tank
   const canvas = useRef<HTMLCanvasElement>(null)
   const still = useReducedMotion()
   const names = useNames(pets)
@@ -38,8 +41,8 @@ export function Scene({ pets, water, moment, onPick }: { pets: Pet[]; water: boo
     const g = canvas.current!.getContext('2d')!
     let tick = 0
     const draw = () => {
-      if (water) paintTank(g, tick)
-      else paintRoom(g)
+      if (tank) paintTank(g, tank, tick)
+      else paintHome(g, home, tick)
       const now = moment && Date.now() - moment.at < MOMENT_MS ? moment : null
       const step = now && !still ? Math.floor((Date.now() - now.at) / 260) : 1
       pets.forEach((p, i) => {
@@ -47,8 +50,8 @@ export function Scene({ pets, water, moment, onPick }: { pets: Pet[]; water: boo
         const mine = now?.id === p.id
         const hop = mine && !still && step % 2 ? 3 : 0
         if (!water) { g.globalAlpha = 0.18; g.fillStyle = '#5a2030'; g.fillRect(x + 5, 86, 18, 2); g.globalAlpha = 1 }
-        g.drawImage(sprite(p.kind, p.type, mine), x, y - hop)
-        if (mine) celebrate(g, now.how, x, y, step)
+        g.drawImage(sprite(p.kind, p.type, wornBy(p), mine), x, y - hop - HAT)
+        if (mine) celebrate(g, now, x, y, step)
       })
     }
     draw()
@@ -58,7 +61,7 @@ export function Scene({ pets, water, moment, onPick }: { pets: Pet[]; water: boo
     }
     const timer = setInterval(() => { if (!document.hidden) { tick++; draw() } }, 260)
     return () => clearInterval(timer)
-  }, [pets, water, moment, still])
+  }, [pets, home, tank, water, moment, still])
   const place = water ? 'in the tank' : 'at home'
   return (
     // Choosing by tapping the picture is an extra. The list under it does the same, and works with a keyboard.

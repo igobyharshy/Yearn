@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(39);
+select plan(61);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000000', 'ana@test.dev', '{"name":"Ana"}'),
@@ -74,11 +74,39 @@ select throws_ok($$ update pets set type = 'husky' where id = pet(1) $$, '23503'
 select throws_ok($$ update pets set cost = 0 $$, '42501', null, 'nobody changes what was paid');
 select throws_ok($$ update pets set fed_at = now() $$, '42501', null, 'or the clock');
 select throws_ok($$ delete from pets $$, '42501', null, 'or makes a pet go away');
-select throws_ok($$ insert into pet_things (couple_id, thing, cost) values ('00000000-0000-0000-0000-0000000000c1', 'pet', 0) $$, '42501', null, 'or helps themselves');
+select throws_ok($$ insert into pet_things (couple_id, thing, cost) values ('00000000-0000-0000-0000-0000000000c1', 'head:crown', 0) $$, '42501', null, 'or helps themselves');
+
+-- The shop --------------------------------------------------------------------------
+select throws_like($$ select buy_pet_thing('head:crown', 60) $$, '%enough coins%', 'a crown needs coins');
+select throws_like($$ select dress_pet(pet(1), 'head', 'head:crown') $$, '%do not have that%', 'nobody wears what they have not bought');
+select answered('00000000-0000-0000-0000-0000000000c1', 'b', 'open', 30);
+select throws_like($$ select buy_pet_thing('head:crown', 1) $$, '%price has changed%', 'the price is the price');
+select lives_ok($$ select buy_pet_thing('head:crown', 60) $$, 'Ben buys a crown');
+select lives_ok($$ select buy_pet_thing('head:crown', 60) $$, 'a retry');
+select is(our_coins(), 92, 'is not paid twice');
+select throws_ok($$ select buy_pet_thing('food:cake', 10) $$, 'P0002', null, 'a cake is eaten, not kept');
+select throws_ok($$ select buy_pet_thing('pet', 60) $$, 'P0002', null, 'a pet is brought home, not bought here');
+select act_as('a');
+select lives_ok($$ select dress_pet(pet(1), 'head', 'head:crown') $$, 'Ana puts it on the cat');
+select lives_ok($$ select dress_pet(pet(2), 'head', 'head:crown') $$, 'and on the dog');
+select throws_like($$ select dress_pet(pet(1), 'neck', 'head:crown') $$, '%do not have that%', 'but not around its neck');
+select lives_ok($$ select dress_pet(pet(1), 'head', null) $$, 'it can come off');
+select is((select string_agg(name, ',') from pets where head = 'head:crown'), 'Bo', 'then only the dog has it');
+select throws_ok($$ update pets set head = 'head:wizard' $$, '42501', null, 'and there is no way around the shop');
+select lives_ok($$ select treat_pet(pet(9), pet(2), 'food:cake', 10) $$, 'a cake for the dog');
+select lives_ok($$ select treat_pet(pet(9), pet(2), 'food:cake', 10) $$, 'sent twice');
+select is(our_coins(), 82, 'and eaten once');
+select ok((select fed_at is not null and petted_at is not null and cleaned_at is null from pets where id = pet(2)), 'it is full and happy');
+select lives_ok($$ select place_pet_thing('sand', 'sand:golden') $$, 'what everybody has needs no buying');
+select throws_like($$ select place_pet_thing('home', 'home:garden') $$, '%do not have that%', 'a garden does');
+select throws_ok($$ select place_pet_thing('water', null) $$, '22023', null, 'a tank without water is no tank');
+select place_pet_thing('left', 'ornament:castle');
+select place_pet_thing('plants', null);
+select is((select string_agg(spot || '=' || coalesce(thing, 'nothing'), ' ' order by spot) from pet_places), 'left=ornament:castle plants=nothing sand=sand:golden', 'the tank is as they left it');
 
 -- Someone else --------------------------------------------------------------------
 select act_as('d');
-select is((select count(*)::int from pets) + (select count(*)::int from pet_things) + our_coins(), 0, 'a stranger sees no pets, no tank and no coins');
+select is((select count(*)::int from pets) + (select count(*)::int from pet_things) + (select count(*)::int from pet_treats) + (select count(*)::int from pet_places) + our_coins(), 0, 'a stranger sees no pets, no tank and no coins');
 select throws_like($$ select care_for_pet(pet(1), 'feed') $$, '%not here any more%', 'and cannot reach them');
 select lives_ok($$ select adopt_pet(pet(5), 'jellyfish', 'moon', 'Luna', 0) $$, 'her own first pet is free, tank and all');
 select is((select cost from pet_things), 0, 'the tank came with it');

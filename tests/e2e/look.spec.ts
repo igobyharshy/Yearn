@@ -61,7 +61,7 @@ for (const theme of ['light', 'dark'] as const) {
     await me.call('rpc/start_couple', {})
     await me.call('rpc/adopt_pet', { p_id: crypto.randomUUID(), p_kind: 'cat', p_type: 'tabby', p_name: 'Miso', p_cost: 0 })
     await me.page.addInitScript((t) => localStorage.setItem('yearn.theme', t), theme)
-    for (const path of ['/settings/fruit', '/settings', '/settings/look', '/today', '/explore', '/plans', '/us', '/us/pets', '/us/new-pet']) {
+    for (const path of ['/settings/fruit', '/settings', '/settings/look', '/today', '/explore', '/plans', '/us', '/us/pets', '/us/new-pet', '/us/pet-shop']) {
       await me.page.goto(path)
       await expect(me.page.getByRole('heading').first()).toBeVisible()
       expect(new URL(me.page.url()).pathname).toBe(path)

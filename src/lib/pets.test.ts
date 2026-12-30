@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { IN_WATER, KINDS, LOOKS, petPixels, SIZE } from '@/pets/sprites'
+import { FOODS, OUTFITS } from '@/pets/extras'
+import { FIRST_TANK, homeOf, HOMES, ORNAMENTS, PLANTS, SANDS, tankOf, WATERS } from '@/pets/scenes'
 import { costOf, type Pet, wellbeing } from './pets'
 
 const hour = 3_600_000
@@ -20,13 +22,13 @@ describe('how a pet is doing', () => {
 })
 
 describe('what a pet costs', () => {
-  const prices = { pet: 60, tank: 80 }
+  const base = { things: [] as string[], places: {}, prices: { pet: 60, tank: 80 } }
   const one = [{ kind: 'cat' }] as Pet[]
-  it('is nothing for the first, with its tank', () => expect(costOf('fish', { pets: [], tank: false, prices })).toEqual({ pet: 0, tank: 0 }))
-  it('has a tank in it when they need one', () => expect(costOf('fish', { pets: one, tank: false, prices })).toEqual({ pet: 60, tank: 80 }))
+  it('is nothing for the first, with its tank', () => expect(costOf('fish', { ...base, pets: [] })).toEqual({ pet: 0, tank: 0 }))
+  it('has a tank in it when they need one', () => expect(costOf('fish', { ...base, pets: one })).toEqual({ pet: 60, tank: 80 }))
   it('and otherwise not', () => {
-    expect(costOf('fish', { pets: one, tank: true, prices }).tank).toBe(0)
-    expect(costOf('fox', { pets: one, tank: false, prices }).tank).toBe(0)
+    expect(costOf('fish', { ...base, pets: one, things: ['tank'] }).tank).toBe(0)
+    expect(costOf('fox', { ...base, pets: one }).tank).toBe(0)
   })
 })
 
@@ -45,5 +47,19 @@ describe('the pictures', () => {
       seen.add(JSON.stringify(pixels))
     }
     expect(seen.size).toBe(70)
+  })
+  it('has one for everything in the shop, and no others', () => {
+    const file = readdirSync('supabase/migrations').find((f) => f.endsWith('_pets.sql'))!
+    const sold = [...readFileSync(`supabase/migrations/${file}`, 'utf8').matchAll(/\('([a-z]+:[a-z]+)', '([a-z]+)', \d+\)/g)].map((m) => `${m[2]} ${m[1]}`)
+    const drawn = [
+      ...Object.entries(OUTFITS).map(([id, o]) => `${o.on} ${o.on}:${id}`),
+      ...Object.entries({ food: FOODS, home: HOMES, water: WATERS, sand: SANDS, plants: PLANTS, ornament: ORNAMENTS }).flatMap(([spot, all]) => Object.keys(all).map((id) => `${spot} ${spot}:${id}`)),
+    ]
+    expect(drawn.sort()).toEqual(sold.sort())
+  })
+  it('falls back to what everybody has', () => {
+    expect(homeOf('castle-in-the-sky')).toBe('room')
+    expect(tankOf({})).toEqual(FIRST_TANK)
+    expect(tankOf({ water: 'lava', plants: null, right: 'duck' })).toEqual({ ...FIRST_TANK, plants: null, right: 'duck' })
   })
 })

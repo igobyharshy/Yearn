@@ -26,10 +26,11 @@ Build a screen once, from tiles, and both styles follow. When a style needs some
 
 ## Pets
 
-Pets are flat pixel art and nothing else in the app is. They are painted by hand in `src/pets/sprites.ts` (14 kinds, five types each) and `src/pets/scenes.ts` (the room and the tank), so those two files hold their own colours, the same in light, dark and every accent. Draw one with `Sprite` or `Scene`, at any size, with hard edges.
+Pets are flat pixel art and nothing else in the app is. They are painted by hand in `src/pets/sprites.ts` (14 kinds, five types each) `src/pets/scenes.ts` (the homes, and every part of the tank) and `src/pets/extras.ts` (outfits and special foods), so those three files hold their own colours, the same in light, dark and every accent. Draw one with `Sprite` or `Scene`, at any size, with hard edges.
 
 - **They are the one thing that moves by itself**, a few pixels at a time, and only in `Scene`. With reduced motion they hold still.
 - **Nothing bad happens to a pet.** It gets hungry in words and on a meter, and waits. It never looks sad, and the app never says who fed it or who did not.
+- **Anything new needs three things**: the drawing, its id, and a row with the same id in `pet_shop`. A test compares them. A hat has to sit on all 14 kinds, so look at it on the axolotl, the snail and the octopus as well.
 - **Coins belong to both.** They come from answers, and are never shown per person.
 
 ## Tokens

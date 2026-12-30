@@ -8,7 +8,7 @@ import Heart from '~icons/material-symbols/favorite-rounded'
 import Soap from '~icons/material-symbols/soap-rounded'
 import { ago } from '@/lib/dates'
 import { haptic } from '@/lib/haptics'
-import { type Care, inWater, type Pet, useCare, useNames, useNow, usePets, useRenamePet, NAME_LENGTH, wellbeing, MOST_PETS } from '@/lib/pets'
+import { type Care, hasTank, homeIn, inWater, type Pet, useCare, useNames, useNow, usePets, useRenamePet, NAME_LENGTH, tankIn, wellbeing, wornBy, MOST_PETS } from '@/lib/pets'
 import { type Moment, Scene } from '@/pets/Scene'
 import { Sprite } from '@/pets/Sprite'
 import { LOOKS, type PetKind, typeLabel } from '@/pets/sprites'
@@ -31,6 +31,7 @@ export function PetsView() {
   const [chosen, setChosen] = useState<string | null>(arrived ?? null)
   const [moment, setMoment] = useState<Moment | null>(null)
   const [land, water] = useMemo(() => [home?.pets.filter((p) => !inWater(p)) ?? [], home?.pets.filter(inWater) ?? []], [home])
+  const tank = useMemo(() => (home && hasTank(home) ? tankIn(home) : null), [home])
   if (isPending) return <Skeleton height={420} radius={28} />
   if (error || !home) return <Problem error={error} retry={refetch} />
   if (!home.pets.length) return <FirstPet />
@@ -38,12 +39,12 @@ export function PetsView() {
   return (
     <div className={styles.pets}>
       <div className={styles.scenes}>
-        {land.length > 0 && <div className={cx('tile', styles.place)} data-here={!inWater(pet) || undefined}><Scene pets={land} water={false} moment={moment} onPick={setChosen} /></div>}
-        {home.tank && <div className={cx('tile', styles.place)} data-here={inWater(pet) || undefined}><Scene pets={water} water moment={moment} onPick={setChosen} /></div>}
+        {land.length > 0 && <div className={cx('tile', styles.place)} data-here={!inWater(pet) || undefined}><Scene pets={land} home={homeIn(home)} moment={moment} onPick={setChosen} /></div>}
+        {tank && <div className={cx('tile', styles.place)} data-here={inWater(pet) || undefined}><Scene pets={water} tank={tank} moment={moment} onPick={setChosen} /></div>}
       </div>
       {home.pets.length > 1 && (
         <RadioGroup aria-label="Your pets" orientation="horizontal" value={pet.id} onChange={(id) => { haptic.select(); setChosen(id) }} className={styles.everyone}>
-          {home.pets.map((p) => <Radio key={p.id} value={p.id} className={styles.one!}><Sprite kind={p.kind} type={p.type} size={56} /><span className="label-l">{p.name}</span></Radio>)}
+          {home.pets.map((p) => <Radio key={p.id} value={p.id} className={styles.one!}><Sprite kind={p.kind} type={p.type} worn={wornBy(p)} size={56} /><span className="label-l">{p.name}</span></Radio>)}
         </RadioGroup>
       )}
       <div className={styles.below}>
@@ -51,16 +52,18 @@ export function PetsView() {
         <section className={cx('tile', styles.coins)} data-tone="them">
           <h2 className={styles.count}><span className="number">{coins ?? '…'}</span> <span className="title-m">{coins === 1 ? 'coin' : 'coins'} for the two of you</span></h2>
           <p className="body-m">{EARNING}</p>
-          {home.pets.length < MOST_PETS
-            ? <ButtonLink href="/us/new-pet" look="tonal" className={styles.start}>Get another pet</ButtonLink>
-            : <p className="body-m">Your home is full. Ten pets is the most that fit.</p>}
+          <div className={styles.ways}>
+            <ButtonLink href="/us/pet-shop" routerOptions={{ state: { pet: pet.id } }}>Pet shop</ButtonLink>
+            {home.pets.length < MOST_PETS && <ButtonLink href="/us/new-pet" look="tonal">Get another pet</ButtonLink>}
+          </div>
+          {home.pets.length >= MOST_PETS && <p className="body-m">Your home is full. Ten pets is the most that fit.</p>}
         </section>
       </div>
     </div>
   )
 }
 
-function FirstPet() {
+export function FirstPet() {
   return (
     <section className={cx('tile', styles.first)} data-tone="deep">
       <div className={styles.parade} aria-hidden>
@@ -81,7 +84,7 @@ function PetCard({ pet, onCare }: { pet: Pet; onCare: (how: Care) => void }) {
   return (
     <section className={cx('tile', styles.card)}>
       <header>
-        <Sprite kind={pet.kind} type={pet.type} size={72} />
+        <Sprite kind={pet.kind} type={pet.type} worn={wornBy(pet)} size={72} />
         <div className={styles.words}><h2 className="headline-s">{pet.name}</h2><p className="body-m quiet">{typeLabel(pet.kind, pet.type)}</p></div>
         <IconButton label={`Change ${pet.name}`} onPress={() => setEditing(true)}><Edit /></IconButton>
       </header>
@@ -146,10 +149,10 @@ export function PetsLink({ invite, className }: { invite?: boolean; className?: 
   const pets = usePets().home?.pets
   const names = useNames(pets ?? [])
   if (!pets || (!pets.length && !invite)) return null
-  const shown = pets.length ? pets.slice(0, 3) : [{ id: 'cat', kind: 'cat', type: 'calico' } as const]
+  const shown = pets.length ? pets.slice(0, 3) : [{ id: 'cat', kind: 'cat', type: 'calico', head: null, neck: null, eyes: null } as const]
   return (
     <Link href="/us/pets" className={cx('tile', styles.link, className)}>
-      <span className={styles.group}>{shown.map((p) => <Sprite key={p.id} kind={p.kind} type={p.type} size={52} />)}</span>
+      <span className={styles.group}>{shown.map((p) => <Sprite key={p.id} kind={p.kind} type={p.type} worn={wornBy(p)} size={52} />)}</span>
       <span className={styles.words}><span className="title-m">{pets.length ? names : 'A pet for the two of you'}</span>
         <span className="body-m quiet">{pets.length ? 'See how they are doing' : 'The first one is free'}</span></span>
       <Go className={styles.arrow} />

@@ -1,5 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
+import type { WearSpot } from '@/pets/extras'
+import { homeOf, type Tank, tankOf } from '@/pets/scenes'
 import { IN_WATER, isKind, type PetKind } from '@/pets/sprites'
 import { problemOf, queryClient } from './query'
 import { useSpace } from './space'
@@ -26,12 +28,33 @@ export function wellbeing(pet: Pick<Pet, 'fed_at' | 'petted_at' | 'cleaned_at'>,
   return { at, level: Math.max(0.1, 1 - gone), words: WORDS[how][gone < 0.5 ? 0 : gone < 1 ? 1 : 2] }
 }
 
-interface Home { pets: Pet[]; tank: boolean; prices: Record<string, number> }
+/** A shop id is a spot and a name, such as `head:crown`. */
+const nameOf = (id: string | null) => id && id.slice(id.indexOf(':') + 1)
+export type Place = 'home' | keyof Tank
+export interface Home {
+  pets: Pet[]
+  /** What they have bought. What costs nothing is not in here, and is theirs too. */
+  things: string[]
+  prices: Record<string, number>
+  places: Partial<Record<Place, string | null>>
+}
+export const hasTank = (h: Home) => h.things.includes('tank')
+export const owns = (h: Home, id: string) => h.prices[id] === 0 || h.things.includes(id)
+export const homeIn = (h: Home) => homeOf(nameOf(h.places.home ?? null))
+export const tankIn = (h: Home) => tankOf(Object.fromEntries(Object.entries(h.places).map(([spot, id]) => [spot, nameOf(id)])))
+const worn = new WeakMap<object, Partial<Record<WearSpot, string | null>>>()
+/** What a pet has on. The same object for the same pet, so a picture is only drawn again when something changed. */
+export function wornBy(p: Pick<Pet, WearSpot>) {
+  let on = worn.get(p)
+  if (!on) worn.set(p, (on = { head: nameOf(p.head), neck: nameOf(p.neck), eyes: nameOf(p.eyes) }))
+  return on
+}
 
 /** What bringing this kind home costs now. The first pet is free, and so is its tank. The database checks the same. */
-export function costOf(kind: PetKind, { pets, tank, prices }: Home): { pet: number; tank: number } {
+export function costOf(kind: PetKind, home: Home): { pet: number; tank: number } {
+  const { pets, prices } = home
   if (!pets.length) return { pet: 0, tank: 0 }
-  return { pet: prices.pet ?? 0, tank: IN_WATER.has(kind) && !tank ? prices.tank ?? 0 : 0 }
+  return { pet: prices.pet ?? 0, tank: IN_WATER.has(kind) && !hasTank(home) ? prices.tank ?? 0 : 0 }
 }
 
 /** The pets, the tank and the coins the two of you share. */
@@ -40,16 +63,18 @@ export function usePets() {
   const home = useQuery({
     queryKey: ['pets', couple?.id, 'home'],
     queryFn: async (): Promise<Home> => {
-      const [pets, things, shop] = await Promise.all([
+      const [pets, things, shop, places] = await Promise.all([
         supabase.from('pets').select('*').eq('couple_id', couple!.id).order('created_at'),
         supabase.from('pet_things').select('thing').eq('couple_id', couple!.id),
         supabase.from('pet_shop').select('*'),
+        supabase.from('pet_places').select('spot, thing').eq('couple_id', couple!.id),
       ])
       return {
         // An app from before a new kind of pet was added cannot draw it.
         pets: must(pets).filter((p): p is Pet => isKind(p.kind)),
-        tank: must(things).some((t) => t.thing === 'tank'),
+        things: must(things).map((t) => t.thing),
         prices: Object.fromEntries(must(shop).map((s) => [s.id, s.price])),
+        places: Object.fromEntries(must(places).map((p) => [p.spot, p.thing])),
       }
     },
     enabled: !!couple,
@@ -82,29 +107,58 @@ export function useAdopt() {
   })
 }
 
-/** Change a pet on the screen at once, and put it back if that did not work. */
-function usePetChange<V extends { id: string }>(send: (v: V) => PromiseLike<{ error: unknown }>, change: (v: V) => Partial<Pet>) {
+/** Buy something to keep, and use it straight away. */
+export function useBuy() {
+  const { couple } = useSpace()
+  return useMutation({
+    mutationFn: async ({ id, cost }: { id: string; cost: number }) => { must({ error: (await supabase.rpc('buy_pet_thing', { p_thing: id, p_cost: cost })).error, data: true }) },
+    onSuccess: () => refetchAll(couple!.id),
+    onError: () => void refetchAll(couple!.id),
+  })
+}
+export function useTreat() {
+  const { couple } = useSpace()
+  return useMutation({
+    mutationFn: async (t: { id: string; pet: string; food: string; cost: number }) => { must({ error: (await supabase.rpc('treat_pet', { p_id: t.id, p_pet: t.pet, p_food: t.food, p_cost: t.cost })).error, data: true }) },
+    onSuccess: () => refetchAll(couple!.id),
+    onError: () => void refetchAll(couple!.id),
+  })
+}
+
+/** Change something at home on the screen at once, and put it back if that did not work. */
+function useHomeChange<V>(send: (v: V) => PromiseLike<{ error: unknown }>, change: (h: Home, v: V) => Home) {
   const { couple } = useSpace()
   const key = ['pets', couple?.id, 'home']
   return useMutation({
     mutationFn: async (v: V) => { must({ error: (await send(v)).error, data: true }) },
     onMutate: async (v: V) => {
       await queryClient.cancelQueries({ queryKey: key })
-      const before = queryClient.getQueryData<Home>(key)?.pets.find((p) => p.id === v.id)
-      queryClient.setQueryData<Home>(key, (h) => h && { ...h, pets: h.pets.map((p) => (p.id === v.id ? { ...p, ...change(v) } : p)) })
+      const before = queryClient.getQueryData<Home>(key)
+      queryClient.setQueryData<Home>(key, (h) => h && change(h, v))
       return before
     },
-    onError: (_e, v, before) => void queryClient.setQueryData<Home>(key, (h) => h && before && { ...h, pets: h.pets.map((p) => (p.id === v.id ? before : p)) }),
+    onError: (_e, _v, before) => void queryClient.setQueryData(key, before),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
   })
 }
-export const useCare = () => usePetChange<{ id: string; how: Care }>(
+const withPet = (h: Home, id: string, values: Partial<Pet>): Home => ({ ...h, pets: h.pets.map((p) => (p.id === id ? { ...p, ...values } : p)) })
+
+export const useCare = () => useHomeChange<{ id: string; how: Care }>(
   ({ id, how }) => supabase.rpc('care_for_pet', { p_pet: id, p_how: how }),
-  ({ how }) => ({ [AT[how]]: new Date().toISOString() }),
+  (h, { id, how }) => withPet(h, id, { [AT[how]]: new Date().toISOString() }),
 )
-export const useRenamePet = () => usePetChange<{ id: string; name: string; type: string }>(
+export const useRenamePet = () => useHomeChange<{ id: string; name: string; type: string }>(
   ({ id, name, type }) => supabase.from('pets').update({ name, type }).eq('id', id),
-  ({ name, type }) => ({ name, type }),
+  (h, { id, name, type }) => withPet(h, id, { name, type }),
+)
+/** Null takes it off. The types that Supabase makes do not know that a parameter can be null. */
+export const useDress = () => useHomeChange<{ id: string; spot: WearSpot; thing: string | null }>(
+  ({ id, spot, thing }) => supabase.rpc('dress_pet', { p_pet: id, p_spot: spot, p_thing: thing as string }),
+  (h, { id, spot, thing }) => withPet(h, id, { [spot]: thing }),
+)
+export const usePlace = () => useHomeChange<{ spot: Place; thing: string | null }>(
+  ({ spot, thing }) => supabase.rpc('place_pet_thing', { p_spot: spot, p_thing: thing as string }),
+  (h, { spot, thing }) => ({ ...h, places: { ...h.places, [spot]: thing } }),
 )
 
 /** The time, once a minute, for a screen that says how long ago something was. */

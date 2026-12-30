@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Radio, RadioGroup } from 'react-aria-components'
 import { haptic } from '@/lib/haptics'
-import { costOf, MOST_PETS, NAME_LENGTH, useAdopt, usePets } from '@/lib/pets'
+import { costOf, hasTank, MOST_PETS, NAME_LENGTH, useAdopt, usePets } from '@/lib/pets'
 import { Sprite } from '@/pets/Sprite'
 import { IN_WATER, KIND_LABEL, KINDS, LOOKS, type PetKind, typeLabel } from '@/pets/sprites'
 import { Page, Panes } from '@/shell/Page'
@@ -28,7 +28,7 @@ export function NewPet() {
       {([['At home', false], ['In the tank', true]] as const).map(([title, water]) => (
         <section key={title} className={cx('tile', styles.kindGroup)}>
           <h2 className="title-l">{title}</h2>
-          {water && home.pets.length > 0 && !home.tank && <p className="body-m quiet">The first pet in the water needs a tank, for {home.prices.tank} coins.</p>}
+          {water && home.pets.length > 0 && !hasTank(home) && <p className="body-m quiet">The first pet in the water needs a tank, for {home.prices.tank} coins.</p>}
           <div className={styles.kindGrid}>
             {KINDS.filter((k) => IN_WATER.has(k) === water).map((k) => (
               <Radio key={k} value={k} className={styles.option!}><Sprite kind={k} type={k === kind ? type : LOOKS[k][0].id} size={64} /><span className="label-m">{KIND_LABEL[k]}</span></Radio>
