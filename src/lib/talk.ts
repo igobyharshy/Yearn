@@ -4,7 +4,7 @@ import type { Database } from './database.types'
 import { timezone, useToday } from './dates'
 import { fileSent, removeFile, sendFile } from './files'
 import { enqueue, type Job, onSent, registerSender, useOutbox } from './outbox'
-import { problemOf, queryClient } from './query'
+import { dropOldFetches, problemOf, queryClient, refresh } from './query'
 import { useSpace } from './space'
 import { type Answer, type Message, must, supabase, type Tables } from './supabase'
 
@@ -66,6 +66,7 @@ registerSender<AnswerDraft>('answer', async ({ id, coupleId, payload: p, created
   }))
   if (p.mediaPath) await fileSent(p.mediaPath)
   if (p.dropFile) await removeFile(p.dropFile).catch(() => undefined) // the answer is safe, a leftover file is only untidy
+  await dropOldFetches('talk')
   // Known before the job goes away, so the screen does not fall back to "not answered" while it is fetched again.
   queryClient.setQueryData(['talk', coupleId, 'thread', p.threadId], (d: ThreadData | undefined): ThreadData => ({
     messages: d?.messages ?? [], reactions: d?.reactions ?? [], answers: [...(d?.answers ?? []).filter((a) => a.author_id !== saved.author_id), saved],
@@ -79,6 +80,7 @@ registerSender<AnswerDraft>('answer', async ({ id, coupleId, payload: p, created
 registerSender<{ threadId: string; body: string }>('message', async ({ id, userId, coupleId, createdAt, payload }) => {
   const result = await supabase.from('messages').insert({ id, thread_id: payload.threadId, author_id: userId, body: payload.body })
   if (result.error?.code !== '23505') must({ ...result, data: true }) // 23505: it already arrived
+  await dropOldFetches('talk')
   const sent = { id, thread_id: payload.threadId, author_id: userId, body: payload.body, created_at: createdAt } as Message
   patchThread(coupleId, payload.threadId, (d) => (d.messages.some((m) => m.id === id) ? d : { ...d, messages: [...d.messages, sent] }))
 })
@@ -89,12 +91,13 @@ registerSender<{ threadId: string; targetId: string; kind: ReactionKind | null }
     const result = await supabase.from('reactions').insert({ thread_id: p.threadId, target_id: p.targetId, user_id: userId, kind: p.kind })
     if (result.error?.code !== '23505') must({ ...result, data: true })
   }
+  await dropOldFetches('talk')
   const given = p.kind ? [{ thread_id: p.threadId, target_id: p.targetId, user_id: userId, kind: p.kind, created_at: createdAt } as Reaction] : []
   patchThread(coupleId, p.threadId, (d) => ({ ...d, reactions: [...d.reactions.filter((r) => !(r.target_id === p.targetId && r.user_id === userId)), ...given] }))
 })
 
 onSent((job) => {
-  if (['answer', 'message', 'reaction'].includes(job.kind)) void queryClient.invalidateQueries({ queryKey: ['talk'] })
+  if (['answer', 'message', 'reaction'].includes(job.kind)) refresh('talk')
 })
 
 function withMyAnswer(item: InboxItem, passed: boolean): InboxItem {
