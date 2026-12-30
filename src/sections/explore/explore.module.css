@@ -43,7 +43,7 @@
 @media (max-width: 339.98px) { .packs { grid-template-columns: minmax(0, 1fr); } }
 /* A few tiles in a set take a colour, so a page of them is not one grey field. Always the same ones. */
 :global([data-style='playful']) {
-  .packs > li:nth-child(4n + 2) > .pack { --tile: var(--you-container); --tile-fill: var(--hearts) right -46px top -44px / 220px no-repeat, var(--you-fill); --md-sys-color-on-surface: var(--on-you-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-you-container) 84%, var(--you-container)); --you: var(--on-you-container); --them: var(--on-you-container); }
+  .packs > li:nth-child(4n + 2) > .pack { --tile: var(--you-container); --tile-fill: var(--hearts) right -412px top -632px / 896px no-repeat, var(--you-fill); --md-sys-color-on-surface: var(--on-you-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-you-container) 84%, var(--you-container)); --you: var(--on-you-container); --them: var(--on-you-container); }
   .packs > li:nth-child(4n + 3) > .pack { --tile: var(--them-container); --tile-fill: var(--them-fill); --md-sys-color-on-surface: var(--on-them-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-them-container) 84%, var(--them-container)); --you: var(--on-them-container); --them: var(--on-them-container); }
 }
 .turn { color: var(--you); }
