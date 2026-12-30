@@ -9,9 +9,9 @@
 .chip[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent); }
 .chip[data-selected] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); box-shadow: none; }
 :global([data-style='playful'] :is(.tile, [data-tiled])) .chips { --chip: var(--md-sys-color-surface-container-high); }
-:global([data-style='playful']) .chip { box-shadow: none; background: var(--chip, var(--tile-plain)); font-family: var(--font-display); font-weight: 600; }
+:global([data-style='playful']) .chip { box-shadow: none; background: var(--chip, var(--tile-plain)); font-weight: 600; }
 :global([data-style='playful']) .chip[data-hovered] { background: var(--md-sys-color-surface-container-highest); }
-:global([data-style='playful']) .chip[data-selected] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+:global([data-style='playful']) .chip[data-selected] { background: var(--fill); color: var(--on-fill); }
 .count { font-variant-numeric: tabular-nums; opacity: 0.85; }
 /* 40px to look at, 48px to press. */
 @media (hover: none) { .chip { min-height: 40px; padding: 0 16px; font-size: 0.875rem; } .chip::after { content: ''; position: absolute; inset: -4px 0; } }

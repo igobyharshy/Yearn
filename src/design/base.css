@@ -1,16 +1,17 @@
 @import '@fontsource-variable/roboto/wdth.css';
-@import '@fontsource-variable/bricolage-grotesque/wdth.css';
+@import '@fontsource-variable/gelasio/wght.css';
 @import './tokens.css';
 
 /*
- * Two styles, `data-style` on the root. Standard is plain Material 3: Roboto, quiet surfaces, hairlines on a computer.
- * Playful is flat tiles on a coloured wall, with a chunky display face. Components read the sizes and corners below, so
+ * Two styles, `data-style` on the root. Standard is plain Material 3: quiet surfaces, hairlines on a computer. Playful is
+ * soft tiles on a pastel wall, with gradients on what matters. Titles are in Gelasio in both, which has the letterforms and
+ * the widths of Georgia and comes with the app, because Android has no Georgia. Components read the sizes and corners below, so
  * most of them need no rule of their own for either.
  */
 :root {
   --md-sys-color-scrim: #000;
   --font: 'Roboto Variable', system-ui, 'Segoe UI', sans-serif;
-  --font-display: var(--font);
+  --font-display: 'Gelasio Variable', Georgia, 'Times New Roman', serif;
 
   /* Sizes for a finger. */
   --h-s: 40px; --h-m: 48px; --h-l: 56px; --h-icon: 48px; --h-field: 56px; --h-search: 52px;
@@ -38,15 +39,14 @@
 @media (min-width: 600px) and (max-width: 1023.98px) { :root { --page-gutter: 24px; } }
 
 :root[data-style='playful'] {
-  --font-display: 'Bricolage Grotesque Variable', 'Roboto Variable', system-ui, sans-serif;
   --r-tile: 28px; --r-inner: 18px; --r-field: 18px; --r-row: 20px; --r-chip: 999px; --r-menu: 24px; --r-dialog: 32px;
   --gap: 10px;
   --pad: 18px;
   --page: var(--wall);
   --pane: var(--pane-tile);
   --bar: var(--pane-tile);
-  --on-bar: var(--md-sys-color-primary);
-  --on-bar-ink: var(--md-sys-color-on-primary);
+  --on-bar: var(--fill);
+  --on-bar-ink: var(--on-fill);
 }
 
 /* A computer: a mouse, a keyboard, and a screen at arm's length. Everything is smaller and closer together. */
@@ -98,7 +98,7 @@ body {
   font-size: 1rem;
   line-height: 1.5;
   color: var(--md-sys-color-on-surface);
-  background: var(--page);
+  background: var(--wall-fill);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
@@ -127,24 +127,23 @@ p { text-wrap: pretty; }
 .label-m { font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
 .number { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 
+.display-s, .headline-l, .headline-m, .headline-s, .title-l { font-family: var(--font-display); font-weight: 400; font-variant-numeric: lining-nums; }
+.number { font-weight: 400; font-variant-numeric: lining-nums tabular-nums; }
 [data-style='playful'] {
-  :is(.display-s, .headline-l, .headline-m, .headline-s) { font-family: var(--font-display); font-weight: 800; font-stretch: 85%; letter-spacing: -0.02em; }
-  :is(.title-l, .title-m, .title-s, .label-l) { font-family: var(--font-display); font-weight: 700; font-stretch: 92%; letter-spacing: -0.005em; }
-  .display-s { font-size: 2rem; line-height: 2.25rem; }
-  .headline-l { font-size: 1.75rem; line-height: 2rem; }
-  .headline-m { font-size: 1.625rem; line-height: 1.875rem; }
-  .headline-s { font-size: 1.375rem; line-height: 1.625rem; }
-  .title-l { font-size: 1.25rem; line-height: 1.5rem; }
-  .label-l { font-weight: 600; }
-  .label-m { font-weight: 500; }
-  .number { font-size: 4.5rem; line-height: 0.86; font-weight: 800; font-stretch: 75%; letter-spacing: -0.04em; }
+  :is(.title-m, .title-s, .label-l) { font-weight: 600; }
+  .display-s { font-size: 1.875rem; line-height: 2.25rem; }
+  .headline-l { font-size: 1.75rem; line-height: 2.125rem; }
+  .headline-m { font-size: 1.625rem; line-height: 2rem; }
+  .headline-s { font-size: 1.375rem; line-height: 1.75rem; }
+  .title-l { font-size: 1.25rem; line-height: 1.625rem; }
+  .number { font-size: 3.5rem; line-height: 1; letter-spacing: -0.02em; }
 }
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   body { font-size: 0.875rem; line-height: 1.25rem; }
-  .headline-l { font-size: 1.25rem; line-height: 1.75rem; font-weight: 500; }
-  .headline-m { font-size: 1.125rem; line-height: 1.5rem; font-weight: 500; }
-  .headline-s, .title-l { font-size: 1rem; line-height: 1.5rem; font-weight: 500; }
+  .headline-l { font-size: 1.25rem; line-height: 1.75rem; }
+  .headline-m { font-size: 1.125rem; line-height: 1.5rem; }
+  .headline-s, .title-l { font-size: 1.0625rem; line-height: 1.5rem; }
   .title-m { font-size: 0.875rem; line-height: 1.25rem; }
   .title-s { font-size: 0.8125rem; line-height: 1.125rem; }
   .body-l { font-size: 0.875rem; line-height: 1.25rem; }
@@ -157,7 +156,7 @@ p { text-wrap: pretty; }
     .headline-s { font-size: 1.25rem; line-height: 1.5rem; }
     .title-l { font-size: 1.125rem; line-height: 1.5rem; }
     .title-m { font-size: 0.9375rem; line-height: 1.25rem; }
-    .number { font-size: 5.25rem; line-height: 0.86; }
+    .number { font-size: 4rem; line-height: 1; }
   }
 }
 .quiet { color: var(--md-sys-color-on-surface-variant); }
@@ -168,7 +167,7 @@ p { text-wrap: pretty; }
  * A tile. `data-tone` gives it a colour, and everything on it follows: words, buttons and fields take tones of that colour,
  * never grey. Standard keeps nearly all of them the same quiet surface.
  */
-.tile { background: var(--tile, var(--tile-plain)); color: var(--md-sys-color-on-surface); border-radius: var(--r-tile); padding: var(--pad); }
+.tile { background: var(--tile-fill, var(--tile, var(--tile-plain))); color: var(--md-sys-color-on-surface); border-radius: var(--r-tile); padding: var(--pad); }
 .tile, [data-tiled] {
   /* On a tile, the next surface up is the chip tone: the tile's own tone would not show. */
   --md-sys-color-surface: var(--tile, var(--pane));
@@ -176,6 +175,8 @@ p { text-wrap: pretty; }
 :root[data-style='playful'] :is(.tile, [data-tiled], .sheet) {
   --md-sys-color-surface-container-low: var(--md-sys-color-surface-container-high); --md-sys-color-surface-container: var(--md-sys-color-surface-container-high);
 }
+/* A gradient on a tile, with hearts drawn on it. Said again on every tone, so a tile on a tile starts afresh. */
+:root[data-style='playful'] [data-tone] { --tile-fill: var(--hearts) var(--hearts-at, right -46px top -44px) / var(--hearts-size, 220px) no-repeat, var(--tile-gradient, var(--tile)); }
 :root { --tile-plain: var(--md-sys-color-surface-container-low); }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { :root[data-theme='dark'] { --tile-plain: var(--md-sys-color-surface-container); } }
 :root[data-style='playful'], :root[data-style='playful'][data-theme='dark'] { --tile-plain: var(--pane-tile); }
@@ -187,8 +188,8 @@ p { text-wrap: pretty; }
 [data-tone] { color: var(--md-sys-color-on-surface); }
 [data-tone='you'] { --tile: var(--md-sys-color-secondary-container); --ink: var(--md-sys-color-on-secondary-container); }
 :root[data-style='playful'] {
-  [data-tone='you'] { --tile: var(--you-container); --ink: var(--on-you-container); }
-  [data-tone='them'] { --tile: var(--them-container); --ink: var(--on-them-container); --you: var(--them); }
+  [data-tone='you'] { --tile: var(--you-container); --ink: var(--on-you-container); --tile-gradient: var(--you-fill); }
+  [data-tone='them'] { --tile: var(--them-container); --ink: var(--on-them-container); --you: var(--them); --tile-gradient: var(--them-fill); }
 }
 :root[data-style='playful'] :is([data-tone='you'], [data-tone='them']), :root[data-style='standard'] [data-tone='you'] {
   --md-sys-color-on-surface: var(--ink);
@@ -222,8 +223,6 @@ a[aria-current], label[data-selected] { --md-sys-color-on-surface-variant: color
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   ::view-transition-old(root) { display: none; }
   ::view-transition-group(page), ::view-transition-group(list), ::view-transition-group(side), ::view-transition-group(toolbar) { animation-duration: 0s; }
-  ::view-transition-group(page) { background: var(--page); }
-  html:has([data-panes]) { &::view-transition-group(page) { border-radius: var(--r-tile); } }
   ::view-transition-old(*) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; }
   /* The old words are gone before the new ones come, so two texts are never on top of each other. */
   ::view-transition-old(list), ::view-transition-old(side), ::view-transition-old(toolbar) { animation-duration: 80ms; animation-timing-function: linear; animation-fill-mode: both; }

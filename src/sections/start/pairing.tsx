@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import Copy from '~icons/material-symbols/content-copy-outline-rounded'
 import ShareIcon from '~icons/material-symbols/ios-share-rounded'
-import type { ShapeName } from '@/design/shapes'
+import { fruitOf } from '@/design/fruits'
 import { haptic } from '@/lib/haptics'
 import { flush } from '@/lib/outbox'
 import { isNative } from '@/lib/platform'
@@ -67,7 +67,7 @@ export function PairUp() {
   const canShare = isNative || (typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches)
 
   return (
-    <Frame compact art={<Art mine={me.shape as ShapeName} />} title="Bring your partner in" back={couple ? '/today' : undefined} wide
+    <Frame compact art={<Art mine={fruitOf(me)} />} title="Bring your partner in" back={couple ? '/today' : undefined} wide
       intro="They scan this or open your link, and you are paired. The code works once and lasts a week.">
       {/* Asked again in the moment they join, it is refused, and this screen is about to move on. */}
       {invite.error && !code ? <Problem error={invite.error} retry={() => void invite.refetch()} /> : (
@@ -162,7 +162,7 @@ export function Join() {
   }
   const mine = alone.data && listed([count(alone.data.answers, 'answer'), count(alone.data.plans, 'plan'), count(alone.data.us, 'thing in Us', 'things in Us')])
   return (
-    <Frame art={<Art theirs={p.inviter_shape as ShapeName} />} title={`${p.inviter_name} wants to share Yearn with you`}
+    <Frame art={<Art theirs={fruitOf({ fruit: p.inviter_fruit, face: p.inviter_face, fruit_color: p.inviter_fruit_color })} />} title={`${p.inviter_name} wants to share Yearn with you`}
       intro="You will have one private space for the two of you. Nobody else can see it, and either of you can close it at any time.">
       {join.error && <p className={styles.error} role="alert">{join.error.message}</p>}
       <div className={styles.stack}>
@@ -195,7 +195,7 @@ export function Together() {
   const { me, partner } = useSpace()
   useEffect(() => haptic.success(), [])
   return (
-    <Frame art={<Art together mine={me.shape as ShapeName} theirs={partner?.shape as ShapeName | undefined} />}
+    <Frame art={<Art together mine={fruitOf(me)} theirs={partner ? fruitOf(partner) : undefined} />}
       title={partner ? `${me.display_name} and ${partner.display_name}` : 'You are paired'} intro="This is your space now. Your first question is ready.">
       <ButtonLink href="/today" size="l" wide>Go to today's question</ButtonLink>
     </Frame>

@@ -23,7 +23,7 @@
 .go { justify-self: start; }
 .way { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
 .way li { display: grid; gap: 8px; align-content: start; }
-.nth { font-family: var(--font-display); font-size: 1.75rem; line-height: 2rem; font-weight: 700; color: var(--you); }
+.nth { font-family: var(--font-display); font-size: 1.75rem; line-height: 2rem; font-weight: 400; color: var(--you); }
 .fine { padding: 6px 8px; max-width: 64ch; }
 
 .step { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
@@ -60,8 +60,8 @@
 .listen { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); }
 
 .side { display: grid; gap: 12px; padding: 14px var(--pad) 18px; border-radius: var(--r-tile); }
-.you { background: var(--you-container); color: var(--on-you-container); }
-.them { background: var(--them-container); color: var(--on-them-container); }
+.you { background: var(--you-fill); color: var(--on-you-container); }
+.them { background: var(--them-fill); color: var(--on-them-container); }
 .who { display: flex; align-items: center; gap: 12px; }
 .side dl { margin: 0; display: grid; }
 .side dt { font-size: 0.875rem; font-weight: 600; opacity: 0.86; margin-top: 12px; }
@@ -70,7 +70,7 @@
 .said { display: grid; gap: 12px; padding: 16px; border-radius: var(--r-inner); background: var(--md-sys-color-surface-container-high); justify-items: start; }
 .said > .answers, .said > form { width: 100%; }
 .said blockquote { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.missing { display: grid; gap: 2px; padding: 14px 16px; border-radius: var(--r-inner); background: var(--them-container); color: var(--on-them-container); }
+.missing { display: grid; gap: 2px; padding: 14px 16px; border-radius: var(--r-inner); background: var(--them-fill); color: var(--on-them-container); }
 .proposal { display: grid; gap: 8px; padding: 20px var(--pad); border-radius: var(--r-tile); }
 .before { padding: 0 12px 12px; display: grid; gap: 8px; }
 .both { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); align-items: start; }

@@ -6,6 +6,10 @@
   var root = document.documentElement.dataset
   root.theme = dark ? 'dark' : 'light'
   root.style = get('style', 'playful') === 'standard' ? 'standard' : 'playful'
-  root.accent = get('accent', 'rose')
+  // The twelve colours of before, as the pastel nearest to each.
+  var accent = get('accent', 'pink')
+  var now = { rose: 'pink', purple: 'lavender', teal: 'green', olive: 'green', amber: 'yellow', orange: 'yellow', brown: 'yellow', slate: 'blue', midnight: 'blue', mono: 'pink' }[accent]
+  if (now) try { localStorage.setItem('yearn.accent', accent = now) } catch (e) { accent = now }
+  root.accent = accent
   if (matchMedia('(prefers-contrast: more)').matches) root.contrast = 'more'
 })()

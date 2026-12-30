@@ -1,14 +1,12 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { Radio, RadioGroup } from 'react-aria-components'
 import Unpair from '~icons/material-symbols/heart-broken-outline-rounded'
-import { SHAPE_LABELS, SHAPES, type ShapeName } from '@/design/shapes'
+import { asProfile, fruitLabel, type FruitLook, fruitOf } from '@/design/fruits'
 import { useChangePassword, useSaveCouple, useSaveProfile } from '@/lib/account'
 import { calendarDay } from '@/lib/dates'
-import { haptic } from '@/lib/haptics'
 import { refreshSpace, useSession, useSpace } from '@/lib/space'
 import { must, supabase } from '@/lib/supabase'
-import { Button, ButtonLink, Choice, DateField, Dialog, Field, Person, Shape, snack } from '@/ui'
+import { Button, ButtonLink, Choice, cx, DateField, Dialog, Field, Fruit, FruitPicker, snack } from '@/ui'
 import { Group } from './index'
 import styles from './settings.module.css'
 
@@ -33,6 +31,32 @@ function useSavedDay(kept: string | null, save: (day: string | null) => void) {
   return [day, setDay] as const
 }
 
+/** Who you are to each other: a fruit, an expression and a colour. */
+export function FruitSettings() {
+  const { me, partner } = useSpace()
+  const save = useSaveProfile()
+  const kept = fruitOf(me)
+  // Null until something is picked, so a fruit you changed on another device shows here as soon as it arrives.
+  const [draft, setDraft] = useState<FruitLook | null>(null)
+  const look = draft ?? kept
+  const changed = look.fruit !== kept.fruit || look.face !== kept.face || look.color !== kept.color
+  return (
+    <>
+      <div className={cx('tile', styles.hero)} data-tone="deep"><Fruit look={look} size={136} /></div>
+      <section className={cx('tile', styles.group)} aria-label="Your fruit">
+        <FruitPicker look={look} onChange={setDraft} />
+        <Button wide busy={save.isPending} isDisabled={!changed} onPress={() => save.mutate(asProfile(look), { ...say, onSuccess: () => { setDraft(null); snack('Saved.') } })}>Save</Button>
+      </section>
+      {partner && (
+        <section className={cx('tile', styles.themRow)}>
+          <Fruit look={fruitOf(partner)} size={56} />
+          <div><h2 className="title-l">{partner.display_name}'s fruit</h2><p className="body-m quiet">{fruitLabel(fruitOf(partner))}. Only {partner.display_name} can change it.</p></div>
+        </section>
+      )}
+    </>
+  )
+}
+
 export function YouSettings() {
   const { me } = useSpace()
   const session = useSession()
@@ -40,17 +64,8 @@ export function YouSettings() {
   const [name, setName] = useState(me.display_name)
   const [birthday, setBirthday] = useSavedDay(me.birthday, (day) => save.mutate({ birthday: day }, saved))
   const keepName = () => { if (name.trim() && name.trim() !== me.display_name) save.mutate({ display_name: name.trim() }, saved) }
-  const shape = (save.isPending && save.variables.shape) || me.shape
   return (
     <>
-      <Group title="Your shape" note="It stands for you everywhere, and meets your partner's when you have both answered.">
-        <div className={styles.shapeRow}>
-          <Person profile={{ ...me, shape }} who="you" size={96} />
-          <RadioGroup aria-label="Your shape" value={shape} orientation="horizontal" className={styles.shapes} onChange={(v) => { haptic.select(); save.mutate({ shape: v }, say) }}>
-            {SHAPES.map((s) => <Radio key={s} value={s} aria-label={SHAPE_LABELS[s]} className={styles.shapeOption!}><Shape shape={s as ShapeName} size={36} /></Radio>)}
-          </RadioGroup>
-        </div>
-      </Group>
       <Group title="About you">
         <div className={styles.form}>
           <Field label="First name" value={name} onChange={setName} onBlur={keepName} onKeyDown={(e) => { if (e.key === 'Enter') keepName() }} maxLength={40} autoComplete="given-name" error={name.trim() ? null : 'Your partner needs something to call you.'} />

@@ -150,8 +150,8 @@ function ReadBack({ card }: { card: PackCard }) {
           <li key={i.thread_id}>
             <Link href={`/explore/question/${i.thread_id}`} className={cx('tile', styles.outcomeRow)}>
               <span className="title-m">{i.body}</span>
-              <span className={styles.said}><Person profile={me} who="you" size={28} /><Words item={i} said={data[i.thread_id]?.mine} author={me.display_name} other={name} /></span>
-              <span className={styles.said}><Person profile={partner} who="them" size={28} />
+              <span className={styles.said}><Person profile={me} size={28} /><Words item={i} said={data[i.thread_id]?.mine} author={me.display_name} other={name} /></span>
+              <span className={styles.said}><Person profile={partner} size={28} />
                 {data[i.thread_id]?.theirs ? <Words item={i} said={data[i.thread_id]?.theirs} author={name} other={me.display_name} /> : <span className="body-l quiet">Opens when {partner?.display_name ?? 'your partner'} has answered.</span>}</span>
             </Link>
           </li>
@@ -259,7 +259,7 @@ function Play({ card, onClose }: { card: PackCard; onClose: () => void }) {
           <div className={cx(several ? styles.answers : styles.halves, item.kind === 'most_likely' && styles.people)} role="group" aria-label="Your answer">
             {options.map((o, i) => (
               <Plain key={o.id} className={styles.half} aria-pressed={chosen(o.id)} data-chosen={chosen(o.id) || undefined} data-side={i % 2 ? 'b' : 'a'} isDisabled={several && locked} onPress={() => pick(o.id)}>
-                {item.kind === 'most_likely' && <Person profile={o.id === 'me' ? me : partner} who={o.id === 'me' ? 'you' : 'them'} size={88} />}
+                {item.kind === 'most_likely' && <Person profile={o.id === 'me' ? me : partner} size={88} />}
                 {several && <span className={styles.box}><Check /></span>}
                 <span className={several ? 'body-l' : 'headline-s'}>{o.label}</span>
                 {desktop && <kbd>{i + 1}</kbd>}
@@ -324,8 +324,8 @@ function OutcomeRow({ item, picks }: { item: InboxItem; picks: BothSaid }) {
           <span className={styles.samePick}><Pair me={me} partner={partner} size={28} />{mine}</span>
         ) : (
           <span className={styles.twoPicks}>
-            <span><Person profile={me} who="you" size={28} />{mine}</span>
-            <span><Person profile={partner} who="them" size={28} />{other}</span>
+            <span><Person profile={me} size={28} />{mine}</span>
+            <span><Person profile={partner} size={28} />{other}</span>
           </span>
         )}
         <span className={cx('label-l', styles.talkGo)}><TalkIcon />{item.message_count ? `${item.message_count} ${item.message_count === 1 ? 'message' : 'messages'}` : 'Talk about it'}</span>

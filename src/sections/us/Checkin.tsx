@@ -169,7 +169,7 @@ function Read({ checkin: c, who, onEdit, onPlan }: { checkin: Checkin; who: 'you
   const name = who === 'you' ? 'You' : partner?.display_name ?? 'Your partner'
   return (
     <section className={cx(styles.read, styles[who])} aria-label={who === 'you' ? 'Your check-in' : `${name}'s check-in`}>
-      <h3><Person profile={who === 'you' ? me : partner} who={who} size={32} /><span className="title-m">{name}</span>{onEdit && <IconButton label="Change your check-in" onPress={onEdit}><Edit /></IconButton>}</h3>
+      <h3><Person profile={who === 'you' ? me : partner} size={32} /><span className="title-m">{name}</span>{onEdit && <IconButton label="Change your check-in" onPress={onEdit}><Edit /></IconButton>}</h3>
       <dl>
         <dt>Closeness</dt><dd className="title-l">{CLOSENESS[c.closeness - 1]}</dd>
         <dt>Energy</dt><dd className="title-l">{ENERGY[c.energy - 1]}</dd>
