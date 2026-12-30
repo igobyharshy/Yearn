@@ -314,12 +314,14 @@ function Outcome({ card }: { card: PackCard }) {
   const alike = (i: InboxItem) => agree(i.kind, picks.data![i.thread_id]?.mine, picks.data![i.thread_id]?.theirs)
   const same = items.filter(alike).length
   const near = items.filter((i) => overlap(i.kind, picks.data![i.thread_id]?.mine, picks.data![i.thread_id]?.theirs)).length
+  // The inbox can know that you have both answered a moment before the answers are here.
+  const here = items.every((i) => !(i.i_answered && i.partner_answered) || (picks.data![i.thread_id]?.mine && picks.data![i.thread_id]?.theirs))
   const played = items.filter((i) => i.i_answered && i.partner_answered).length
   return (
     <>
       <header className={cx('tile', styles.outcome)} data-tone="deep">
         <Meeting me={me} partner={partner} mine theirs />
-        <h2 className="display-s">{same === played ? 'You said the same every time' : same > 0 ? `You said the same ${times(same)}` : near > 0 ? `You had a pick in common ${times(near)}` : 'Not one the same'}</h2>
+        <h2 className="display-s">{!here ? 'You have both finished' : same === played ? 'You said the same every time' : same > 0 ? `You said the same ${times(same)}` : near > 0 ? `You had a pick in common ${times(near)}` : 'Not one the same'}</h2>
         <p className="body-l quiet">{card.pack.title}, {items.length} questions. The ones where you differ come first: they make the better stories.</p>
       </header>
       <ul className={styles.outcomes}>
@@ -333,7 +335,8 @@ function OutcomeRow({ item, picks }: { item: InboxItem; picks: BothSaid }) {
   const { me, partner } = useSpace()
   const theirs = partner?.display_name ?? 'Your partner'
   const mine = picks.mine?.choice ? <Words item={item} said={picks.mine} author={me.display_name} other={theirs} /> : picks.mine?.passed && <span className="title-m">Passed</span>
-  const other = picks.theirs?.choice ? <Words item={item} said={picks.theirs} author={theirs} other={me.display_name} /> : <span className="title-m">Passed</span>
+  const other = picks.theirs?.choice ? <Words item={item} said={picks.theirs} author={theirs} other={me.display_name} />
+    : !picks.theirs && item.i_answered && item.partner_answered ? <span className="body-l quiet">Not loaded yet</span> : <span className="title-m">Passed</span>
   const same = agree(item.kind, picks.mine, picks.theirs) && !picks.mine?.body && !picks.theirs?.body // words are each person's own
   return (
     <li>
