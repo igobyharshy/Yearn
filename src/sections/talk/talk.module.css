@@ -1,0 +1,35 @@
+.browse { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); --bleed: var(--page-gutter); }
+.starters { display: flex; flex-wrap: wrap; gap: 8px; }
+.first { display: grid; gap: 16px; justify-items: center; }
+.first .starters { justify-content: center; }
+.starter { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; border-radius: var(--r-control); text-decoration: none; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font-size: 0.9375rem; font-weight: 500; }
+.starter[data-pressed] { scale: 0.98; }
+.none { padding: 24px 4px; }
+.list { display: grid; gap: 2px; }
+.finder { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.game { width: 20px !important; height: 20px !important; color: var(--md-sys-color-on-surface-variant); }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; border-radius: var(--r-row); text-decoration: none; color: var(--md-sys-color-on-surface); outline-offset: -3px; }
+.words { display: grid; gap: 2px; }
+.words > :last-child { color: var(--md-sys-color-on-surface-variant); }
+.snippet { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Titles are only strong where there is something for you. The rest of the list steps back. */
+.row:not(.turn, .fresh) .title { font-family: var(--font); font-weight: 400; font-stretch: 100%; letter-spacing: 0; }
+.row[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent); }
+.row[aria-current] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.turn .words > :last-child { color: var(--you); font-weight: 600; }
+.fresh .words > :last-child { color: var(--them); font-weight: 600; }
+.main { display: grid; gap: var(--gap); max-width: 760px; margin-inline: auto; }
+.next { display: flex; align-items: center; justify-content: space-between; gap: 16px; text-decoration: none; }
+.next > span { display: grid; gap: 2px; min-width: 0; }
+.next > span > :first-child { color: var(--md-sys-color-on-surface-variant); }
+.next > svg { flex: none; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .browse { padding: 0 10px 10px; --bleed: 10px; gap: 0; }
+  .starters { padding-top: 12px; }
+  .starter { min-height: 36px; padding: 0 12px; }
+  .finder { position: sticky; top: 0; z-index: 3; margin-inline: -10px; padding: 12px 10px 10px; background: var(--pane); }
+  .filters { flex-wrap: wrap; overflow: visible; }
+  .row { min-height: 52px; padding: 8px 10px; }
+  :global([data-style='standard']) .main { padding: 24px 32px 0; }
+}

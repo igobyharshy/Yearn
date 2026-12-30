@@ -1,0 +1,11 @@
+.meeting { position: relative; isolation: isolate; flex: none; }
+.meeting svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.outline { fill: none; stroke: currentColor; stroke-width: 3; stroke-dasharray: 7 6; opacity: 0.75; transition: opacity var(--spring-effects-slow-ms) var(--spring-effects-slow); }
+.fruit { opacity: 0; scale: 0.7; transform-origin: 50px 60px; transition: opacity var(--spring-effects-slow-ms) var(--spring-effects-slow), scale var(--spring-spatial-ms) var(--spring-spatial); }
+[data-on] > .outline { opacity: 0; }
+[data-on] > .fruit { opacity: 1; scale: 1; }
+.ring { pointer-events: none; }
+.ring path { fill: none; stroke-width: 3; }
+
+.duet { display: inline-flex; flex: none; }
+.duet .outline { stroke-width: 6; stroke-dasharray: 11 9; }

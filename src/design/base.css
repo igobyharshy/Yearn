@@ -1,0 +1,286 @@
+@import '@fontsource-variable/roboto/wdth.css';
+@import '@fontsource-variable/gelasio/wght.css';
+@import './tokens.css';
+
+/*
+ * Two styles, `data-style` on the root. Standard is plain Material 3: quiet surfaces, hairlines on a computer. Playful is
+ * soft tiles on a pastel wall, with gradients on what matters. Titles are in Gelasio in both, which has the letterforms and
+ * the widths of Georgia and comes with the app, because Android has no Georgia. Components read the sizes and corners below, so
+ * most of them need no rule of their own for either.
+ */
+:root {
+  --md-sys-color-scrim: #000;
+  --font: 'Roboto Variable', system-ui, 'Segoe UI', sans-serif;
+  --font-display: 'Gelasio Variable', Georgia, 'Times New Roman', serif;
+
+  /* Sizes for a finger. */
+  --h-s: 40px; --h-m: 48px; --h-l: 56px; --h-icon: 48px; --h-field: 56px; --h-search: 52px;
+  /* Corners. A tile is anything that holds things, an inner one lies on a tile, a row is one line of a list. */
+  --r-tile: 12px; --r-inner: 8px; --r-control: 999px; --r-field: 8px; --r-row: 12px; --r-chip: 8px; --r-menu: 12px; --r-dialog: 28px;
+  --gap: 8px;
+  --pad: 16px;
+  --hairline: transparent;
+
+  /* What the screen is made of, and what a pane or a tile on it is made of. */
+  --page: var(--md-sys-color-surface);
+  --pane: var(--md-sys-color-surface);
+  --bar: var(--md-sys-color-surface-container);
+  --on-bar: var(--md-sys-color-secondary-container);
+  --on-bar-ink: var(--md-sys-color-on-secondary-container);
+
+  /* For things that float over content and nothing else. */
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+  --shadow-lift: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+
+  --page-gutter: 16px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 600px) and (max-width: 1023.98px) { :root { --page-gutter: 24px; } }
+
+:root[data-style='playful'] {
+  --r-tile: 28px; --r-inner: 18px; --r-field: 18px; --r-row: 20px; --r-chip: 999px; --r-menu: 24px; --r-dialog: 32px;
+  --gap: 10px;
+  --pad: 18px;
+  --page: var(--wall);
+  --pane: var(--pane-tile);
+  --bar: var(--pane-tile);
+  --on-bar: var(--fill);
+  --on-bar-ink: var(--on-fill);
+}
+
+/* A computer: a mouse, a keyboard, and a screen at arm's length. Everything is smaller and closer together. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  :root {
+    --h-s: 32px; --h-m: 36px; --h-l: 44px; --h-icon: 32px; --h-field: 36px; --h-search: 36px;
+    --r-tile: 8px; --r-inner: 6px; --r-control: 6px; --r-field: 6px; --r-row: 6px; --r-chip: 6px; --r-menu: 8px; --r-dialog: 12px;
+    --pad: 16px;
+    --page-gutter: 20px;
+    --page: var(--wall);
+    --pane: var(--md-sys-color-surface-container-lowest);
+    --hairline: color-mix(in srgb, var(--md-sys-color-outline-variant) 62%, transparent);
+    --shadow-float: 0 0 0 1px var(--hairline), 0 8px 24px rgb(0 0 0 / 0.14), 0 2px 6px rgb(0 0 0 / 0.08);
+    --shadow-lift: 0 0 0 1px var(--hairline), 0 12px 32px rgb(0 0 0 / 0.2);
+  }
+  :root[data-theme='dark'] {
+    --pane: var(--md-sys-color-surface-container-low);
+    --hairline: color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
+    --shadow-float: 0 0 0 1px var(--hairline), 0 12px 32px rgb(0 0 0 / 0.5);
+  }
+  :root[data-style='playful'] {
+    --h-search: 40px; --h-field: 40px;
+    --r-tile: 28px; --r-inner: 18px; --r-control: 999px; --r-field: 18px; --r-row: 18px; --r-chip: 999px; --r-menu: 20px; --r-dialog: 32px;
+    --pad: 20px;
+    --pane: var(--pane-tile);
+    --hairline: transparent;
+    --shadow-float: 0 10px 32px rgb(0 0 0 / 0.2);
+    --shadow-lift: 0 16px 48px rgb(0 0 0 / 0.28);
+  }
+}
+
+/* Whose is it: yours, or your partner's. Said again wherever an accent or a deep tile brings colours of its own. */
+:root, [data-accent], [data-tone='deep'] {
+  --you: var(--md-sys-color-primary);
+  --you-container: var(--md-sys-color-primary-container);
+  --on-you-container: var(--md-sys-color-on-primary-container);
+  --them: var(--md-sys-color-tertiary);
+  --them-container: var(--md-sys-color-tertiary-container);
+  --on-them-container: var(--md-sys-color-on-tertiary-container);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html, body, #root { height: 100%; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--md-sys-color-on-surface);
+  background: var(--wall-fill);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  caret-color: var(--md-sys-color-primary);
+}
+button, input, textarea, select { font: inherit; color: inherit; letter-spacing: inherit; }
+a { color: var(--md-sys-color-primary); text-underline-offset: 0.18em; }
+ul, ol { padding: 0; list-style: none; }
+svg { display: block; flex: none; }
+h1, h2, h3 { font-size: inherit; font-weight: inherit; text-wrap: balance; }
+p { text-wrap: pretty; }
+::selection { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 1px; }
+* { scrollbar-color: var(--md-sys-color-outline-variant) transparent; }
+
+/* Type. Titles stay small in both styles. In Playful the drama belongs to one number on a tile (`.number`). */
+.display-s { font-size: 1.75rem; line-height: 2.25rem; }
+.headline-l, .headline-m { font-size: 1.5rem; line-height: 2rem; }
+.headline-s, .title-l { font-size: 1.375rem; line-height: 1.75rem; }
+.title-m { font-size: 1rem; line-height: 1.5rem; font-weight: 500; }
+.title-s { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+.body-l { font-size: 1rem; line-height: 1.5rem; }
+.body-m { font-size: 0.875rem; line-height: 1.25rem; }
+.body-s { font-size: 0.75rem; line-height: 1rem; }
+.label-l { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+.label-m { font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
+.number { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+.display-s, .headline-l, .headline-m, .headline-s, .title-l { font-family: var(--font-display); font-weight: 400; font-variant-numeric: lining-nums; }
+.number { font-weight: 400; font-variant-numeric: lining-nums tabular-nums; }
+[data-style='playful'] {
+  :is(.title-m, .title-s, .label-l) { font-weight: 600; }
+  .display-s { font-size: 1.875rem; line-height: 2.25rem; }
+  .headline-l { font-size: 1.75rem; line-height: 2.125rem; }
+  .headline-m { font-size: 1.625rem; line-height: 2rem; }
+  .headline-s { font-size: 1.375rem; line-height: 1.75rem; }
+  .title-l { font-size: 1.25rem; line-height: 1.625rem; }
+  .number { font-size: 3.5rem; line-height: 1; letter-spacing: -0.02em; }
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  body { font-size: 0.875rem; line-height: 1.25rem; }
+  .headline-l { font-size: 1.25rem; line-height: 1.75rem; }
+  .headline-m { font-size: 1.125rem; line-height: 1.5rem; }
+  .headline-s, .title-l { font-size: 1.0625rem; line-height: 1.5rem; }
+  .title-m { font-size: 0.875rem; line-height: 1.25rem; }
+  .title-s { font-size: 0.8125rem; line-height: 1.125rem; }
+  .body-l { font-size: 0.875rem; line-height: 1.25rem; }
+  .body-m { font-size: 0.8125rem; line-height: 1.125rem; }
+  .label-l { font-size: 0.8125rem; line-height: 1.125rem; }
+  .number { font-size: 1.75rem; line-height: 2.25rem; }
+  [data-style='playful'] {
+    .headline-l { font-size: 1.75rem; line-height: 2rem; }
+    .headline-m { font-size: 1.5rem; line-height: 1.75rem; }
+    .headline-s { font-size: 1.25rem; line-height: 1.5rem; }
+    .title-l { font-size: 1.125rem; line-height: 1.5rem; }
+    .title-m { font-size: 0.9375rem; line-height: 1.25rem; }
+    .number { font-size: 4rem; line-height: 1; }
+  }
+}
+.quiet { color: var(--md-sys-color-on-surface-variant); }
+.measure { max-width: 62ch; }
+.nums { font-variant-numeric: tabular-nums; }
+
+/*
+ * A tile. `data-tone` gives it a colour, and everything on it follows: words, buttons and fields take tones of that colour,
+ * never grey. Standard keeps nearly all of them the same quiet surface.
+ */
+.tile { background: var(--tile-fill, var(--tile, var(--tile-plain))); color: var(--md-sys-color-on-surface); border-radius: var(--r-tile); padding: var(--pad); }
+.tile, [data-tiled] {
+  /* On a tile, the next surface up is the chip tone: the tile's own tone would not show. */
+  --md-sys-color-surface: var(--tile, var(--pane));
+}
+:root[data-style='playful'] :is(.tile, [data-tiled], .sheet) {
+  --md-sys-color-surface-container-low: var(--md-sys-color-surface-container-high); --md-sys-color-surface-container: var(--md-sys-color-surface-container-high);
+}
+/* A gradient on a tile, with hearts drawn on it. Said again on every tone, so a tile on a tile starts afresh. */
+:root[data-style='playful'] [data-tone] { --tile-fill: var(--hearts) var(--hearts-at, right calc(70px - 560px * var(--hearts-scale, 1)) top 65%) / calc(1120px * var(--hearts-scale, 1)) no-repeat, var(--tile-gradient, var(--tile)); }
+:root { --tile-plain: var(--md-sys-color-surface-container-low); }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { :root[data-theme='dark'] { --tile-plain: var(--md-sys-color-surface-container); } }
+:root[data-style='playful'], :root[data-style='playful'][data-theme='dark'] { --tile-plain: var(--pane-tile); }
+/* A list: on a phone it is a tile of its own, on a computer it lies in a pane that is one already. */
+@media (max-width: 1023.98px), (hover: none), (pointer: coarse) {
+  :root[data-style='playful'] .sheet { padding: 6px; border-radius: var(--r-tile); background: var(--tile-plain); }
+  :root[data-style='standard'] .sheet { margin-inline: -8px; }
+}
+[data-tone] { color: var(--md-sys-color-on-surface); }
+[data-tone='you'] { --tile: var(--md-sys-color-secondary-container); --ink: var(--md-sys-color-on-secondary-container); }
+:root[data-style='playful'] {
+  [data-tone='you'] { --tile: var(--you-container); --ink: var(--on-you-container); --tile-gradient: var(--you-fill); }
+  [data-tone='them'] { --tile: var(--them-container); --ink: var(--on-them-container); --you: var(--them); --tile-gradient: var(--them-fill); }
+}
+:root[data-style='playful'] :is([data-tone='you'], [data-tone='them']), :root[data-style='standard'] [data-tone='you'] {
+  --md-sys-color-on-surface: var(--ink);
+  --md-sys-color-on-surface-variant: color-mix(in srgb, var(--ink) var(--soft, 84%), var(--tile));
+  --md-sys-color-surface-container-high: color-mix(in srgb, var(--ink) 10%, var(--tile));
+  --md-sys-color-surface-container-highest: color-mix(in srgb, var(--ink) 16%, var(--tile));
+}
+
+/* What is selected has a fill, and a fill brings its own ink. The quiet words on it are that ink, a little softer. */
+a[aria-current], label[data-selected] { --md-sys-color-on-surface-variant: color-mix(in srgb, currentColor 88%, transparent); }
+[data-contrast='more'] { --soft: 100%; }
+[data-contrast='more'] :is(a[aria-current], label[data-selected]) { --md-sys-color-on-surface-variant: currentColor; --you: currentColor; --them: currentColor; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* Playful tiles arrive with a small pop, once, when a board of them is first seen. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-style='playful'] [data-board] > * { animation: pop 520ms cubic-bezier(0.05, 0.7, 0.1, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
+}
+@keyframes pop { from { opacity: 0; transform: scale(0.94) translateY(10px); } }
+
+/*
+ * Moving between screens: the old page fades out, the new one rises in. The frame never moves. On a computer the page is
+ * the main pane, and the panes around it cross-fade, so opening the next conversation leaves the list perfectly still.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(root) { animation: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  ::view-transition-old(root) { display: none; }
+  ::view-transition-group(page), ::view-transition-group(list), ::view-transition-group(side), ::view-transition-group(toolbar) { animation-duration: 0s; }
+  ::view-transition-old(*) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; }
+  /* The old words are gone before the new ones come, so two texts are never on top of each other. */
+  ::view-transition-old(list), ::view-transition-old(side), ::view-transition-old(toolbar) { animation-duration: 80ms; animation-timing-function: linear; animation-fill-mode: both; }
+  ::view-transition-new(list), ::view-transition-new(side), ::view-transition-new(toolbar) { animation-duration: 160ms; animation-delay: 80ms; animation-timing-function: linear; animation-fill-mode: both; }
+  /* Inside a section the list and the toolbar are the ones that were there, so they hold still. */
+  [data-section='same']::view-transition-old(list), [data-section='same']::view-transition-old(toolbar) { display: none; }
+  [data-section='same']::view-transition-new(list), [data-section='same']::view-transition-new(toolbar) { animation: none; }
+  /* The mark behind the current section moves by itself. */
+  ::view-transition-old(bar):not(:only-child) { display: none; }
+  ::view-transition-new(bar):not(:only-child) { animation: none; }
+  ::view-transition-old(page) { animation: page-out var(--spring-effects-fast-ms) var(--spring-effects-fast) both; }
+  ::view-transition-new(page) {
+    animation: page-in-fade var(--spring-effects-slow-ms) var(--spring-effects-slow) 80ms both,
+      page-in-move var(--spring-spatial-ms) var(--spring-spatial) 40ms both;
+  }
+}
+/*
+ * On a phone or tablet a screen comes from the side you are going to, and leaves the way it came. Sections stand side by
+ * side, so moving between them only fades.
+ */
+@media (prefers-reduced-motion: no-preference) and (max-width: 1023.98px), (prefers-reduced-motion: no-preference) and (hover: none) {
+  ::view-transition-new(page) { transform-origin: 50% 40vh; }
+  [data-way='across']::view-transition-new(page) {
+    animation: page-in-fade var(--spring-effects-slow-ms) var(--spring-effects-slow) 80ms both,
+      page-in-near var(--spring-spatial-ms) var(--spring-spatial) 40ms both;
+  }
+  [data-way='in'] { --from: 25vw; --to: -10vw; }
+  [data-way='out'] { --from: -10vw; --to: 25vw; }
+  [data-way='in']::view-transition-new(page), [data-way='out']::view-transition-new(page) {
+    animation: page-in-fade var(--spring-effects-slow-ms) var(--spring-effects-slow) 80ms both, page-in-side var(--spring-spatial-ms) var(--spring-spatial) both;
+  }
+  [data-way='in']::view-transition-old(page), [data-way='out']::view-transition-old(page) {
+    animation: page-out var(--spring-effects-fast-ms) var(--spring-effects-fast) both, page-out-side var(--spring-spatial-ms) var(--spring-spatial) both;
+  }
+  ::view-transition-old(bar):only-child { animation: bar-out var(--spring-spatial-ms) var(--spring-spatial) both; }
+  ::view-transition-new(bar):only-child { animation: bar-in var(--spring-spatial-ms) var(--spring-spatial) both; }
+}
+/* A picture you press grows into the page it belongs to, and goes back to its place. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(hero) { animation-duration: var(--spring-spatial-ms); animation-timing-function: var(--spring-spatial); }
+  ::view-transition-image-pair(hero) { overflow: hidden; border-radius: 28px; }
+  ::view-transition-old(hero), ::view-transition-new(hero) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; animation-duration: var(--spring-effects-slow-ms); }
+  /* One picture, not two crops of it over each other. */
+  [data-way='in']::view-transition-old(hero), [data-way='out']::view-transition-new(hero) { display: none; }
+  [data-way='in']::view-transition-new(hero), [data-way='out']::view-transition-old(hero) { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  ::view-transition-old(*) { display: none !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in-fade { from { opacity: 0; } }
+@keyframes page-in-move { from { transform: translateY(24px); } }
+@keyframes page-in-near { from { transform: scale(0.96); } }
+@keyframes page-in-side { from { transform: translateX(var(--from)); } }
+@keyframes page-out-side { to { transform: translateX(var(--to)); } }
+@keyframes bar-out { to { transform: translateY(100%); } }
+@keyframes bar-in { from { transform: translateY(100%); } }
+.splash { min-height: 100%; display: grid; place-content: center; justify-items: center; color: var(--md-sys-color-primary); }
+.splash > [role='alert'] { color: var(--md-sys-color-on-surface); }

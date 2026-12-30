@@ -1,0 +1,51 @@
+# Releases the Android app. A new `version` in package.json, once it is on main, is offered to every phone with Yearn on
+# it. Any other change waits for the next version.
+name: Android release
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+concurrency: android-release
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1 }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Is this a new version?
+        id: version
+        run: |
+          version=$(jq -r .version package.json)
+          offered=$(curl -sfL https://github.com/igobyharshy/yearn-updates/releases/download/android/android.json | jq -r .versionName || true)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$(printf '%s\n' "$version" "${offered:-0.0.0}" | sort -V | tail -1)" = "$offered" ]; then
+            echo "::notice::Phones are already offered $offered. Raise the version in package.json to release."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v7
+        if: steps.version.outputs.new
+        with: { node-version-file: .nvmrc, cache: npm }
+      - uses: actions/setup-java@v6
+        if: steps.version.outputs.new
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - if: steps.version.outputs.new
+        run: npm ci && npm run check && npm run android:apk
+      - name: Sign
+        if: steps.version.outputs.new
+        run: bash scripts/sign-android.sh android/app/build/outputs/apk/release/app-release.apk yearn.apk
+        env: { YEARN_KEY_PASSWORD: '${{ secrets.YEARN_KEY_PASSWORD }}' }
+      - name: Publish
+        if: steps.version.outputs.new
+        run: |
+          bash scripts/publish-android.sh yearn.apk "$VERSION"
+          echo "::notice::Yearn $VERSION is offered in the app."
+        env:
+          GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}

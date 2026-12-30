@@ -1,0 +1,89 @@
+.exchange { position: relative; display: flex; flex-direction: column; gap: var(--gap); }
+/* The question, and how far the two of you are with it. */
+.head { display: grid; gap: 12px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: var(--h-s); }
+.top button { margin-inline-end: -8px; }
+.prompt { max-width: 26ch; text-wrap: balance; }
+.prompt:global(.headline-m) { max-width: 40ch; }
+.foot { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
+.foot > p { flex: 1 1 128px; max-width: 34ch; }
+.hero .foot { margin-top: 8px; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .composer.roomy textarea { min-height: clamp(112px, 18vh, 200px); }
+  .hero { --hearts-scale: 1.4; }
+  /* Today's question has the room, so it takes it: the words at the top, the two of you at the bottom. */
+  .hero { display: flex; flex-direction: column; min-height: clamp(260px, 42vh, 460px); padding: 24px 28px 28px; }
+  .hero .prompt { font-size: 1.75rem; line-height: 2.25rem; }
+  :global([data-style='playful']) .hero .prompt { font-size: 2.75rem; line-height: 1.15; }
+  :global([data-style='playful']) .hero .prompt:global(.headline-m) { font-size: 2rem; line-height: 1.2; }
+  .hero .foot { margin-top: auto; padding-top: 12px; }
+}
+.composer { display: grid; gap: 14px; }
+.actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.attach { display: flex; margin-inline: -8px auto; }
+.attached { display: grid; justify-items: start; gap: 4px; }
+.voiceDraft { width: min(100%, 420px); margin: 0; }
+.photo { width: min(100%, 360px); max-height: 440px; }
+.problem { color: var(--md-sys-color-error); }
+.intro { max-width: 60ch; margin-top: 8px; padding: 16px 20px; border-radius: var(--r-inner); background: var(--md-sys-color-surface-container-high); }
+.answers { display: grid; gap: var(--gap); }
+.bubble { padding: 10px var(--pad) 16px; display: grid; gap: 8px; border-radius: var(--r-tile); }
+.you { --voice-surface: var(--you-container); background: var(--you-fill); color: var(--on-you-container); border-end-end-radius: 8px; margin-inline-start: clamp(0px, 8%, 56px); }
+.them { --voice-surface: var(--them-container); background: var(--them-fill); color: var(--on-them-container); border-start-start-radius: 8px; margin-inline-end: clamp(0px, 8%, 56px); }
+.who { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.action { display: flex; margin-inline-start: auto; margin-inline-end: -8px; }
+.action button { color: inherit; }
+.words { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 65ch; }
+.refused { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 8px 8px 20px; border-radius: 16px; background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.refused p { flex: 1 1 200px; }
+.swapped { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 8px 8px 16px; border-radius: var(--r-inner); background: var(--md-sys-color-surface-container-high); }
+.swapped p { flex: 1 1 200px; }
+.after { display: grid; gap: 16px; }
+.followUp { display: grid; gap: 2px; }
+.messages { display: grid; gap: 6px; }
+.messages:empty { display: none; }
+.message { max-width: min(80%, 52ch); display: grid; gap: 2px; }
+.message p { padding: 10px 16px; border-radius: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.under { display: flex; align-items: center; min-height: 28px; padding-inline: 12px 0; }
+.mine .under { flex-direction: row-reverse; padding-inline: 0 12px; }
+.under button[class*='icon'] { width: 32px; height: 32px; border-radius: 16px; }
+.under button svg { width: 18px !important; height: 18px !important; }
+@media (hover: none) { .under button[class*='icon'] { width: 44px; height: 44px; } }
+@media (hover: hover) and (pointer: fine) {
+  .under button[class*='icon'] { opacity: 0; transition: opacity var(--spring-effects-ms) var(--spring-effects); }
+  .message:hover .under button, .under button[class*='icon']:is(:focus-visible, [aria-expanded='true']) { opacity: 1; }
+}
+.reactRow { display: flex; min-height: 0; margin-inline-start: -8px; }
+.reactRow:empty { display: none; }
+.you .reactRow { justify-content: flex-end; margin-inline: 0 -4px; }
+.reactRow button[class*='icon'] { color: inherit; }
+.reaction { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 10px; border: 0; border-radius: 16px; font-size: 0.8125rem; font-weight: 500; }
+.reactionIcon { display: grid; }
+.reaction svg { width: 18px !important; height: 18px !important; }
+.fromMe { background: var(--you-fill); color: var(--on-you-container); cursor: pointer; }
+.fromThem { background: var(--them-fill); color: var(--on-them-container); }
+@media (hover: none) { button.reaction { min-height: 44px; border-radius: 22px; } }
+.reactPopover { border-radius: var(--r-menu); background: var(--md-sys-color-surface-container); box-shadow: var(--shadow-float); outline: 0; transform-origin: var(--trigger-anchor-point); transition: transform var(--spring-spatial-fast-ms) var(--spring-spatial-fast), opacity var(--spring-effects-ms) var(--spring-effects); }
+.reactPopover[data-entering] { transform: scale(0.85); opacity: 0; }
+.reactPopover[data-exiting] { opacity: 0; transition-duration: 90ms; }
+.reactList { outline: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px; }
+.reactOption { display: grid; justify-items: center; gap: 4px; width: 96px; min-height: 72px; padding: 10px 4px; border: 0; border-radius: 16px; background: none; cursor: pointer; font-size: 0.75rem; line-height: 1rem; font-weight: 500; text-align: center; color: var(--md-sys-color-on-surface); }
+.reactOption[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.reactOption[data-pressed] svg { scale: 0.85; }
+.reactOption svg { transition: scale var(--spring-spatial-fast-ms) var(--spring-spatial-fast); }
+.reactOption[aria-pressed='true'] { background: var(--you-fill); color: var(--on-you-container); }
+.mine { justify-self: end; justify-items: end; }
+.mine p { background: var(--you-fill); color: var(--on-you-container); border-end-end-radius: 6px; }
+.theirs { justify-self: start; }
+.theirs p { background: var(--them-fill); color: var(--on-them-container); border-start-start-radius: 6px; }
+/* Always in reach, however long the conversation gets. */
+.dock { position: sticky; bottom: 0; z-index: 4; margin-top: 0; padding-block: 12px max(12px, var(--safe-bottom)); background: linear-gradient(transparent, var(--dock, var(--md-sys-color-surface)) 16px); }
+.messageBox { display: flex; align-items: flex-end; gap: 4px; padding: 6px; border-radius: 28px; background: var(--md-sys-color-surface-container-high); }
+:global([data-style='playful']) .messageBox { background: var(--tile-plain); }
+.messageBox:focus-within { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary); }
+.messageBox textarea { flex: 1; min-width: 0; field-sizing: content; max-height: 160px; min-height: 44px; padding: 10px 14px; border: 0; background: none; outline: 0; resize: none; line-height: 1.5rem; }
+.messageBox textarea::placeholder { color: var(--md-sys-color-on-surface-variant); }
+
+.marked { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.marked li { display: flex; align-items: start; gap: 8px; }
+.marked svg { width: 20px !important; height: 20px !important; flex: none; margin-top: 2px; }

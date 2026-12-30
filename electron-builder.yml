@@ -1,0 +1,31 @@
+appId: app.yearn.couples
+productName: Yearn
+directories:
+  output: release
+  buildResources: desktop/build
+# Everything the window needs is already bundled into dist.
+files:
+  - dist/**
+  - desktop/main.cjs
+  - desktop/build/icon.png
+  - package.json
+  - '!node_modules'
+asar: true
+protocols:
+  - name: Yearn invite
+    schemes: [yearn]
+win:
+  target: [nsis, zip]
+  artifactName: Yearn-${version}-windows.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+mac:
+  category: public.app-category.lifestyle
+  target: [dmg]
+  artifactName: Yearn-${version}-mac-${arch}.${ext}
+  identity: null
+linux:
+  category: Utility
+  target: [AppImage]
+  artifactName: Yearn-${version}-linux.${ext}

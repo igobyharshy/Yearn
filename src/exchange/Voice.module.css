@@ -1,0 +1,13 @@
+.recorder { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 12px 8px 8px; border-radius: 32px; background: var(--you-fill); color: var(--on-you-container); }
+.recorder button:first-child { color: inherit; }
+.bars { flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; gap: 2px; }
+.bars i { flex: 1; height: 100%; max-width: 6px; border-radius: 3px; background: currentColor; }
+.player { display: flex; align-items: center; gap: 12px; }
+.play { background: currentColor; }
+.play svg { color: var(--voice-surface); }
+.wave { position: relative; flex: 1; min-width: 0; max-width: 340px; border-radius: 8px; }
+.wave .bars i { opacity: 0.35; transition: opacity var(--spring-effects-ms) var(--spring-effects); }
+.wave .bars i[data-on] { opacity: 1; }
+.wave:has(:focus-visible) { outline: 3px solid currentColor; outline-offset: 3px; }
+.seek { position: absolute; inset: -4px 0; width: 100%; height: auto; margin: 0; opacity: 0; cursor: pointer; }
+.failed { display: flex; flex-wrap: wrap; align-items: center; }

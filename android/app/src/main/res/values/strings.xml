@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Yearn</string>
+    <string name="title_activity_main">Yearn</string>
+    <string name="package_name">app.yearn.couples</string>
+    <string name="custom_url_scheme">app.yearn.couples</string>
+    <string name="updates_channel">App updates</string>
+    <string name="updated_title">Yearn %1$s is installed</string>
+    <string name="updated_text">Tap to open it again.</string>
+</resources>

@@ -1,0 +1,17 @@
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--bleed, 0px) * -1); padding: 4px var(--bleed, 0px); }
+.wrap { flex-wrap: wrap; overflow: visible; }
+.chip {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 28px; padding: 0 12px; border: 0; border-radius: var(--r-chip); cursor: pointer; font-size: 0.8125rem; font-weight: 500; outline-offset: 2px;
+  background: transparent; box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); color: var(--md-sys-color-on-surface-variant);
+  transition: background-color var(--spring-effects-ms) var(--spring-effects);
+}
+.chip svg { width: 16px !important; height: 16px !important; margin-inline-start: -4px; }
+.chip[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent); }
+.chip[data-selected] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); box-shadow: none; }
+:global([data-style='playful'] :is(.tile, [data-tiled])) .chips { --chip: var(--md-sys-color-surface-container-high); }
+:global([data-style='playful']) .chip { box-shadow: none; background: var(--chip, var(--tile-plain)); font-weight: 600; }
+:global([data-style='playful']) .chip[data-hovered] { background: var(--md-sys-color-surface-container-highest); }
+:global([data-style='playful']) .chip[data-selected] { background: var(--fill); color: var(--on-fill); }
+.count { font-variant-numeric: tabular-nums; opacity: 0.85; }
+/* 40px to look at, 48px to press. */
+@media (hover: none) { .chip { min-height: 40px; padding: 0 16px; font-size: 0.875rem; } .chip::after { content: ''; position: absolute; inset: -4px 0; } }

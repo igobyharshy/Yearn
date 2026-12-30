@@ -1,0 +1,32 @@
+.input { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 0 0 14px; font-size: inherit; line-height: 1.5rem; color: var(--md-sys-color-on-surface); white-space: nowrap; }
+.segment { padding: 1px 2px; border-radius: 6px; outline: 0; font-variant-numeric: tabular-nums; caret-color: transparent; }
+.segment[data-type='literal'] { padding: 0; color: var(--md-sys-color-on-surface-variant); }
+.segment[data-placeholder] { color: var(--md-sys-color-on-surface-variant); }
+.segment[data-focused] { background: var(--fill); color: var(--on-fill); }
+/* The day, month and year are always there, so the label always sits in the outline. */
+.picker .label { transform: translateY(-24px) scale(0.75); }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .picker .label { transform: none; } }
+.picker :global(fieldset) legend { max-width: 100%; }
+.open, .step { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--r-control); background: none; color: var(--md-sys-color-on-surface-variant); cursor: pointer; outline: 0; transition: background-color var(--spring-effects-fast-ms) var(--spring-effects-fast); }
+.open svg, .step svg { width: 20px !important; height: 20px !important; }
+.open[data-hovered], .step[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.open[data-focus-visible], .step[data-focus-visible], .cell[data-focus-visible] { box-shadow: 0 0 0 2px var(--md-sys-color-primary); }
+.step[data-disabled] { opacity: 0.38; cursor: default; }
+.popover {
+  border-radius: var(--r-menu); background: var(--md-sys-color-surface-container-high); box-shadow: var(--shadow-float); outline: 0; overflow: auto;
+  transform-origin: var(--trigger-anchor-point); transition: transform var(--spring-spatial-fast-ms) var(--spring-spatial-fast), opacity var(--spring-effects-ms) var(--spring-effects);
+}
+.popover[data-entering] { transform: scale(0.94); opacity: 0; }
+.popover[data-exiting] { opacity: 0; transition-duration: 90ms; }
+.dialog { outline: 0; padding: 16px; }
+.calendar { display: grid; gap: 8px; }
+.calendar > header { display: flex; align-items: center; justify-content: space-between; }
+.calendar table { border-spacing: 0; }
+.calendar td { padding: 0; }
+.weekday { width: 36px; height: 28px; color: var(--md-sys-color-on-surface-variant); }
+.cell { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; outline: 0; font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: var(--md-sys-color-on-surface); }
+.cell[data-outside-month] { visibility: hidden; }
+.cell[data-hovered] { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.cell[data-today] { box-shadow: inset 0 0 0 1px var(--md-sys-color-primary); color: var(--md-sys-color-primary); }
+.cell[data-selected] { background: var(--fill); color: var(--on-fill); }
+.cell[data-disabled], .cell[data-unavailable] { opacity: 0.38; cursor: default; }

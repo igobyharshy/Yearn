@@ -1,0 +1,54 @@
+.button {
+  --bg: transparent; --fg: var(--md-sys-color-primary);
+  position: relative; display: inline-grid; place-items: center; border: 0; cursor: pointer; text-decoration: none;
+  background: var(--bg); color: var(--fg); border-radius: var(--r-control); height: var(--h); padding: 0 var(--px);
+  font-family: var(--font); font-weight: 500; white-space: nowrap; user-select: none; isolation: isolate; overflow: hidden;
+  transition: border-radius var(--spring-spatial-fast-ms) var(--spring-spatial-fast);
+}
+:global([data-style='playful']) .button { font-weight: 600; }
+.button::before, .icon::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: currentColor; opacity: 0;
+  transition: opacity var(--spring-effects-ms) var(--spring-effects);
+}
+.button[data-hovered]::before, .icon[data-hovered]::before { opacity: 0.08; }
+.button[data-focus-visible]::before, .icon[data-focus-visible]::before { opacity: 0.1; }
+.button[data-pressed]::before, .icon[data-pressed]::before { opacity: 0.12; }
+:global([data-style='playful']) .button[data-pressed] { border-radius: calc(var(--h) * 0.28); }
+.button[data-disabled] { --bg: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent); --fg: color-mix(in srgb, var(--md-sys-color-on-surface) 55%, transparent); cursor: default; box-shadow: none; }
+
+.s { --h: var(--h-s); --px: 16px; font-size: 0.875rem; }
+.m { --h: var(--h-m); --px: 22px; font-size: 0.9375rem; }
+.l { --h: var(--h-l); --px: 28px; font-size: 1.0625rem; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .s { --px: 12px; font-size: 0.8125rem; }
+  .m { --px: 16px; font-size: 0.8125rem; }
+  .l { --px: 22px; font-size: 0.9375rem; }
+}
+.wide { width: 100%; }
+
+.filled { --bg: var(--fill); --fg: var(--on-fill); }
+.them { --bg: var(--them); --fg: var(--md-sys-color-on-tertiary); }
+.tonal { --bg: var(--md-sys-color-secondary-container); --fg: var(--md-sys-color-on-secondary-container); }
+.outlined { box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); --fg: var(--md-sys-color-on-surface-variant); }
+/* Playful has no outlines: a quiet button is a chip. */
+:global([data-style='playful']) .outlined { box-shadow: none; --bg: var(--md-sys-color-surface-container-high); }
+.danger { --bg: var(--md-sys-color-error); --fg: var(--md-sys-color-on-error); }
+.text { --px: 14px; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .text { --px: 10px; } }
+
+.label { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; }
+.label svg { width: 1.35em !important; height: 1.35em !important; }
+.hidden { visibility: hidden; }
+.busy { grid-area: 1 / 1; }
+
+.icon {
+  position: relative; display: inline-grid; place-items: center; width: var(--h-icon); height: var(--h-icon); border: 0; cursor: pointer; flex: none;
+  color: var(--md-sys-color-on-surface-variant); background: none; border-radius: var(--r-control); isolation: isolate; overflow: hidden;
+  transition: border-radius var(--spring-spatial-fast-ms) var(--spring-spatial-fast), background-color var(--spring-effects-ms) var(--spring-effects);
+}
+:global([data-style='playful']) .icon[data-pressed] { border-radius: 12px; }
+.icon[data-disabled] { opacity: 0.4; cursor: default; }
+.icon-tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.icon-filled { background: var(--fill); color: var(--on-fill); }
+.selected { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+@media (hover: hover) and (pointer: fine) { .icon svg { width: 20px !important; height: 20px !important; } }
