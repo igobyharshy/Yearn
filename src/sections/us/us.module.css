@@ -27,7 +27,7 @@
 /* Some memories stand on a colour, and their photo takes a shape. The large ones keep every corner of the picture. */
 :global([data-style='playful']) {
   .photos > li:nth-child(4n + 2) .tile, .photos > li:nth-child(4n + 3) .words { --tile: var(--them-container); --tile-fill: var(--them-fill); --md-sys-color-on-surface: var(--on-them-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-them-container) 84%, var(--them-container)); }
-  .photos > li:nth-child(4n + 4) .tile { --tile: var(--you-container); --tile-fill: var(--hearts) right -46px top -44px / 220px no-repeat, var(--you-fill); --md-sys-color-on-surface: var(--on-you-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-you-container) 84%, var(--you-container)); }
+  .photos > li:nth-child(4n + 4) .tile { --tile: var(--you-container); --tile-fill: var(--hearts) right -386px top 65% / 896px no-repeat, var(--you-fill); --md-sys-color-on-surface: var(--on-you-container); --md-sys-color-on-surface-variant: color-mix(in srgb, var(--on-you-container) 84%, var(--you-container)); }
   .photos > li:nth-child(4n + 2) .tilePhoto { border-radius: 0; clip-path: var(--clip-sunny); }
   .photos > li:nth-child(4n + 4) .tilePhoto { border-radius: 0; clip-path: var(--clip-cookie); }
 }
