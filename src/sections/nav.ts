@@ -33,7 +33,7 @@ export const sections: Section[] = [
   { path: '/talk', label: 'Talk', about: 'Every conversation, and whose turn it is', icon: Talk, iconOn: TalkOn, inPhoneBar: true },
   { path: '/explore', label: 'Explore', about: 'Questions, quizzes and games', icon: Explore, iconOn: ExploreOn, inPhoneBar: true },
   { path: '/plans', label: 'Plans', about: 'Shared to-dos, dates and free time', icon: Plans, iconOn: PlansOn, inPhoneBar: true, tabs: ['dates', 'free'] },
-  { path: '/us', label: 'Us', about: 'Memories, wishes and the weekly check-in', icon: Us, iconOn: UsOn, inPhoneBar: true, tabs: ['wishes', 'check-in'] },
+  { path: '/us', label: 'Us', about: 'Memories, wishes, the weekly check-in and your pets', icon: Us, iconOn: UsOn, inPhoneBar: true, tabs: ['wishes', 'check-in', 'pets'] },
   { path: '/repair', label: 'Repair', about: 'A calm way through a disagreement', icon: Repair, iconOn: RepairOn, inPhoneBar: false },
   { path: '/settings', label: 'Settings', about: 'You, your couple, topics and privacy', icon: Settings, iconOn: SettingsOn, inPhoneBar: false },
 ]

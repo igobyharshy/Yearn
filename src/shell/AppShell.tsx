@@ -20,6 +20,8 @@ import { direction } from './direction'
 import { Palette } from './Palette'
 import { UpdateNews } from './Update'
 
+declare module '@react-types/shared' { interface RouterConfig { routerOptions: NavigateOptions } }
+
 const PaletteContext = createContext<() => void>(() => {})
 export const useOpenPalette = () => use(PaletteContext)
 
@@ -36,7 +38,7 @@ export function RouterBridge({ children }: { children: React.ReactNode }) {
     dataset.section = last.current.split('/')[1] === pathname.split('/')[1] ? 'same' : 'other'
     last.current = pathname
   }, [pathname])
-  return <RouterProvider navigate={(to, o) => void navigate(to, { viewTransition: true, ...(o as NavigateOptions | undefined) })} useHref={useHref}>{children}</RouterProvider>
+  return <RouterProvider navigate={(to, o) => void navigate(to, { viewTransition: true, ...o })} useHref={useHref}>{children}</RouterProvider>
 }
 
 /** The frame around every signed-in screen. Three separate layouts, not one that stretches. */

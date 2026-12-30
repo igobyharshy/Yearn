@@ -21,6 +21,7 @@ import { type InboxItem, useDaily, useStreak, useSwapDaily } from '@/lib/talk'
 import { onThisDay, useMemories } from '@/lib/us'
 import { packLine } from '@/sections/explore'
 import { titleOf, whenLine } from '@/sections/plans/words'
+import { PetsLink } from '@/sections/us/Pets'
 import { useHero } from '@/shell/hero'
 import { NudgeAsk } from '@/shell/NudgeAsk'
 import { Page, Panes } from '@/shell/Page'
@@ -174,6 +175,7 @@ function Side() {
       )}
       <Needs />
       <Ahead />
+      <PetsLink className={styles.wide} />
       {partner && <RepairLink />}
     </div>
   )
